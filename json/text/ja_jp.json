@@ -17,7 +17,7 @@
         "theme_light_label": "Light",
         "reset": "最初からやり直す",
         "reset_help": "設定をクリアして最初の画面に戻ります（保存済みの設定は残ります）",
-        "reset_done": "Started over",
+        "reset_done": "最初からやり直しました",
         "copy_link": "リンクをコピー",
         "edition_label": "エディション",
         "language_label": "言語",
