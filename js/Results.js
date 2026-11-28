@@ -103,6 +103,14 @@ function viewIcon(view) {
         ["rect", { x: "8.5", y: "6.2", width: "5.5", height: "3", rx: "0.8" }], ["rect", { x: "8.5", y: "9.8", width: "5.5", height: "3", rx: "0.8" }]], { fill: "currentColor" });
 }
 
+// The guided tour shows Section 4 as cards (Steps, not Compact), as its text describes; for this visit only (nothing stored).
+export function showStepCards() {
+    if (result_view === "steps" && !isCompact()) return;
+    result_view = "steps";
+    compact_choice = false;
+    renderResults();
+}
+
 export function renderResults() {
     drawResults();
     placeLevelPop(); // (the Your level popover follows the chip in the progress row, and goes when it is gone)

@@ -4,6 +4,7 @@
 import { h, motionOk } from "./Dom.js";
 import { openSection, tryExample } from "./App.js";
 import { TEXT } from "./Text.js";
+import { showStepCards } from "./Results.js";
 
 // Each step's text is TEXT.tour.<key>_title / <key>_body (and <key>_short where a short phone needs it).
 const STEPS = [
@@ -52,6 +53,7 @@ export function startTour() {
     document.body.append(root);
     // Every section opens as the tour starts (it can't be collapsed during it): a shown one by its own heading's toggle, so it slides open as
     // usual; one still hidden (no item yet) at once, ready for when it shows.
+    showStepCards(); // (Section 4 in its card view, Steps not Compact, as the steps' text describes)
     for (const card of document.querySelectorAll(".card.collapsible.collapsed")) {
         const toggle = card.querySelector(".collapse-toggle");
         if (toggle && card.getClientRects().length) toggle.click(); else openSection(card.dataset.section);
