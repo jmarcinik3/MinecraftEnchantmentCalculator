@@ -11,6 +11,7 @@ import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } fr
 import { renderMetrics, setupOrderPanel } from "./Ranking.js";
 import { renderLevelPop, renderSettings, resultNode, setupLevelPop, setupOptionsMenu, syncRename } from "./Options.js";
 import { anvilRisk, renderResults, undoToast } from "./Results.js";
+import { setupTour } from "./Tour.js";
 import { resetWorkers, runCalculation, scheduleCalculation, startWorker } from "./Calc.js";
 import { currentLink, linkText, loadFromUrl, readLink, readSetup, saveToUrl, useLink } from "./Link.js";
 import { setupInfoTip } from "./Tips.js";
@@ -704,6 +705,7 @@ async function init() {
     startWorker();
     setupHashChange();
     setupCopyLink();
+    setupTour();
     setupTheme();
     setupInfoTip();
     setupSkipLinks();

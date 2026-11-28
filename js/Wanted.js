@@ -9,7 +9,7 @@ import { anvilCell, foldIcon } from "./Results.js";
 import { nameField } from "./Options.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { conflictGraph, markGraphSearch } from "./Graph.js";
-import { applySetup, clashes, commit, defaultSetupName, deleteSetup, loadSavedMods, MAX_SETUP_NAME, openSection, readSaved, resetEverything, saveSetup, selectItem, setEdition, setupFit, setWanted, tryExample } from "./App.js";
+import { applySetup, clashes, commit, defaultSetupName, deleteSetup, loadSavedMods, MAX_SETUP_NAME, openSection, readSaved, resetEverything, saveSetup, selectItem, setEdition, setupFit, setWanted } from "./App.js";
 
 // What section 1's preview showed last, so a redraw can grow it smoothly and fade in
 // the enchantments that are new.
@@ -538,10 +538,8 @@ export function renderWanted() {
         box.append(
             h("p", { class: "hint intro" }, TEXT.wanted.intro),
             h("p", { class: "hint" }, TEXT.wanted.pick_item_first),
-            itemGrid(),
-            // A first look without choosing anything: a fully enchanted helmet.
-            h("button", { type: "button", class: "btn small example", onclick: tryExample }, TEXT.wanted.example)
-        );
+            itemGrid()
+        ); // (no "Try an example" here: the header's Tour loads the example itself, App.js tryExample)
         // Your saved setups, under the grid: one click loads one's item and enchantments.
         const saved = readSaved();
         if (saved.length) {

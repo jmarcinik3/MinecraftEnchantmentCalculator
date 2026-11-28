@@ -164,6 +164,11 @@ def choose_max(page):
         app.commit();
     })()""")
 
+def try_example(page):
+    """The example (Depth Strider boots, the rest at max), as the tour loads it: the first screen has no "Try an example" button any more."""
+    page.wait_for_selector("#wanted .item-grid")
+    page.evaluate("(async () => { (await import('/js/App.js')).tryExample(); })()")
+
 def pick_helmet_max(page):
     page.click('#wanted .item-grid button[data-focus="item-helmet"]')
     choose_max(page)
@@ -175,7 +180,7 @@ def part_steps(browser, base):
     context, page, errors = open_page(browser, base, viewport={"width": 1280, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
     page.wait_for_selector("#wanted .item-grid")
     check("the first screen explains the page", page.locator("#wanted .intro").count() == 1)
-    page.click("#wanted .example")
+    try_example(page)
     page.wait_for_selector("#results .anvil-step", timeout=8000)
     check("the example picks Depth Strider boots with enchantments", page.locator("#item .wanted-preview .mc-ench").count() >= 3)
 
@@ -352,7 +357,7 @@ def part_section1(browser, base):
 def part_phone_morph(browser, base):
     """on a phone (393px, an iPhone 15 Pro) the Item card's morph into the bar never widens the page: iPhone Safari zoomed out to fit, and the morph skipped"""
     _, p, errors = open_page(browser, base, viewport={"width": 393, "height": 660})
-    p.click("#wanted .example")
+    try_example(p)
     settle(p)
     widest, morphed = 0, False
     for y in range(0, 401, 20):
@@ -401,7 +406,7 @@ def part_phone_scroll(browser, base):
 def part_item_bar(browser, base):
     """the phone's condensed Item bar: Start over at its left, the bar itself back to the top, and Steps down to Anvil uses"""
     _, p, errors = open_page(browser, base, viewport={"width": 390, "height": 800})
-    p.click("#wanted .example")
+    try_example(p)
     settle(p)
     p.evaluate("scrollTo(0, 900)")
     p.wait_for_selector("#item-dock.condensed")
@@ -421,7 +426,7 @@ def part_item_bar(browser, base):
     check("the bar itself goes back to the top", p.evaluate("scrollY") == 0)
     _, n, errs = open_page(browser, base, viewport={"width": 320, "height": 700})
     errors += errs
-    n.click("#wanted .example")
+    try_example(n)
     settle(n)
     n.evaluate("scrollTo(0, 900)")
     n.wait_for_selector("#item-dock.condensed")
@@ -432,13 +437,13 @@ def part_item_bar(browser, base):
     printed = n.evaluate("(() => { const d = document.querySelector('#item-dock'); return [getComputedStyle(d).position, getComputedStyle(document.querySelector('#item .wanted-head')).display !== 'none', getComputedStyle(document.querySelector('#item .item-mini')).display]; })()")
     check("printing from a phone shows the full Item card, not the sticky condensed bar", printed == ["static", True, "none"], printed)
     n.emulate_media(media="screen")
-    # Try an example is under the long item grid: the page is already scrolled when the item appears, so the bar must condense then too.
+    # Picking the example while scrolled down the long item grid: the page is already scrolled when the item appears, so the bar must condense then too.
     _, e, errs = open_page(browser, base, viewport={"width": 1100, "height": 700})
     errors += errs
     e.evaluate("""window.bar_flash = 0; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1)
         for (const bar of [n, ...n.querySelectorAll('.current-bar')]) if (bar.matches('.current-bar') && !bar.classList.contains('tucked')) bar_flash++; }).observe(document.body, { childList: true, subtree: true });""")
-    e.locator("#wanted .example").scroll_into_view_if_needed()
-    e.click("#wanted .example")
+    e.evaluate("scrollTo(0, document.documentElement.scrollHeight)") # (scrolled to the foot of the long item grid first, as the old button sat there)
+    try_example(e)
     settle(e)
     shown = e.evaluate("document.querySelector('.dock-sentinel').getBoundingClientRect().bottom > 0")
     check("picking the example while scrolled down condenses the bar", shown or e.locator("#item-dock.condensed").count() == 1, shown)
@@ -1993,7 +1998,7 @@ def part_links(browser, base):
     # A link pasted into the open page loads, mod and all, and the search knows the mod's enchantments.
     p2 = new_page()
     p2.goto(base)
-    p2.click("#wanted .example")
+    try_example(p2)
     p2.wait_for_selector("#results .anvil-step", timeout=8000)
     settle(p2)
     p2.evaluate("hash => { location.hash = hash; }", link)
@@ -2527,7 +2532,7 @@ def part_folds_motion(browser, base):
 def part_wide_morph(browser, base):
     """the widest windows: Steps <-> Compact, the current step's ring goes with its panel (it jumped at the end)"""
     _, p, errors = open_page(browser, base, viewport={"width": 1920, "height": 1100})
-    p.click("#wanted .example")
+    try_example(p)
     settle(p)
     RINGS = """[...document.querySelectorAll('#results .anvil-row, #results .card-frame')].filter(el => { const s = getComputedStyle(el);
         return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && s.outlineColor !== 'rgba(0, 0, 0, 0)' && el.getBoundingClientRect().width > 0; })
