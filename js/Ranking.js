@@ -13,6 +13,16 @@ function setPriority(priority) {
     commit();
 }
 
+// A tile's arrow moves it; the focus follows the tile to its new place (the same arrow, or the other once it reaches an end), so the keyboard can
+// keep moving it.
+function moveTile(index, by) {
+    const criterion = state.priority[index];
+    setPriority(movePriority(state.priority, index, by));
+    const arrows = [...document.querySelectorAll(`#metrics .rank-tile[data-criterion="${criterion}"] .rank-move`)];
+    const again = arrows[by < 0 ? 0 : 1];
+    (again && !again.disabled ? again : arrows.find(arrow => !arrow.disabled))?.focus({ preventScroll: true });
+}
+
 // Whether the panel of tiles under the receipt is open (kept in this browser; closed until opened).
 const ORDER_OPEN_STORAGE_KEY = "enchantment-calculator-order-open";
 let order_open = readStorage(ORDER_OPEN_STORAGE_KEY, false) === true;
@@ -175,11 +185,11 @@ function rankTile(criterion, index) {
             h("div", { class: "metric-figure" }, h("span", { class: "metric-value" }), h("span", { class: "metric-unit" })),
             h("button", {
                 type: "button", class: "rank-move", disabled: index === 0,
-                "aria-label": TEXT.ranking.rank_higher_label({ label }), onclick: () => setPriority(movePriority(state.priority, index, -1))
+                "aria-label": TEXT.ranking.rank_higher_label({ label }), onclick: () => moveTile(index, -1)
             }, "‹"),
             h("button", {
                 type: "button", class: "rank-move", disabled: last,
-                "aria-label": TEXT.ranking.rank_lower_label({ label }), onclick: () => setPriority(movePriority(state.priority, index, 1))
+                "aria-label": TEXT.ranking.rank_lower_label({ label }), onclick: () => moveTile(index, 1)
             }, "›")
         ),
         h("div", { class: "metric-note" })

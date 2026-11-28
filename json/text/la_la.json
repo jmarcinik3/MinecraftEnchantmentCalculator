@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Ab initio incipe",
         "reset_help": "Dispositionem et optiones tuas purga, et primam paginam iterum vide (dispositiones servatae manent)",
+        "reset_done": "Started over",
         "copy_link": "Nexum exscribe",
         "edition_label": "Editio",
         "language_label": "Lingua",

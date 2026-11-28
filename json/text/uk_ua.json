@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Почати спочатку",
         "reset_help": "Очистити набір і налаштування та знову показати перший екран (збережені набори лишаються)",
+        "reset_done": "Started over",
         "copy_link": "Копіювати посилання",
         "edition_label": "Видання",
         "language_label": "Мова",

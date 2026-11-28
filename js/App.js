@@ -10,7 +10,7 @@ import { renderItem, renderPresetsMenu, renderWanted, setupConflictTips, setupIt
 import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } from "./Books.js";
 import { renderMetrics, setupOrderPanel } from "./Ranking.js";
 import { renderLevelPop, renderSettings, resultNode, setupLevelPop, setupOptionsMenu, syncRename } from "./Options.js";
-import { anvilRisk, renderResults } from "./Results.js";
+import { anvilRisk, renderResults, undoToast } from "./Results.js";
 import { resetWorkers, runCalculation, scheduleCalculation, startWorker } from "./Calc.js";
 import { currentLink, linkText, loadFromUrl, readLink, readSetup, saveToUrl, useLink } from "./Link.js";
 import { setupInfoTip } from "./Tips.js";
@@ -47,11 +47,16 @@ export function tryExample() {
 
 // Switching item drops the enchantments the new one can't take.
 export function selectItem(item) {
+    // (The grid it was picked from goes; the focus goes to the item's slot, the card's first control after the name box, not to the page's top.)
+    const from_grid = document.activeElement?.closest?.(".item-button");
     setItemMenuOpen(false);
-    if (state.item === item) { renderItem(); return; }
-    state.item = item;
-    sanitizeAll();
-    commit();
+    if (state.item === item) renderItem();
+    else {
+        state.item = item;
+        sanitizeAll();
+        commit();
+    }
+    if (from_grid && !from_grid.isConnected) document.querySelector("#item .item-menu-button")?.focus({ preventScroll: true });
 }
 
 // Re-checks every chosen enchantment against the current item and conflict setting.
@@ -501,7 +506,9 @@ export function setupMenuClosing(menu) {
         open: () => menu.open,
         // The path, not contains(): a click on a button the menu then redraws is still inside.
         inside: event => event.composedPath().includes(menu),
-        close: () => { menu.open = false; }
+        close: () => { menu.open = false; },
+        // Escape from inside it hands the focus back to its button (the focus was in what closed, and fell to the page's top).
+        escape: () => { const inside = menu.contains(document.activeElement); menu.open = false; if (inside) menu.querySelector(":scope > summary")?.focus(); }
     });
 }
 
@@ -544,13 +551,24 @@ function setupTheme() {
 // read once by `init`).
 const KEPT_SETTINGS = new Set(["enchantment-calculator-no-motion", "enchantment-calculator-glints", "enchantment-calculator-descriptions", THEME_STORAGE_KEY]);
 const KEPT_RULES_KEY = "enchantment-calculator-kept-rules";
+const RESET_UNDO_KEY = "enchantment-calculator-reset-undo"; // (sessionStorage: what Start over cleared, read once after its reload)
 export function resetEverything() {
+    const removed = {};
     try {
         for (const key of Object.keys(localStorage)) {
-            if (key.startsWith("enchantment-calculator-") && key !== SAVED_STORAGE_KEY && key !== LANGUAGE_STORAGE_KEY && !KEPT_SETTINGS.has(key)) localStorage.removeItem(key);
+            if (key.startsWith("enchantment-calculator-") && key !== SAVED_STORAGE_KEY && key !== LANGUAGE_STORAGE_KEY && !KEPT_SETTINGS.has(key)) {
+                removed[key] = localStorage.getItem(key);
+                localStorage.removeItem(key);
+            }
         }
     } catch {
         // No storage: nothing was kept.
+    }
+    // What it cleared, and the link, for the Undo the page offers once it has reloaded (offerResetUndo).
+    try {
+        sessionStorage.setItem(RESET_UNDO_KEY, JSON.stringify({ hash: location.hash, storage: removed }));
+    } catch {
+        // No session storage: no Undo.
     }
     try {
         const { edition, max_step, no_step_limit, allow_incompatible, mods } = state;
@@ -565,6 +583,27 @@ export function resetEverything() {
 function setupCopyLink() {
     const button = $("#copy-link");
     button.addEventListener("click", () => copyText(button.querySelector(".copy-label"), currentLink(), TEXT.page.copy_link, button));
+}
+
+// After Start over's reload: a toast with Undo, which puts back what it cleared and the link, and reloads into them. Read once.
+function offerResetUndo() {
+    let saved = null;
+    try {
+        saved = JSON.parse(sessionStorage.getItem(RESET_UNDO_KEY) || "null");
+        sessionStorage.removeItem(RESET_UNDO_KEY);
+    } catch {
+        return;
+    }
+    if (!saved) return;
+    undoToast(TEXT.page.reset_done, () => {
+        try {
+            for (const [key, value] of Object.entries(saved.storage || {})) localStorage.setItem(key, value);
+        } catch {
+            // No storage: only the link comes back.
+        }
+        history.replaceState(null, "", location.pathname + location.search + (saved.hash || ""));
+        location.reload();
+    });
 }
 
 // The game rules Start over kept (or null), read once: a later reload starts from the game's own again.
@@ -683,6 +722,7 @@ async function init() {
     setupCollapsing();
     render();
     runCalculation();
+    offerResetUndo();
     registerOffline();
 }
 

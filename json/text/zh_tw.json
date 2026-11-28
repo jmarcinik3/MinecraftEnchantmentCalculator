@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "重新開始",
         "reset_help": "清除你的設定，並回到第一個畫面（已儲存的配置保留）",
+        "reset_done": "Started over",
         "copy_link": "複製連結",
         "edition_label": "版本",
         "language_label": "語言",

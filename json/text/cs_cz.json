@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Začít znovu",
         "reset_help": "Vymaže tvé sestavení a nastavení a znovu ukáže první obrazovku (uložená sestavení zůstanou)",
+        "reset_done": "Started over",
         "copy_link": "Kopírovat odkaz",
         "edition_label": "Edice",
         "language_label": "Jazyk",

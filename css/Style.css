@@ -550,6 +550,8 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 @media (max-width: 600px) {
     .item-menu { position: static; width: auto; margin: 10px 0 0; box-shadow: none; } /* (under the preview, its last child) */
 }
+/* A short window (a phone on its side) and wide enough: a wider grid, so its rows (fewer) fit the height instead of running far below it. */
+@media (max-height: 500px) and (min-width: 601px) and (max-width: 1359px) { .item-menu { width: min(760px, calc(100vw - 48px)); } }
 .anvil-cell.preview { flex-direction: row; align-items: flex-start; gap: 10px; }
 .anvil-cell.preview .mc-tooltip { width: auto; flex: 0 1 auto; min-width: 0; }
 
@@ -1543,6 +1545,7 @@ button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
 @media (pointer: coarse) {
     :is(.collapse-toggle, .step-fold, .step-reset)::after { content: ""; position: absolute; inset: -8px; }
     .tree-line .step-fold::after { right: 0; } /* (the Tree's chevron ends its line: reaching past it, the hit area made the tree 8px wider than its box, so it scrolled sideways) */
+    .anvil-step .step-fold::after { right: 0; } /* (the same at a step head's right end: it made the steps' box 1px wider than itself on phones) */
     .ench-clear::after { inset: -9px -5px; }
     .anvil-cost.has-breakdown::after { inset: -10px -4px; }
 }
@@ -1642,6 +1645,7 @@ button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
 .info-tip:hover .info-tip-bubble,
 .info-tip-button:focus-visible + .info-tip-bubble,
 .info-tip.open .info-tip-bubble { display: block; }
+.info-tip.dismissed:not(.open) .info-tip-bubble { display: none; } /* (closed by Escape while its "?" keeps the focus: Tips.js) */
 /* Placed against the window by Tips.js floatBubble, so it never adds to a scrolling
    column's height. */
 .info-tip.floating .info-tip-bubble { position: fixed; z-index: 30; }
@@ -2141,6 +2145,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .saved-chip > .preset.mine:is(:hover, :focus-visible) + .saved-chip-x { border-left-color: var(--accent); } /* (the line between name and × is the ×'s left edge: it joins the name's outline) */
 .saved-chip-x:hover, .saved-chip-x:focus-visible, .saved-chip.selected > .saved-chip-x:is(:hover, :focus-visible) { color: var(--danger-text); border-color: var(--danger-text); } /* (also on a selected preset, whose × is otherwise ringed in the accent) */
 .preset.add { border-style: solid; color: var(--text-muted); }
+.preset.add:disabled { opacity: 0.5; cursor: not-allowed; } /* (no enchantment chosen: nothing to save) */
 .saved-warning { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding: 6px 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-bg); color: var(--accent-text); font-size: 12px; } /* (a note of the rules a loaded setup changed) */
 .saved-warning > span { flex: 1; min-width: 0; }
 .saved-warning-x { flex: none; padding: 0 4px; border: none; background: none; color: inherit; font: 15px/1 system-ui, sans-serif; cursor: pointer; }
@@ -2826,6 +2831,8 @@ body.dragging { -webkit-user-select: none; user-select: none; }
     .merge-tree.compact .tree-line > .step-fold { margin-left: auto; }
     .merge-tree:not(.compact) { overflow-x: auto; padding-bottom: 6px; }
     .merge-tree:not(.compact) .tree-tooltip { flex: 0 0 auto; min-width: 9em; max-width: 16em; }
+    /* ...and a merge's step badge (with its chevron) goes under its tooltip when there is no room beside it, as in the compact tree, instead of past the edge. */
+    .merge-tree:not(.compact) .tree-line.merge { flex-wrap: wrap; row-gap: 4px; }
 }
 /* Share: a small menu of the ways to hand the order on (copy, link, print). */
 .copy-menu { position: relative; }
@@ -3071,3 +3078,24 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     .metric-unit, .metric-note, .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge, .part-badge, .current-bar-eyebrow { font-size: 12px; }
     .cell-label, .round-label .info-tip-button { font-size: 11px; }
 }
+/* Touch screens: the item card's small buttons (26px tall: preset chips and their ×, + Save, Start over, Steps, a saved setup's ×, Try an example) reach 40px from an
+   invisible ::after, up and down only, so neighbours in a row never overlap. */
+@media (pointer: coarse) {
+    :is(.preset, .saved-chip-x, .reset-button, .foot-steps, .saved-delete, .btn.example) { position: relative; }
+    :is(.preset, .saved-chip-x, .reset-button, .foot-steps, .saved-delete, .btn.example)::after { content: ""; position: absolute; inset: -7px 0; }
+}
+/* Touch screens, Section 4: the ranking arrows, the round labels, Show done steps and the Next step card's buttons reach 40px from an invisible ::after
+   (up and down; the arrows also sideways a little), and the Share menu's items are 40px tall (they stack, so a hit area would overlap the next). */
+@media (pointer: coarse) {
+    .rank-move::after { inset: -12px -2px; }
+    :is(.round-toggle, .show-done, .current-bar .btn) { position: relative; }
+    :is(.round-toggle, .show-done)::after { content: ""; position: absolute; inset: -11px 0; }
+    .current-bar .btn::after { content: ""; position: absolute; inset: -6px -2px; }
+    .share-menu .btn.small { min-height: 40px; }
+}
+/* One keyboard focus ring in Section 4: the accent's 2px ring, as on the hotbar, the receipt and the toolbar icons (these had the browser's thin default). */
+:is(.step-fold, .show-done, .rank-move, .step-words > summary, .share-menu .btn, .round-toggle, .step-reset):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.step-node:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }
+
+/* Touch screens: the Steps | Tree buttons (36x24) reach 40px from an invisible ::after, up and down. */
+@media (pointer: coarse) { .view-icons > button { position: relative; } .view-icons > button::after { content: ""; position: absolute; inset: -8px 0; } }

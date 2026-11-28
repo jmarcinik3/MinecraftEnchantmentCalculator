@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "თავიდან დაწყება",
         "reset_help": "შენი არჩევანისა და პარამეტრების გასუფთავება და პირველი ეკრანის ხელახლა ჩვენება (შენახული კონფიგურაციები რჩება)",
+        "reset_done": "Started over",
         "copy_link": "ბმულის კოპირება",
         "edition_label": "გამოცემა",
         "language_label": "ენა",

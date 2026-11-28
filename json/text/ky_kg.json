@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Баштан баштоо",
         "reset_help": "Жөндөөлөрүңүздү жана параметрлериңизди тазалап, биринчи экранга кайтыңыз (сакталган жөндөөлөр калат)",
+        "reset_done": "Started over",
         "copy_link": "Шилтемени көчүрүү",
         "edition_label": "Басылма",
         "language_label": "Тил",

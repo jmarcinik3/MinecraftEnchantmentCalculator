@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Alusta otsast",
         "reset_help": "Tühjenda seadistus ja sätted ning näita esimest vaadet uuesti (salvestatud seadistused jäävad alles)",
+        "reset_done": "Started over",
         "copy_link": "Kopeeri link",
         "edition_label": "Väljaanne",
         "language_label": "Keel",

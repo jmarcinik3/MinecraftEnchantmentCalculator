@@ -33,7 +33,30 @@ function placeTip(button) {
 
 // Every item that can be enchanted, as a grid of buttons.
 function itemGrid() {
-    return h("div", { class: "item-grid", id: "items" }, logic.enchantableItems().map(item => h("button", {
+    // Arrow keys move between the items as laid out (Left/Right one, Up/Down a row: the nearest in the row above or below), Home/End to the ends.
+    const arrows = event => {
+        const keys = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: "up", ArrowDown: "down", Home: "home", End: "end" };
+        const move = keys[event.key];
+        const from = event.target.closest(".item-button");
+        if (move == null || !from) return;
+        const buttons = [...event.currentTarget.querySelectorAll(".item-button")];
+        const at = buttons.indexOf(from);
+        let to = null;
+        if (typeof move === "number") to = buttons[at + move];
+        else if (move === "home") to = buttons[0];
+        else if (move === "end") to = buttons[buttons.length - 1];
+        else {
+            const r = from.getBoundingClientRect(), x = r.left + r.width / 2;
+            const rows = buttons.filter(b => move === "up" ? b.getBoundingClientRect().bottom <= r.top + 1 : b.getBoundingClientRect().top >= r.bottom - 1);
+            const edge = move === "up" ? Math.max(...rows.map(b => b.getBoundingClientRect().top)) : Math.min(...rows.map(b => b.getBoundingClientRect().top));
+            const row = rows.filter(b => Math.abs(b.getBoundingClientRect().top - edge) < 2);
+            to = row.sort((p, q) => Math.abs(p.getBoundingClientRect().left + p.offsetWidth / 2 - x) - Math.abs(q.getBoundingClientRect().left + q.offsetWidth / 2 - x))[0];
+        }
+        if (!to) return;
+        event.preventDefault();
+        to.focus();
+    };
+    return h("div", { class: "item-grid", id: "items", onkeydown: arrows }, logic.enchantableItems().map(item => h("button", {
         type: "button",
         class: "item-button" + (state.item === item ? " selected" : ""),
         "aria-pressed": String(state.item === item),
@@ -168,6 +191,7 @@ function itemMini() {
 // Without motion the bar switches at half way. The results column and the browser's scrolling keep clear of the bar (`--dock-h`, `scroll-padding-top`).
 const DOCK_RANGE = 160;
 const DOCK_FOLLOW_MS = 90;
+const DOCK_SETTLE_MS = 220; // (a scroll that stops part way through the range glides to its nearer end after this long still)
 let syncDock = () => {};
 let reserveDock = () => {};
 export function setupItemDock() {
@@ -443,7 +467,21 @@ export function setupItemDock() {
     // and jump to the scroll's state.
     syncDock = () => { measure(); shown = target(); apply(shown); };
     reserveDock = () => { if (geo) setDockHeight(geo.cond.item_h); };
+    // A scroll that stops part way through the range (no finger down) glides on to its nearer end, as a scroll snap would: half way, the card is
+    // neither form (its words between their two places), and it would stay so.
+    let settle_timer = 0, touching = false;
+    const settle = () => {
+        settle_timer = 0;
+        if (touching || !geo || !narrow.matches || item_menu_open || !motionOk()) return;
+        const at = past();
+        if (at <= 1 || at >= DOCK_RANGE - 1) return;
+        scrollTo({ top: scrollY + (at < DOCK_RANGE / 2 ? -at : DOCK_RANGE - at), behavior: "smooth" });
+    };
+    addEventListener("touchstart", () => { touching = true; clearTimeout(settle_timer); }, { passive: true });
+    addEventListener("touchend", () => { touching = false; clearTimeout(settle_timer); settle_timer = setTimeout(settle, DOCK_SETTLE_MS); }, { passive: true });
     addEventListener("scroll", () => {
+        clearTimeout(settle_timer);
+        settle_timer = setTimeout(settle, DOCK_SETTLE_MS);
         if (!geo || !motionOk()) { shown = target(); apply(shown); return; }
         if (!following) { following = true; requestAnimationFrame(follow); }
     }, { passive: true });
@@ -1207,6 +1245,7 @@ function presetChips() {
             mine.map(savedChip),
             h("button", {
                 type: "button", class: "preset add", "data-focus": "saved-add", "aria-expanded": String(saving_setup), title: TEXT.wanted.saved_save_help,
+                disabled: !saving_setup && !Object.keys(state.wanted).length, // (nothing chosen: nothing to save)
                 onclick: () => { saving_setup = !saving_setup; renderItem(); const box = document.querySelector("#item .saved-form input"); if (box) box.focus(); }
             }, TEXT.wanted.saved_save),
         ),
@@ -1363,6 +1402,7 @@ function saveForm(done = () => { saving_setup = false; renderItem(); }) {
                     return;
                 }
                 done(); renderItem(); renderPresetsMenu();
+                document.querySelector(`#item [data-focus="${CSS.escape("saved-" + name)}"]`)?.focus(); // (the new chip, not the page's top)
             }
         }, input, h("button", { type: "submit", class: "btn small primary" }, TEXT.page.save)),
         error);
@@ -1382,7 +1422,8 @@ function savedList(list, extra_class = "") {
             },
                 logic.isItem(setup.item) ? icon(setup.item, true) : null,
                 h("span", { class: "saved-name" }, setup.name),
-                usable ? h("span", { class: "saved-count" }, TEXT.wanted.saved_count({ count: Object.keys(fit.wanted).length })) : null),
+                // (The first screen's list says each one's item, as its name may repeat across items; the Presets menu groups them under it.)
+                usable ? h("span", { class: "saved-count" }, (extra_class === "grouped" || !logic.isItem(setup.item) ? "" : logic.itemName(setup.item) + " · ") + TEXT.wanted.saved_count({ count: Object.keys(fit.wanted).length })) : null),
             h("button", {
                 type: "button", class: "saved-delete", title: TEXT.page.delete_saved, "aria-label": TEXT.page.delete_saved_label({ name: setup.name }),
                 onclick: () => { deleteSetup(setup.name, setup.item); renderItem(); renderWanted(); renderPresetsMenu(); }

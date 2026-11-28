@@ -108,6 +108,36 @@ export function renderResults() {
     placeLevelPop(); // (the Your level popover follows the chip in the progress row, and goes when it is gone)
 }
 
+// A redraw rebuilds every control in the results, so the one with the focus went with it (Collapse all, Show done steps, Uncheck all, the view icons...):
+// once it is done, its new copy takes the focus, found by its first class and its place among those (within its step when it is in one). One that is
+// gone (Uncheck all, once nothing is ticked) hands it to the current step's hotbar slot. A control the redraw's own code focuses keeps it.
+function keepResultsFocus(box) {
+    const active = document.activeElement;
+    if (!active || active === box || !box.contains(active)) return;
+    // (A stable attribute first: the view buttons' only class is "selected", which moves to the other one.)
+    const attr = ["data-focus", "data-view", "data-step"].find(name => active.hasAttribute(name));
+    if (attr) {
+        const value = active.getAttribute(attr);
+        queueMicrotask(() => {
+            if (document.activeElement && document.activeElement !== document.body) return;
+            box.querySelector(`${active.tagName}[${attr}="${CSS.escape(value)}"]`)?.focus({ preventScroll: true });
+        });
+        return;
+    }
+    if (!active.classList.length) return;
+    const kind = active.classList[0], tag = active.tagName;
+    const card = active.closest("[data-step-card]")?.dataset.stepCard;
+    const scope = el => card ? el.closest(`[data-step-card="${card}"]`) : box;
+    const among = root => root ? [...root.querySelectorAll(`${tag}.${CSS.escape(kind)}`)] : [];
+    const index = among(scope(active)).indexOf(active);
+    queueMicrotask(() => {
+        if (document.activeElement && document.activeElement !== document.body) return;
+        const root = card ? box.querySelector(`[data-step-card="${card}"]`) : box;
+        const again = among(root)[index] || box.querySelector(".hotbar-slot.current") || box.querySelector(".hotbar-slot");
+        if (again) again.focus({ preventScroll: true });
+    });
+}
+
 function drawResults() {
     const change = view_change;
     const folding = fold_change;
@@ -118,6 +148,7 @@ function drawResults() {
     renderStepsSummary();
     updateLevelMeter();
     const box = $("#results");
+    keepResultsFocus(box);
     hideBarTip(); // (the Next step card is redrawn: its slot's tooltip goes with it)
     // Every step's height and fold before the redraw, for one that folds or unfolds with no `fold_change` of its own (a hotbar jump, Uncheck all, Undo...).
     const was_folded = !folding && !change ? new Map([...stepBoxes()].map(([number, el]) => [number, { height: el.getBoundingClientRect().height, folded: el.classList.contains("folded") }])) : null;
@@ -743,7 +774,10 @@ function costChip(step) {
         class: "anvil-cost has-breakdown", tabindex: "0",
         onmouseenter: () => showCost(chip, bubble), onfocus: () => showCost(chip, bubble),
         onmouseleave: () => chip.classList.remove("open"), onblur: () => chip.classList.remove("open"),
-        onclick: () => (chip.classList.contains("open") ? chip.classList.remove("open") : showCost(chip, bubble))
+        onkeydown: event => { if (event.key === "Escape" && chip.classList.contains("open")) { event.stopPropagation(); chip.classList.remove("open"); } },
+        // (A click toggles it as it was when the press began: a tap's own focus and mouseenter open it first, and the click then shut it again.)
+        onpointerdown: () => { chip.dataset.wasOpen = chip.classList.contains("open") ? "1" : ""; },
+        onclick: () => (chip.dataset.wasOpen ?? (chip.classList.contains("open") ? "1" : "")) ? chip.classList.remove("open") : showCost(chip, bubble)
     }, step.node.renamed ? TEXT.results.cost_renamed({ levels: cost }) : TEXT.results.cost({ levels: cost }), bubble);
     return chip;
 }
@@ -1014,7 +1048,7 @@ function shareIcon() {
 
 // Unticking every step can be undone for a few seconds (a toast with Undo) instead of asking first.
 let undo_toast = null;
-function undoToast(text, undo) {
+export function undoToast(text, undo) {
     if (undo_toast) undo_toast.remove();
     const toast = h("div", { class: "toast", role: "status" },
         h("span", {}, text),
@@ -1033,7 +1067,14 @@ function undoToast(text, undo) {
 // The menu closes on a click outside it, or on Escape (one listener for the menu of every redraw).
 closeOnOutside({
     open: () => document.querySelector(".copy-menu[open]"),
-    close(event) { for (const open of document.querySelectorAll(".copy-menu[open]")) if (!event || !open.contains(event.target)) open.open = false; }
+    close(event) { for (const open of document.querySelectorAll(".copy-menu[open]")) if (!event || !open.contains(event.target)) open.open = false; },
+    escape() {
+        for (const open of document.querySelectorAll(".copy-menu[open]")) {
+            const inside = open.contains(document.activeElement);
+            open.open = false;
+            if (inside) open.querySelector(":scope > summary")?.focus(); // (the focus goes back to the Share button, not the page's top)
+        }
+    }
 });
 
 // Brings a step into view (unfolding it, in the Steps view) and flashes it.

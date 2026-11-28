@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Start over",
         "reset_help": "Clear your setup and settings, and see the first screen again (saved setups stay)",
+        "reset_done": "Started over",
         "copy_link": "Copy link",
         "edition_label": "Edition",
         "language_label": "Language",

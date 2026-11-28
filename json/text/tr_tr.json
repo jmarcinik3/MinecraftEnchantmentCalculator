@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Baştan başla",
         "reset_help": "Seçimini ve ayarlarını temizle ve ilk ekranı yeniden göster (kayıtlı kurulumlar kalır)",
+        "reset_done": "Started over",
         "copy_link": "Bağlantıyı kopyala",
         "edition_label": "Sürüm",
         "language_label": "Dil",

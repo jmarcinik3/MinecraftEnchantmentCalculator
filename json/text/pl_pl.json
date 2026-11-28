@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Zacznij od nowa",
         "reset_help": "Wyczyść swoją konfigurację i ustawienia i wróć do pierwszego ekranu (zapisane konfiguracje zostają)",
+        "reset_done": "Started over",
         "copy_link": "Kopiuj link",
         "edition_label": "Edycja",
         "language_label": "Język",

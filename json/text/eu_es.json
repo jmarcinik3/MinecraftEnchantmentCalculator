@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Hasi berriro",
         "reset_help": "Garbitu zure konfigurazioa eta ezarpenak, eta erakutsi lehen pantaila berriro (gordetako konfigurazioak mantentzen dira)",
+        "reset_done": "Started over",
         "copy_link": "Kopiatu esteka",
         "edition_label": "Edizioa",
         "language_label": "Hizkuntza",

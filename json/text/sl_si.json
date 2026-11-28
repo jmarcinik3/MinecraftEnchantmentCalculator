@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Začni znova",
         "reset_help": "Izbriše tvojo postavitev in nastavitve ter spet pokaže prvi zaslon (shranjene postavitve ostanejo)",
+        "reset_done": "Started over",
         "copy_link": "Kopiraj povezavo",
         "edition_label": "Izdaja",
         "language_label": "Jezik",

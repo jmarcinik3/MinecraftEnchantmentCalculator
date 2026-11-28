@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Újrakezdés",
         "reset_help": "A beállításaid és a beállításaid törlése, és az első képernyő újra megjelenítése (a mentett beállítások megmaradnak)",
+        "reset_done": "Started over",
         "copy_link": "Hivatkozás másolása",
         "edition_label": "Kiadás",
         "language_label": "Nyelv",

@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "Дахин эхлэх",
         "reset_help": "Тохиргоо болон тохируулгаа цэвэрлээд, эхний дэлгэц рүү буцах (хадгалсан тохиргоонууд үлдэнэ)",
+        "reset_done": "Started over",
         "copy_link": "Холбоос хуулах",
         "edition_label": "Хувилбар",
         "language_label": "Хэл",

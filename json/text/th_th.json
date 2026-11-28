@@ -17,6 +17,7 @@
         "theme_light_label": "Light",
         "reset": "เริ่มใหม่",
         "reset_help": "ล้างการตั้งค่าและการเลือกของคุณ แล้วกลับไปหน้าแรก (การตั้งค่าที่บันทึกไว้ยังคงอยู่)",
+        "reset_done": "Started over",
         "copy_link": "คัดลอกลิงก์",
         "edition_label": "รุ่น",
         "language_label": "ภาษา",
