@@ -47,7 +47,7 @@ export function tryExample() {
 
 // Switching item drops the enchantments the new one can't take.
 export function selectItem(item) {
-    // (The grid it was picked from goes; the focus goes to the item's slot, the card's first control after the name box, not to the page's top.)
+    // (The grid it was picked from goes; the focus goes on to what comes next, Section 1's search box (else the item's slot), not to the page's top.)
     const from_grid = document.activeElement?.closest?.(".item-button");
     setItemMenuOpen(false);
     if (state.item === item) renderItem();
@@ -56,7 +56,7 @@ export function selectItem(item) {
         sanitizeAll();
         commit();
     }
-    if (from_grid && !from_grid.isConnected) document.querySelector("#item .item-menu-button")?.focus({ preventScroll: true });
+    if (from_grid && !from_grid.isConnected) (document.querySelector("#wanted .wanted-search") || document.querySelector("#item .item-menu-button"))?.focus({ preventScroll: true });
 }
 
 // Re-checks every chosen enchantment against the current item and conflict setting.

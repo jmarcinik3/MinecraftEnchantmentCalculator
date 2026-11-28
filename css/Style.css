@@ -170,7 +170,7 @@ body {
 button, input, select, textarea { font-family: inherit; }
 
 h1, h2 { font-family: "Minecraft", system-ui, sans-serif; font-weight: normal; margin: 0; }
-h1 { font-size: 22px; }
+h1 { font-size: 22px; overflow-wrap: anywhere; hyphens: auto; } /* (a long one-word title, "Verzauberungsrechner", breaks instead of running past a 320px phone's edge) */
 h2 { font-size: 16px; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 
 .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -385,6 +385,7 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 }
 .item-button:hover { background: var(--surface-alt); }
 .item-button:hover .mc-slot, .item-button:focus-visible .mc-slot { box-shadow: 0 0 0 2px var(--accent); }
+.item-button:focus-visible { outline: none; } /* (the slot's ring is the focus mark: the browser's own outline round the whole button made two) */
 .item-button.selected .mc-slot { box-shadow: 0 0 0 2px var(--accent); }
 .item-slot { flex: none; }
 /* The game's tooltip under the slot: the item, then how many enchantments it takes. */
@@ -817,7 +818,7 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 
 /* Books and items: cards drawn like the game, in a grid (two to a row once the section
    is 460px wide; a container query, so it follows the card, not the window). */
-#books { container: books / inline-size; }
+#books { container: books / inline-size; isolation: isolate; } /* (its own stacking: the cards' − / + (z-index 31) and popovers stack inside it, all under the sticky item bar, z-index 25, which they drew over) */
 .mode-switch button { padding: 4px 12px; }
 #books > .toolbar { margin-bottom: 10px; }
 /* The view is a preference, so it sits at the right end. */
@@ -974,7 +975,9 @@ button.entry-summary:hover, .entry-summary.open { background: var(--surface-alt)
     font-family: "Minecraft", system-ui, sans-serif;
     font-size: 13px;
     white-space: nowrap;
-    text-overflow: ellipsis;
+    /* A name too long for the row fades out over its last 20px, as the compact Tree's captions and the item bar's list do (an ellipsis can't work on a flex box: it cut mid-letter). */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
 }
 .entry-summary-list.no-enchantments { color: var(--text-muted); }
 
@@ -1133,6 +1136,7 @@ button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
    (the grid's full width). Books.js placePopover sets its top (and left for the steppers). */
 .entry-popover {
     right: 0;
+    z-index: 32; /* (over the cards' − / + copies, z-index 31, which showed through it) */
     padding: 10px 12px;
 }
 /* A fixed width and two lines for the note, so the popover keeps its size while the
@@ -1648,7 +1652,7 @@ button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
 .info-tip.dismissed:not(.open) .info-tip-bubble { display: none; } /* (closed by Escape while its "?" keeps the focus: Tips.js) */
 /* Placed against the window by Tips.js floatBubble, so it never adds to a scrolling
    column's height. */
-.info-tip.floating .info-tip-bubble { position: fixed; z-index: 30; }
+.info-tip.floating .info-tip-bubble { position: fixed; z-index: 35; } /* (over the Custom cards' − / +, z-index 31, which showed through the Books warning's fixes) */
 /* Four in a row while each tile can be 120px wide (enough for "Trabajo anterior" on one
    line), else two rows of two, never three and one. */
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -2786,7 +2790,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .tree-line.path-up { border-radius: 6px; box-shadow: inset 3px 0 0 var(--accent); }
 .tree-line.path-down { border-radius: 6px; background: color-mix(in srgb, var(--accent-bg) 55%, transparent); }
 .round-label .info-tip-bubble { text-transform: none; letter-spacing: 0; font-weight: normal; }
-.search-row .fold-buttons { display: inline-flex; gap: 4px; }
+.search-row .fold-buttons { display: inline-flex; align-items: center; gap: 4px; } /* (the "?" on the icons' middle line, not their top) */
 /* Switching Cards / Slots / List (Motion.js morphCard): the card's frame (an empty box that grows or
    shrinks), a copy of its old contents fading out, and the real card with no box of its own meanwhile. */
 .entry-card.morphing { isolation: isolate; background: transparent; border-color: transparent; box-shadow: none; }
@@ -2872,7 +2876,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .graph-canvas.focus .graph-node { opacity: 0.25; }
 .graph-canvas.focus .graph-node.self, .graph-canvas.focus .graph-node.near { opacity: 1; }
 .graph-canvas.focus .graph-node.self circle { stroke: var(--text); stroke-width: 2.5; }
-.graph-caption { margin-top: 6px; min-height: 2.6em; font-size: 12px; color: var(--text-secondary); }
+.graph-caption { margin-top: 6px; padding: 0 6px; min-height: 2.6em; font-size: 12px; color: var(--text-secondary); } /* (inset to the canvas box's rounded corner) */
 /* A conflict bracket folds from its label: the chosen rows stay, the others hide. */
 .group-toggle { display: block; width: 100%; box-sizing: border-box; border: none; background: none; text-align: left; font-family: inherit; cursor: pointer; }
 .group-toggle::before { content: "\25be"; display: inline-block; width: 12px; transition: transform 0.15s; }
@@ -3099,3 +3103,26 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 
 /* Touch screens: the Steps | Tree buttons (36x24) reach 40px from an invisible ::after, up and down. */
 @media (pointer: coarse) { .view-icons > button { position: relative; } .view-icons > button::after { content: ""; position: absolute; inset: -8px 0; } }
+/* Touch screens: a level bar takes taps 6px above and below its 28px segments too (40px), from an invisible ::before; Wanted.js levelBar reads the
+   level from the pointer's position and keeps the row inside the bar, so a tap just outside it lands on the nearest segment. */
+@media (pointer: coarse) {
+    .level-bar { position: relative; }
+    .level-bar::before { content: ""; position: absolute; inset: -6px 0; }
+}
+/* Touch screens: a Pick one / Pick a side option is 40px tall (28px with a mouse). */
+@media (pointer: coarse) { .switch-option { min-height: 40px; } }
+/* Touch screens, Section 2: the Automatic | Custom and Cards | Slots | List buttons, the coverage chips, the picker's Show all and Done, and an entry's
+   small "+" reach 40px from an invisible ::after, up and down only (their neighbours sit beside them). */
+@media (pointer: coarse) {
+    :is(.mode-switch, .view-switch) > button, .cover-chip, .picker-more, .entry-popover .btn.small, .type-add .btn, .entry-add-plus { position: relative; }
+    :is(.mode-switch, .view-switch) > button::after, button.cover-chip::after, .picker-more::after, .entry-popover .btn.small::after, .type-add .btn::after { content: ""; position: absolute; inset: -8px 0; }
+    .entry-add-plus::after { content: ""; position: absolute; inset: -4px; }
+}
+/* The − / + show while the keyboard is anywhere on the card (they were mouse-hover only, so Tab never reached them): `.keyboard-in`, set by Books.js
+   and cleared only once the focus has left the card (a :focus-within rule hid them for the instant the focus moved onto one, and the focus fell to the page). */
+.entry-card.keyboard-in .copies-step { display: inline-flex; }
+/* Touch screens: the header's buttons (32px tall, icon-only and side by side under 600px) take taps 4px above and below too (40px). */
+@media (pointer: coarse) {
+    :is(.header-control.copy-link, .feedback-open, .theme-toggle, .presets-button, .language-button) { position: relative; }
+    :is(.header-control.copy-link, .feedback-open, .theme-toggle, .presets-button, .language-button)::after { content: ""; position: absolute; inset: -4px 0; }
+}

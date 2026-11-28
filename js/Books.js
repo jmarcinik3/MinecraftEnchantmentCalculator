@@ -468,15 +468,29 @@ function shownView() {
 }
 
 // A shelf slot's tooltip hangs under it; shifted left (--tip-shift) just far enough to stay inside the section.
+// A card the keyboard is on shows its − / + (CSS `.keyboard-in`), until the focus leaves the card.
+document.addEventListener("focusin", event => {
+    const card = event.target.closest?.("#books .entry-card");
+    if (card && event.target.matches(":focus-visible")) card.classList.add("keyboard-in");
+});
+document.addEventListener("focusout", event => {
+    const card = event.target.closest?.("#books .entry-card");
+    if (card && !card.contains(event.relatedTarget)) card.classList.remove("keyboard-in");
+});
+
 function placeShelfTip(cell) {
     const tip = cell.parentElement.querySelector(".slot-tip");
     const area = $("#books").getBoundingClientRect();
     if (!tip) return;
     tip.style.setProperty("--tip-shift", "0px");
+    tip.style.top = "";
     tip.style.display = "block";
     const box = tip.getBoundingClientRect();
     tip.style.display = "";
     tip.style.setProperty("--tip-shift", Math.min(0, area.right - box.right) + "px");
+    // Above the slot when the window's foot leaves no room under it (a slot focused at the bottom of the screen).
+    const slot = cell.getBoundingClientRect();
+    if (box.bottom > innerHeight - 8 && slot.top - box.height - 6 > 0) tip.style.top = -box.height - 6 + "px";
 }
 
 function viewSwitch() {
@@ -867,6 +881,8 @@ function togglePopover(id, kind, toggle, ns = null) {
     else if (entry_popover) {
         const first = document.querySelector("#books .entry-popover.count button:not(:disabled)");
         if (first) first.focus({ preventScroll: true });
+        const pop = document.querySelector("#books .entry-popover.count");
+        if (pop) scrollToView(pop); // (as the picker does: opened from a card near the window's foot, it was below it, unseen)
     }
     if (entry_popover && entry_popover.ns) entry_popover.ns = null; // highlighted once, not on every redraw
 }

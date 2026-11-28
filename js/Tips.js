@@ -13,15 +13,18 @@ export function setupInfoTip() {
         open: () => document.querySelector(".info-tip.open"),
         close(event) { for (const tip of document.querySelectorAll(".info-tip.open")) if (!event || !tip.contains(event.target)) setTipOpen(tip, false); }
     });
-    // A bubble shown by keyboard focus (CSS) closes on Escape too, until the focus or pointer leaves its "?" (`.dismissed`).
+    // A bubble shown by keyboard focus (CSS) closes on Escape too, until the focus or pointer leaves its "?" (`.dismissed`). Escape on a "?" closes
+    // only its bubble (capture, stopped): inside the Settings menu it had closed the whole menu too.
     document.addEventListener("keydown", event => {
         const tip = event.key === "Escape" && document.activeElement?.closest?.(".info-tip");
-        if (!tip || tip.classList.contains("open")) return;
+        if (!tip || tip.classList.contains("dismissed")) return;
+        event.stopPropagation();
+        if (tip.classList.contains("open")) { setTipOpen(tip, false); return; }
         tip.classList.add("dismissed");
         const clear = () => tip.classList.remove("dismissed");
         tip.addEventListener("focusout", clear, { once: true });
         tip.addEventListener("mouseleave", clear, { once: true });
-    });
+    }, true);
 }
 
 // The "?" sits in the right column, which scrolls when its contents are too tall, so a

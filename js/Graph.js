@@ -128,7 +128,8 @@ export function conflictGraph(matches = null) {
                 onmouseenter: () => light(ns, rivals, text), onmouseleave: () => light(null),
                 onfocus: () => light(ns, rivals, text), onblur: () => light(null),
                 onclick: toggle,
-                onkeydown: event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } }
+                // (The redraw makes the graph anew: the focus goes back to this node's new copy.)
+                onkeydown: event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); document.querySelector(`#wanted .graph-node[data-ns="${CSS.escape(ns)}"]`)?.focus(); } }
             }, svg("circle", { cx, cy, r: 7 }), svg("title", {}, text));
         });
         canvas = svg("svg", { class: "graph-canvas", viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "group", "aria-label": TEXT.wanted.graph_title }, lines, dots);

@@ -3,7 +3,7 @@
 // the languages that come in several variants grouped under their family (English, Español, Deutsch...), then the rest.
 // The dot's colour is how sure the translation is (Text.js CONFIDENCE). A search reads the language's own name, its English name
 // and aliases (Text.js SEARCH_NAMES), its family's name and its code.
-import { CONFIDENCE, LANGUAGES, SEARCH_NAMES, TEXT } from "./Text.js";
+import { CONFIDENCE, DEFAULT_LANGUAGE, LANGUAGES, SEARCH_NAMES, TEXT } from "./Text.js";
 import { closeOnOutside, h, plain } from "./Dom.js";
 
 const CODES = Object.keys(LANGUAGES);
@@ -23,6 +23,13 @@ const familyName = family => {
 };
 
 const byName = codes => [...codes].sort((a, b) => plain(LANGUAGES[a]).localeCompare(plain(LANGUAGES[b])));
+
+// A family's own language first (English (US), Deutsch, Español (España): the default, else the code that repeats the family, "de_de"), so a search's
+// first match, which Enter picks, is the language itself, not its first variant by code (English (Australia), Deutsch (Österreich)).
+const mainFirst = (family, codes) => {
+    const main = codes.includes(DEFAULT_LANGUAGE) ? DEFAULT_LANGUAGE : family + "_" + family;
+    return codes.includes(main) ? [main, ...codes.filter(code => code !== main)] : codes;
+};
 
 // What the search box matches against, per language.
 const SEARCH_TEXT = Object.fromEntries(CODES.map(code => [code, [
@@ -53,7 +60,7 @@ export function setupLanguagePicker(container, { suggested, current, choose }) {
         const loose = CODES.filter(code => FAMILIES[familyOf(code)].length === 1);
         return [
             [TEXT.page.language_suggested, query || tier ? [] : [...new Set(suggested())]],
-            ...families.map(family => [familyName(family) + " (" + family.toUpperCase() + ")", FAMILIES[family].filter(wanted)]),
+            ...families.map(family => [familyName(family) + " (" + family.toUpperCase() + ")", mainFirst(family, FAMILIES[family].filter(wanted))]),
             [TEXT.page.language_other, byName(loose.filter(wanted))]
         ];
     };
@@ -70,7 +77,7 @@ export function setupLanguagePicker(container, { suggested, current, choose }) {
     function drawChips() {
         chips.replaceChildren(...[0, ...TIERS].map(value => h("button", {
             type: "button", class: "language-chip" + (value ? " confidence-" + value : ""), "aria-pressed": String(value === tier),
-            onclick: () => { tier = value; drawChips(); fill(); }
+            onclick: () => { tier = value; drawChips(); fill(); chips.querySelector(`[aria-pressed="true"]`)?.focus(); } // (redrawn: the focus stays on the chip)
         }, TEXT.page[value ? TIER_KEYS[value] : "language_all"])));
     }
 

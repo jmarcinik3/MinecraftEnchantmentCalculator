@@ -878,7 +878,8 @@ function wantedSearch() {
     const clear = h("button", {
         type: "button", class: "icon-btn clear-all", "data-focus": "wanted-clear-all", disabled: none,
         title: TEXT.wanted.clear_all, "aria-label": TEXT.wanted.clear_all,
-        onclick: () => { state.wanted = {}; commit(); }
+        // (Disabled once it has cleared everything, so the focus goes to the search box beside it, not the page's top.)
+        onclick: () => { const had = document.activeElement?.classList.contains("clear-all"); state.wanted = {}; commit(); if (had) document.querySelector("#wanted .wanted-search")?.focus(); }
     }, clearIcon());
     return h("div", { class: "search-row" }, searchInput(),
         h("span", { class: "fold-buttons" }, clear, toggle, groupLegend()));
@@ -1371,7 +1372,8 @@ async function loadSaved(setup) {
     if (!fit || !fit.usable) return;
     saving_setup = false;
     const menu = $("#presets-menu");
-    if (menu) menu.open = false;
+    // (Chosen from the header's menu, which closes: the focus goes back to its button, not the page's top.)
+    if (menu && menu.open) { const inside = menu.contains(document.activeElement); menu.open = false; if (inside) menu.querySelector(":scope > summary")?.focus(); }
     saved_warning = fit.changes.length ? { item: fit.item, name: setup.name, changes: fit.changes } : null;
     if (!(await applySetup(setup))) { saved_warning = null; renderItem(); }
 }
