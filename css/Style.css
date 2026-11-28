@@ -29,13 +29,14 @@
     --gui-light: #ffffff;
     --gui-dark: #555555;
     --gui-text: #404040;
-    --cost-chip-bg: var(--gui-bg);   /* Section 4's cost chips: light in light mode (the game green keeps its dark shadow) */
+    --cost-chip-bg: var(--mc-panel); /* the cost chips (.anvil-cost): the dark panel in both themes (the game green on the anvil gray was 1.3:1) */
+    --step-cost-shadow: 1px 1px 0 var(--mc-green-shadow), 0 0 1px #000, 0 0 3px rgba(0, 0, 0, 0.6); /* a step's cost on the light anvil gray: the game's shadow plus a dark halo */
     --radius: 8px;
     /* Minecraft palette: the game's own colours for slots, tooltips, the cost text and the XP bar. */
     --mc-white: #ffffff;
     --mc-black: #000000;
     --mc-ink: #1e1e1e;               /* text on the slot gray (4.9:1) */
-    --mc-ink-dim: #3c3c3c;           /* numerals of levels not chosen: 3.3:1 on the slot gray (UI minimum 3:1), a step under --mc-ink */
+    --mc-ink-dim: #242424;           /* numerals of levels not chosen: 4.5:1 on the slot gray (text minimum), a step under --mc-ink */
     --mc-slot-bg: #8b8b8b;           /* inventory slot: gray, dark top-left bevel, light bottom-right */
     --mc-slot-dark: #373737;
     --mc-slot-hover: #9c9c9c;
@@ -122,6 +123,7 @@
         --gui-dark: #1c1c1e;
         --gui-text: #c8c8c8;
     --cost-chip-bg: var(--mc-panel);
+    --step-cost-shadow: 1px 1px 0 var(--mc-green-shadow);
         color-scheme: dark;
     }
 }
@@ -151,6 +153,7 @@
     --gui-dark: #1c1c1e;
     --gui-text: #c8c8c8;
     --cost-chip-bg: var(--mc-panel);
+    --step-cost-shadow: 1px 1px 0 var(--mc-green-shadow);
     color-scheme: dark;
 }
 
@@ -162,6 +165,9 @@ body {
     color: var(--text);
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+
+/* Form controls take the page's font (the browser's own is Arial: the ×s, the item menu's caret and the skip links had it). */
+button, input, select, textarea { font-family: inherit; }
 
 h1, h2 { font-family: "Minecraft", system-ui, sans-serif; font-weight: normal; margin: 0; }
 h1 { font-size: 22px; }
@@ -355,7 +361,7 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 /* Item grid */
 .item-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
     gap: 6px;
 }
 
@@ -366,8 +372,9 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
     gap: 4px;
     padding: 8px 4px;
     font: inherit;
-    font-size: 11px;
+    font-size: 12px; /* (12: the touch minimum; the cells are 76px+ so long names take two lines, balanced, not three) */
     line-height: 1.2;
+    text-wrap: balance;
     color: var(--text-secondary);
     background: transparent;
     border: 1px solid transparent;
@@ -732,7 +739,7 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
     border: 2px solid;
     border-color: var(--mc-slot-dark) var(--mc-white) var(--mc-white) var(--mc-slot-dark);
     background: var(--mc-slot-bg);
-    color: var(--mc-ink-dim); /* not chosen: quieter than a lit level (3.3:1 on the slot gray; 3.8:1 on the hover gray) */
+    color: var(--mc-ink-dim); /* not chosen: quieter than a lit level (4.5:1 on the slot gray) */
     font-family: "Minecraft", system-ui, sans-serif;
     font-size: 12px;
     transition: background-color 0.08s, color 0.08s;
@@ -807,7 +814,7 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 
 
 /* Books and items: cards drawn like the game, in a grid (two to a row once the section
-   is 440px wide; a container query, so it follows the card, not the window). */
+   is 460px wide; a container query, so it follows the card, not the window). */
 #books { container: books / inline-size; }
 .mode-switch button { padding: 4px 12px; }
 #books > .toolbar { margin-bottom: 10px; }
@@ -816,7 +823,7 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 .view-switch button, .view-icons button { display: inline-flex; align-items: center; padding: 4px 9px; }
 .view-switch svg, .view-icons svg { display: block; width: 16px; height: 16px; }
 .entry-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; align-content: start; } /* (rows never stretch: while its height eases from a taller view the grid is held taller than its rows, and stretched rows put every card lower than it ends) */
-@container books (min-width: 440px) {
+@container books (min-width: 460px) { /* (460: narrower, a card's "Enchanted Book" broke onto two lines) */
     .entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* A card: the slot on the left, the tooltip beside it, and, when it can be edited, a strip
@@ -1379,7 +1386,7 @@ button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
         .options-panel > .settings-section { display: grid; grid-template-columns: subgrid; }
         .options-panel > .settings-section > * { grid-column: 1 / -1; }
         .options-panel > .settings-section > .options { display: grid; grid-template-columns: subgrid; }
-        .options-panel .settings-section + .settings-section { margin-top: 0; }
+        .options-panel .settings-section + .settings-section { margin-top: 10px; } /* (room between the last row, Mods, and the line) */
     }
 }
 
@@ -1535,6 +1542,7 @@ button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
 :is(.collapse-toggle, .step-fold, .step-reset) { position: relative; }
 @media (pointer: coarse) {
     :is(.collapse-toggle, .step-fold, .step-reset)::after { content: ""; position: absolute; inset: -8px; }
+    .tree-line .step-fold::after { right: 0; } /* (the Tree's chevron ends its line: reaching past it, the hit area made the tree 8px wider than its box, so it scrolled sideways) */
     .ench-clear::after { inset: -9px -5px; }
     .anvil-cost.has-breakdown::after { inset: -10px -4px; }
 }
@@ -1594,6 +1602,7 @@ button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
 .order-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .order-levels { flex: none; color: var(--mc-green); white-space: nowrap; }
 .order-uses { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px) { .order-toggle { gap: 6px; font-size: 12px; } } /* a 320px phone: "66 Levels 7 steps" fits beside the wear pill */
 .order-caret { margin: 0 4px 0 auto; color: var(--mc-gray-dim); --chev-size: 6px; --chev-line: 2px; } /* the page's fold chevron (.fold-chevron): right while closed, down while open */
 .order-toggle:hover .order-caret, .order-toggle:focus-visible .order-caret { color: var(--mc-white); }
 .order-panel { margin-top: 8px; padding: 11px; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); } /* the outline is a shadow, not a border: a border never folds below 1px, so it would jump away at the end of the close */
@@ -1906,6 +1915,9 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 }
 .step-head:hover .step-fold, .step-fold:focus-visible { background: var(--surface); color: var(--text); }
 .step-head:hover .step-summary { color: var(--text); }
+/* On a phone a folded step's line wraps instead of being cut: cut, it lost its levels and the "result of step N + result of step M" lines read alike. */
+@media (max-width: 600px) { .anvil-step.folded > .step-head .step-summary { white-space: normal; text-overflow: clip; line-height: 1.3; } }
+.step-summary .keep, .step-caption .keep, .current-bar .keep { white-space: nowrap; }
 /* Folded steps (done ones by default) show only their head; a done one opened again is faded. */
 /* The head sits at the same place folded or open (same top padding, same node), so it never shifts when a step folds; the bottom padding is what the folded step loses. */
 .anvil-step.folded { padding-bottom: 4px; }
@@ -1993,7 +2005,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .anvil-arrow { grid-area: arrow; flex-direction: column; gap: 2px; }
 .arrow-glyph { font-size: 22px; line-height: 1; }
 
-/* Green cost text with the game's drop shadow, on the theme's cost chip (the anvil's light gray in light mode, the dark panel in dark mode) */
+/* Green cost text with the game's drop shadow, on the dark cost chip (--cost-chip-bg) */
 .anvil-cost {
     font-family: "Minecraft", system-ui, sans-serif;
     font-size: 12px;
@@ -2659,6 +2671,8 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .anvil-cell.result .mc-ench:not(.changed) { color: var(--mc-ench-dim); }
 .anvil-cell.result .mc-ench.curse:not(.changed) { color: var(--mc-curse-dim); }
 .anvil-cost.has-breakdown { position: relative; cursor: help; }
+/* A step's cost sits on its anvil panel's own gray (no chip of its own), lifted by --step-cost-shadow. */
+.anvil-row .anvil-cost { background: var(--gui-bg); text-shadow: var(--step-cost-shadow); }
 .anvil-cost.has-breakdown:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cost-breakdown {
     position: fixed;
@@ -2695,13 +2709,13 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .current-bar-card { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-menu-deep); }
 .current-bar.tucked { opacity: 0; visibility: hidden; transform: translateY(8px); pointer-events: none; }
 .current-bar-text { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 12px; }
-.current-bar-text span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-family: "Minecraft", system-ui, sans-serif; color: var(--text-secondary); overflow-wrap: anywhere; } /* the step's line in the game font, like the folded steps */
+.current-bar-text > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-family: "Minecraft", system-ui, sans-serif; color: var(--text-secondary); overflow-wrap: anywhere; } /* the step's line in the game font, like the folded steps (only the line itself: a -webkit-box on its .keep spans put each on a row of its own) */
 .current-bar-eyebrow, .current-bar-slots { display: none; }
 @media (max-width: 899px) { .current-bar { margin-top: 10px; } }
 @media (min-width: 900px) {
     .current-bar { bottom: 0; height: 0; }
     .current-bar-card { position: absolute; left: 0; right: 4px; bottom: 8px; padding: 6px 10px; }
-    .current-bar-text span { display: none; }
+    .current-bar-text > span { display: none; }
     .current-bar-eyebrow { display: block; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
     .current-bar-slots { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
     .current-bar-slots i { font-style: normal; }
@@ -2722,7 +2736,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .hotbar-ring { position: absolute; inset: -2px; pointer-events: none; box-shadow: 0 0 0 2px var(--mc-black), 0 0 0 4px var(--accent), 0 0 0 5px var(--mc-black); }
 .hotbar-slot.done .item-icon { opacity: 0.45; }
 @media (pointer: coarse) { .hotbar-slot::before { content: ""; position: absolute; inset: -4px 0; } }
-.hotbar-number { position: absolute; left: 1px; top: 0; font: 9px/1 "Minecraft", system-ui, sans-serif; color: var(--mc-white); text-shadow: 1px 1px 0 var(--mc-black); pointer-events: none; }
+.hotbar-number { position: absolute; left: 1px; top: 0; font: 10px/1 "Minecraft", system-ui, sans-serif; color: var(--mc-white); text-shadow: 1px 1px 0 var(--mc-black); pointer-events: none; }
 .hotbar-check { position: absolute; right: 0; top: 0; bottom: auto; font-size: 12px; line-height: 1; font-weight: 700; color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-black); pointer-events: none; }
 /* A slot's game tooltip (Results.js stepHotbar): fixed to the window and placed by placeHotbarTip (under the slot, centred, inside the window); shown on hover or keyboard focus. */
 .hotbar-tip { display: none; position: fixed; z-index: 60; width: max-content; max-width: min(280px, calc(100vw - 16px)); text-align: left; white-space: nowrap; pointer-events: none; }
@@ -3047,4 +3061,13 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .lines-flying .tree-children > .tree-node:last-child::after { display: none; }
 
 /* A hotbar slot's cost, where a stack's count sits in Section 3's slots (bottom-right, the game font, scaled to the 32px slot), in the cost's green. */
-.hotbar-cost { position: absolute; right: 1px; bottom: 1px; z-index: 1; font: 9px/1 "Minecraft", system-ui, sans-serif; color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-green-shadow); pointer-events: none; } /* (the step number's size, .hotbar-number) */
+.hotbar-cost { position: absolute; right: 1px; bottom: 1px; z-index: 1; font: 10px/1 "Minecraft", system-ui, sans-serif; color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-green-shadow); pointer-events: none; } /* (the step number's size, .hotbar-number: 10px, the smallest the game font reads at on a phone) */
+
+/* Touch screens: no text under 12px but the anvil's slot labels and the game's slot numbers. The 11px subheads (groups, rounds, menus), the ranking tiles'
+   units and notes, the limit's ends, the name box's count and "+1 level", "Prior work N", the Tree's step badges and the "?"s take 12px; the 10px uppercase
+   slot labels 11px. */
+@media (pointer: coarse) {
+    .round-label, .group-fold > summary, .ench-group-label, .picker-head, .presets-label, .presets-menu-title, .language-heading, .options-panel-title, .cluster-label,
+    .metric-unit, .metric-note, .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge, .part-badge, .current-bar-eyebrow { font-size: 12px; }
+    .cell-label, .round-label .info-tip-button { font-size: 11px; }
+}

@@ -855,9 +855,21 @@ function levelMeter(level) {
         TEXT.results.level_track({ before: level.before, after: level.after }));
 }
 
-// A folded step's line: "Thorns III + Mending · 2 levels".
+// A folded step's line: "Thorns III + Mending · 2 levels". A name keeps its level, and a number the word either side of it ("step 4", "16 levels"),
+// and a "+" or "·" the word before it (a line never starts with one), each one unbreakable span (`.keep`): a phone wraps the line, and "Feather Falling / IV"
+// or "step / 4" read badly.
 function stepLine(step) {
-    return TEXT.results.step_line({ left: sideText(step.left, "line"), right: sideText(step.right, "line"), levels: step.node.merge_levels });
+    const words = TEXT.results.step_line({ left: sideText(step.left, "line"), right: sideText(step.right, "line"), levels: step.node.merge_levels }).split(" ");
+    const glued = (a, b) => /^[IVXL]+,?$/.test(b) || /^[+·]$/.test(b) || (/\p{L}$/u.test(a) && /^\d/.test(b)) || (/\d$/.test(a) && /^\p{L}/u.test(b));
+    const parts = [];
+    let run = [words[0]];
+    for (let k = 1; k < words.length; k++) {
+        if (glued(words[k - 1], words[k])) { run.push(words[k]); continue; }
+        parts.push(run.length > 1 ? h("span", { class: "keep" }, run.join(" ")) : run[0], " ");
+        run = [words[k]];
+    }
+    parts.push(run.length > 1 ? h("span", { class: "keep" }, run.join(" ")) : run[0]);
+    return parts;
 }
 
 // What goes in a slot, in words: an entry's enchantments (or its name), or "result of step 2".
