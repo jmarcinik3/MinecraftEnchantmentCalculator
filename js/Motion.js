@@ -1,5 +1,5 @@
 // Animations: slide a box to its new height or width, open and close tooltip lines, slide cards (FLIP), keep an element in place while the page redraws.
-import { afterAnimation, h, motionOk, SLOW } from "./Dom.js";
+import { afterAnimation, h, motionOk, SLOW, wakeGlints } from "./Dom.js";
 import { meta } from "./Store.js";
 import { steps_scroll } from "./Results.js";
 
@@ -241,6 +241,8 @@ function partName(part) {
 // A copy for show only: nothing in it may take focus, be found by data-focus, or be read out.
 export function inertCopy(node) {
     const copy = node.cloneNode(true);
+    // A copy's glints run (on the page's clock, see Dom.js keepGlintsInStep) like the original's: a clone of one paused off screen would stand still.
+    for (const part of [copy, ...copy.querySelectorAll(".glint-paused")]) part.classList.remove("glint-paused");
     for (const part of copy.querySelectorAll("[data-focus], [id]")) {
         part.removeAttribute("data-focus");
         part.removeAttribute("id");
@@ -267,8 +269,14 @@ function cardGhost(card, unit, box, hide_slot) {
     return clone;
 }
 
+// A button's outline and fill, for a flyer to fade between its old look and its new (the grip has an outline in Cards and Slots, none in List).
+function buttonLook(button) {
+    const style = getComputedStyle(button);
+    return { borderColor: parseFloat(style.borderTopWidth) > 0 ? style.borderTopColor : "rgba(0, 0, 0, 0)", backgroundColor: style.backgroundColor };
+}
+
 // A card's copy and remove buttons (by class).
-const TOOLS = ["entry-tool", "entry-remove"];
+const TOOLS = ["entry-tool", "entry-remove", "drag-handle"]; // (the grip too: it flies between its places like the slot, never fading; a grip hidden at rest, a mouse's, is left alone)
 
 // Where each card was before a redraw (by entry id), for animateCards: relative to the
 // grid, so only moves inside it animate (not the whole section moving with the page).
@@ -281,27 +289,29 @@ export function cardRects(box, ghosts = false) {
     if (!grid) return rects;
     const base = grid.getBoundingClientRect();
     const relative = rect => ({ left: rect.left - base.left, top: rect.top - base.top, width: rect.width, height: rect.height });
-    for (const card of grid.querySelectorAll(".entry-card[data-key]")) {
+    const record = card => {
         // Caught mid-switch, the box is the frame still growing or shrinking, not the card.
         const frame = card.querySelector(":scope > .card-frame");
         const outline = (frame || card).getBoundingClientRect();
         const style = getComputedStyle(frame || card);
         const unit = slotUnit(card);
-        rects.set(card.dataset.key, {
+        return {
             ...relative(outline),
             slot: unit ? relative((card.querySelector(".mc-slot") || unit).getBoundingClientRect()) : null, // the slot itself: its wrapper can be wider (the slots view's button)
             // The copy and remove buttons (⧉ and ×), where they were: they travel to their new places on a view change (morphCard).
-            tools: Object.fromEntries(TOOLS.map(name => { const b = card.querySelector("." + name); const r = b && b.getBoundingClientRect(); return [name, r && r.width >= 1 && getComputedStyle(b).visibility !== "hidden" ? relative(r) : null]; })),
+            tools: Object.fromEntries(TOOLS.map(name => { const b = card.querySelector("." + name); const r = b && b.getBoundingClientRect(); return [name, r && r.width >= 1 && getComputedStyle(b).visibility !== "hidden" && getComputedStyle(b).opacity !== "0" ? Object.assign(relative(r), { look: buttonLook(b) }) : null]; })),
             parts: new Map([...card.children].filter(part => part !== unit).map(part => [partName(part), relative(part.getBoundingClientRect())])),
             chrome: { background: style.backgroundColor, border: parseFloat(style.borderTopWidth) > 0 ? style.borderTopColor : "rgba(0, 0, 0, 0)", radius: style.borderTopLeftRadius, width: parseFloat(getComputedStyle(card).borderTopWidth) || 0 },
             ghost: ghosts && !frame ? cardGhost(card, unit, outline, true) : null,
             solo: ghosts ? () => cardGhost(card, unit, outline, false) : null
-        });
-    }
+        };
+    };
+    for (const card of grid.querySelectorAll(".entry-card[data-key]")) rects.set(card.dataset.key, record(card));
+    // The add card is recorded like a card (its slot, parts and look), so a view switch can morph it as the others are.
     const add = grid.querySelector(":scope > .entry-add-card");
     if (add) {
         const outline = add.getBoundingClientRect();
-        rects.set("add-card", { ...relative(outline), solo: ghosts ? () => { const copy = inertCopy(add); copy.style.width = outline.width + "px"; copy.style.height = outline.height + "px"; return copy; } : null });
+        rects.set("add-card", { ...record(add), solo: ghosts ? () => { const copy = inertCopy(add); copy.style.width = outline.width + "px"; copy.style.height = outline.height + "px"; return copy; } : null });
     }
     return rects;
 }
@@ -347,7 +357,9 @@ export function animateCards(box, old_rects, old_height, morph = false, leaving 
     for (const spec of leaving) leaveInGrid(grid, spec, timing);
     const add = grid.querySelector(":scope > .entry-add-card");
     const was = old_rects.get("add-card");
-    if (add && was) {
+    if (add && was && morph && was.chrome) {
+        morphCard(add, was, now_rects.get("add-card"), timing, morph); // (its "+" slot travels and scales like every other card's)
+    } else if (add && was) {
         const dy = was.top - now_rects.get("add-card").top;
         if (Math.abs(dy) >= 1) add.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], timing);
     } else if (add && morph === "mode") {
@@ -380,15 +392,18 @@ function morphCard(card, old, now, timing, how) {
     // (Where the old contents are a copy laid over the card, the new ones are simply there under it: only what has nothing going away over it fades in.)
     // (Always, even with the old contents' copy over it: the new tooltip fades in while the old one fades out, so every switch both shows it going
     // and coming; it was skipped where a copy lay over it, and then whether a tooltip faded depended on which view it came from.)
-    const fading = [...card.children].filter(child => child !== unit && !child.matches(".slot-tip") && getComputedStyle(child).opacity === "1" && !(keep && old.parts.has(partName(child))));
+    // (A part with no box of its own, display: contents, as the add card's tooltip is in the List view, fades through its children.)
+    const fading = [...card.children].flatMap(child => getComputedStyle(child).display === "contents" ? [...child.children] : [child]).filter(child => child !== unit && !TOOLS.some(name => child.classList.contains(name)) && !child.matches(".slot-tip") && getComputedStyle(child).opacity === "1" && !(keep && old.parts.has(partName(child))));
     const looks = (box, chrome) => ({ width: box.width + "px", height: box.height + "px", backgroundColor: chrome.background, borderColor: chrome.border, borderRadius: chrome.radius });
     const frame = h("div", { class: "card-frame", "aria-hidden": "true" });
     frame.style.left = frame.style.top = -now.chrome.width + "px";
     card.prepend(frame);
     card.classList.add("morphing");
+    wakeGlints(card); // (its slot's glint keeps its place on the page's clock while the card's clip and the slot's travel move it in and out of view)
     // The card is laid out at its new size, so the new contents are uncovered as the box grows
     // (clipped to it, like the frame) and can start to fade in early instead of waiting for it.
-    const cut = box => `inset(0px ${now.width - box.width}px ${now.height - box.height}px 0px)`;
+    // (-12px at the top and left: the drag grip hangs 9px and 6px outside the card's corner, and must not be cut off meanwhile.)
+    const cut = box => `inset(-12px ${now.width - box.width}px ${now.height - box.height}px -12px)`;
     const animations = [
         card.animate([{ transform: `translate(${dx}px, ${dy}px)`, clipPath: cut(old) }, { transform: "none", clipPath: cut(now) }], timing),
         frame.animate([looks(old, old.chrome), looks(now, now.chrome)], { ...timing, fill: "forwards" }) // holds its last look until the plain card replaces it
@@ -432,6 +447,12 @@ function morphCard(card, old, now, timing, how) {
             fly.style.boxSizing = "border-box";
             animations.push(slideFrom(wrap, was.left - is.left, was.top - is.top, timing));
             animations.push(fly.animate([size(was), size(is)], timing));
+            if (was.look && is.look) {
+                // The flyer always has an outline (transparent where the view has none), so it can fade in or out on the way.
+                fly.style.borderStyle = "solid";
+                fly.style.borderWidth = "1px";
+                animations.push(fly.animate([was.look, is.look], { ...timing, fill: "forwards" })); // (held: the flyer's own style is the Cards look, which would show for a moment at the end)
+            }
             const in_copy = old.ghost?.querySelector("." + name);
             if (in_copy) in_copy.style.visibility = "hidden";
             button.style.visibility = "hidden";
@@ -484,6 +505,7 @@ export function slideSection(card, closing, apply) {
         card.classList.add("closing");
     } else {
         apply();
+        wakeGlints(body);
         to = { height: body.getBoundingClientRect().height, gap: gapOf() };
         from = { height: 0, gap: 0 };
     }
@@ -830,6 +852,7 @@ export function rollLevelBar(bar, old_levels, old_segments) {
 export function easeHeight(element, from, { duration = FOLD_MS, easing = FOLD_EASING, fade = false, during, overhang = 0 } = {}) {
     const to = element.getBoundingClientRect().height;
     if (Math.abs(to - from) < 1 || !motionOk()) return;
+    wakeGlints(element);
     if (overhang) element.style.clipPath = `inset(-${overhang}px -${overhang}px 0 -${overhang}px)`;
     else element.style.overflow = "clip"; // (clip, not hidden: a hidden box can be scrolled, and focusing inside it scrolled it)
     const restore = during && during();
@@ -888,6 +911,7 @@ export function foldDetails(details, open, inside = []) {
     if (open) {
         details.open = true;
         relayoutClosed(details);
+        wakeGlints(details);
         to = details.getBoundingClientRect().height;
     } else {
         details.open = false;

@@ -3,7 +3,7 @@ import { MAX_COPIES, MAX_PRIOR_WORK, clampCopies, maxPriorWork, movePriority, pr
 import { TEXT } from "./Text.js";
 import { logic, nextBookId, state } from "./Store.js";
 import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior, showToast } from "./Dom.js";
-import { animateCards, easeHeight, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
+import { inertCopy, animateCards, easeHeight, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
 import { levelBar } from "./Wanted.js";
 import { stepLimit } from "./Options.js";
 import { previewMerge } from "./Calc.js";
@@ -249,7 +249,6 @@ function entryCard(book, index, count, editable, unwanted) {
         // The slot already says book or item, so the row shows only the enchantments.
         const content = [
             // (An item with nothing on it yet says which item, as its card's title does.)
-            is_item && !enchanted ? h("span", { class: "entry-summary-name" }, name) : null,
             text ? h("span", { class: "entry-summary-list" + (enchanted ? "" : " no-enchantments") },
                 flagged ? h("span", { class: "tag-flag", "aria-label": TEXT.books.unwanted_label, title: TEXT.books.unwanted_help }, "!") : null, text) : null,
             prior_work ? h("span", { class: "entry-summary-work work-line" }, work_label) : null
@@ -504,29 +503,133 @@ function viewSwitch() {
     return segmented("view-switch", TEXT.books.view_label, [option("cards", TEXT.books.view_cards), option("slots", TEXT.books.view_slots), option("list", TEXT.books.view_list)]);
 }
 
-// The grid's last cell in Custom mode: add a book or another copy of the item, or type
-// a book's enchantments ("prot 4, mending"; Logic.js parseBooks). What it couldn't add stays in the box,
-// with a note saying why.
+// The grid's last cell in Custom mode, a blank card: its slot (or a click on it) adds an empty book and opens its menu; the box in its tooltip takes what to add
+// ("prot 4, mending x2, pw 1"; "boots" or "item" for the item, "book" for a book; Logic.js parseBooks reads the enchantments), with a live preview under it. A dropped coverage chip
+// goes into the box. What it couldn't add stays in the box, and a toast says why.
 let typed_text = "";
-let typed_note = "";
+
+// Prior work typed in the box: "pw 2", "prior work 2" or "work 2", on its own or after a piece ("prot 4 pw 2").
+const WORK_ALONE = /^(?:prior\s*work|pw|work)\s*(\d+)$/i;
+const WORK_SUFFIX = /^(.+?)\s+(?:prior\s*work|pw|work)\s*(\d+)$/i;
+// The current item's name (or "item") typed as a piece makes the entry the item instead of a book.
+const isItemWord = piece => { const word = plain(piece.trim()); return word === "item" || word === plain(logic.itemName(state.item)); };
+const isBookWord = piece => { const word = plain(piece.trim()); return word === "book" || word === "enchanted book"; };
+const clampTypedWork = value => Math.max(0, Math.min(MAX_PRIOR_WORK, maxPriorWork(stepLimit()), Number(value)));
+
+function previewTyped(text) {
+    const pieces = [];
+    const taken = state.books.flatMap(book => Object.keys(book.enchantments));
+    const mine = {};
+    let copies = null;
+    let lone = null;
+    let work = null;
+    let as_item = false;
+    let as_book = false;
+    for (const original of text.split(/[,;+]+/).map(part => part.trim()).filter(Boolean)) {
+        let piece = original;
+        if (isItemWord(piece)) { as_item = true; as_book = false; continue; }
+        if (isBookWord(piece)) { as_book = true; as_item = false; continue; }
+        const alone = piece.match(/^(?:[x×]\s*(\d+)|(\d+)\s*[x×])$/i);
+        if (alone) { lone = clampCopies(alone[1] || alone[2]); continue; }
+        const work_alone = piece.match(WORK_ALONE);
+        if (work_alone) { work = clampTypedWork(work_alone[1]); continue; }
+        let piece_work = null;
+        const work_suffix = piece.match(WORK_SUFFIX);
+        if (work_suffix) { piece = work_suffix[1]; piece_work = clampTypedWork(work_suffix[2]); }
+        let piece_copies = null;
+        const times = piece.match(/^(\d+)\s*[x×]\s*(.+)$/i) || piece.match(/^(.+?)(?:\s+|(?<=\d))[x×]\s*(\d+)$/i);
+        if (times) {
+            const prefix = /^\d+$/.test(times[1]);
+            piece_copies = clampCopies(prefix ? times[1] : times[2]);
+            piece = prefix ? times[2] : times[1];
+        }
+        const result = logic.parseBooks(piece, state.item);
+        if (result.unknown.length || !result.books.length) { pieces.push({ bad: true, text: original }); continue; }
+        if (piece_copies) copies = piece_copies;
+        if (piece_work !== null) work = piece_work;
+        for (const [ns, level] of Object.entries(result.books[0])) {
+            const other = [...taken, ...Object.keys(mine)].find(existing => clashes(existing, ns));
+            if (other) { pieces.push({ warn: true, ns, level, other }); continue; }
+            mine[ns] = Math.max(mine[ns] || 0, level);
+            pieces.push({ ns, level });
+        }
+    }
+    return { pieces, copies: copies || lone || 1, work: work || 0, as_item, as_book: !as_item && text.trim().length > 0 }; // (a book unless the item is typed)
+}
+
+function syncAddCard(card, animate = false) {
+    const { pieces, copies, work, as_item, as_book } = previewTyped(typed_text);
+    const count = card.querySelector(".add-count");
+    count.textContent = copies > 1 ? String(copies) : "";
+    const enchanted = pieces.some(piece => piece.ns && !piece.warn);
+    card.classList.toggle("kind-item", as_item);
+    card.classList.toggle("kind-book", as_book);
+    const preview = card.querySelector(".add-preview");
+    const before = [...preview.children].map(line => ({ key: line.className + "|" + line.textContent, copy: inertCopy(line) }));
+    preview.replaceChildren(...[...(as_item ? [{ item: true }] : as_book ? [{ book: true }] : []), ...pieces, ...(work ? [{ work }] : [])].map(piece => {
+        if (piece.book) return h("div", { class: nameClass(logic.rarity("book", enchanted)) }, enchanted ? TEXT.results.enchanted_book : TEXT.books.book);
+        if (piece.item) return h("div", { class: nameClass(logic.rarity(state.item, enchanted)) }, logic.itemName(state.item));
+        if (piece.work) return h("div", { class: "mc-ench work-line" }, TEXT.books.work_line({ count: piece.work }));
+        if (piece.bad) return h("div", { class: "mc-ench preview-bad", title: TEXT.books.type_label }, piece.text);
+        const name = logic.displayName(piece.ns, piece.level);
+        if (piece.warn) return h("div", { class: "mc-ench preview-warn", title: TEXT.books.type_conflict({ name: logic.enchName(piece.ns), other: logic.enchName(piece.other) }) },
+            h("span", { class: "tag-flag" }, mcMark("cross")), name);
+        return h("div", { class: "mc-ench" + (logic.isCurse(piece.ns) ? " curse" : "") }, name);
+    }));
+    card.classList.toggle("has-typed", typed_text.trim().length > 0);
+    if (animate && motionOk()) animatePreview(preview, before);
+}
+
+// The preview's lines move as a card's tooltip lines do (Motion.js openLines/closeLines): a new line opens from no height in its
+// place and fades in; a removed one is a copy that stays where it was and folds away, so the lines below slide with the box.
+function animatePreview(preview, before) {
+    const now = [...preview.children];
+    const kept = new Set(before.map(line => line.key));
+    const stays = new Set(now.map(line => line.className + "|" + line.textContent));
+    for (const line of now) {
+        if (kept.has(line.className + "|" + line.textContent)) continue;
+        const height = line.getBoundingClientRect().height;
+        line.style.overflow = "clip";
+        afterAnimation(line.animate([{ height: "0px" }, { height: height + "px" }], { duration: 250, easing: "ease-out" }), () => { line.style.overflow = ""; });
+        line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" });
+    }
+    before.forEach(({ key, copy }, index) => {
+        if (stays.has(key)) return;
+        copy.style.pointerEvents = "none";
+        const next = preview.children[Math.min(index, preview.children.length)];
+        next ? next.before(copy) : preview.append(copy);
+        const height = copy.getBoundingClientRect().height;
+        copy.style.overflow = "clip";
+        afterAnimation(copy.animate([{ height: height + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 250, easing: "ease-out", fill: "forwards" }), () => copy.remove(), 400);
+    });
+}
+
+// The blank card (its slot, or a click on it): the typed book when something is typed (a dropped chip, say), else a new empty book with its menu open.
+function addFromCard() {
+    if (shownView() !== "slots" && typed_text.trim()) addTyped(typed_text); else addBook("book"); // (Slots has no box: a blank book first, then its menu)
+}
 
 function addCard() {
     const item_name = logic.itemName(state.item);
-    return h("div", { class: "entry-add-card" },
-        h("div", { class: "entry-add-buttons" },
-            h("button", { type: "button", class: "btn small popover-toggle", "data-focus": "add-book", onclick: () => addBook("book") }, icon("book", true), TEXT.books.add_book),
-            h("button", { type: "button", class: "btn small", "data-focus": "add-item", onclick: () => addBook("item") }, icon(state.item, true), TEXT.books.add_item({ item: item_name.toLowerCase() }))
-        ),
-        h("form", { class: "type-add", onsubmit: event => { event.preventDefault(); addTyped(typed_text); } },
-            h("input", {
-                type: "text", class: "type-add-input", value: typed_text, "data-focus": "type-add", autocomplete: "off",
-                placeholder: TEXT.books.type_placeholder, "aria-label": TEXT.books.type_label, title: TEXT.books.type_label,
-                oninput: event => { typed_text = event.target.value; }
-            }),
-            h("button", { type: "submit", class: "btn small" }, TEXT.books.type_add)
-        ),
-        typed_note ? h("p", { class: "type-note", role: "status" }, typed_note) : null
+    const card = h("div", {
+        class: "entry-add-card popover-toggle view-" + shownView(), // (the view is its own class, so the copy of the old card that fades out keeps its old look in the new grid)
+        onclick: event => { if (!event.target.closest("button, input, a")) addFromCard(); }
+    },
+        h("button", { type: "button", class: "add-blank-slot popover-toggle", "data-focus": "add-book", title: TEXT.books.add_book, "aria-label": TEXT.books.add_book, onclick: () => addFromCard() },
+            h("span", { class: "mc-slot" }, h("span", { class: "add-plus", "aria-hidden": "true" }, "+"), h("span", { class: "add-pic" }, icon(state.item)), h("span", { class: "add-pic add-pic-book" }, icon("book")), h("span", { class: "stack-count add-count", "aria-hidden": "true" }))),
+        h("div", { class: "add-tip" },
+            h("form", { class: "type-add", onsubmit: event => { event.preventDefault(); addTyped(typed_text); } },
+                h("input", {
+                    type: "text", class: "type-add-input", value: typed_text, "data-focus": "type-add", autocomplete: "off",
+                    placeholder: TEXT.books.type_placeholder, "aria-label": TEXT.books.type_label, title: TEXT.books.type_label,
+                    oninput: event => { typed_text = event.target.value; syncAddCard(card, true); }
+                })
+            ),
+            h("div", { class: "add-preview", role: "status" })
+        )
     );
+    syncAddCard(card);
+    return card;
 }
 
 // Adds one book with every typed enchantment (commas or "+" between them). One that
@@ -542,13 +645,22 @@ function addTyped(text) {
     // can't be read stays in the box with it. A count on its own counts as soon as any piece is read.
     let copies = null;
     let lone_copies = null;
+    let prior_work = 0;
+    let as_item = false;
+    let as_book = false;
     for (const original of text.split(/[,;+]+/).map(part => part.trim()).filter(Boolean)) {
         let piece = original;
+        if (isItemWord(piece)) { as_item = true; as_book = false; continue; }
+        if (isBookWord(piece)) { as_book = true; as_item = false; continue; }
         const alone = piece.match(/^(?:[x×]\s*(\d+)|(\d+)\s*[x×])$/i);
         if (alone) {
             lone_copies = { value: clampCopies(alone[1] || alone[2]), original };
             continue;
         }
+        const work_alone = piece.match(WORK_ALONE);
+        if (work_alone) { prior_work = clampTypedWork(work_alone[1]); continue; }
+        const work_suffix = piece.match(WORK_SUFFIX);
+        if (work_suffix) { piece = work_suffix[1]; prior_work = clampTypedWork(work_suffix[2]); }
         let piece_copies = null;
         const times = piece.match(/^(\d+)\s*[x×]\s*(.+)$/i) || piece.match(/^(.+?)(?:\s+|(?<=\d))[x×]\s*(\d+)$/i);
         if (times) {
@@ -574,14 +686,19 @@ function addTyped(text) {
         }
     }
     const made = Object.keys(enchantments).length > 0;
-    if (made) {
-        addOrStack({ id: nextBookId(), type: "book", enchantments, prior_work: 0, copies: copies || (lone_copies && lone_copies.value) || 1 });
+    // "book" on its own: an empty book with its menu open, as the Add book button makes.
+    if (as_book && !made && !skipped.length) { typed_text = ""; addBook("book"); return; }
+    if (made || as_item) {
+        addOrStack({ id: nextBookId(), type: as_item ? "item" : "book", enchantments, prior_work, copies: copies || (lone_copies && lone_copies.value) || 1 });
     } else if (lone_copies) {
         kept.push(lone_copies.original); // (a count with nothing to count stays, and says why)
     }
-    typed_text = kept.join(", ");
-    typed_note = skipped.length ? TEXT.books.type_skipped({ names: skipped }) : !made && lone_copies ? TEXT.books.type_copies_only : "";
+    // The box is blank after an entry is added, even with a warning (what was left out is in the toast); with nothing added, the pieces stay to be fixed.
+    typed_text = made || as_item ? "" : kept.join(", ");
+    // What couldn't be added is said in a floating toast (as Undo's), not a note in the card.
+    const note = skipped.length ? TEXT.books.type_skipped({ names: skipped }) : !made && lone_copies ? TEXT.books.type_copies_only : "";
     commit();
+    if (note) showToast(note, null, 5000);
 }
 
 // A new book joins the list, or, when an identical one is there, its copies join that one's; the entry shows.
@@ -847,8 +964,15 @@ function chipDrag(event, ns, level) {
                 markFresh(target.book);
                 return;
             }
-            addOrStack({ id: nextBookId(), type: "book", enchantments: { [ns]: level }, prior_work: 0, copies: 1 });
-            commit();
+            if (shownView() === "slots") { // (no box in Slots: the chip makes its book at once, as it always did)
+                addOrStack({ id: nextBookId(), type: "book", enchantments: { [ns]: level }, prior_work: 0, copies: 1 });
+                commit();
+                return;
+            }
+            // A chip (amber or purple) dropped on the add card goes into the box, so the live preview shows it; the book is made on Enter or a click on the card.
+            typed_text = (typed_text.trim() ? typed_text.trim().replace(/[,;+]+$/, "") + ", " : "") + logic.enchName(ns) + " " + level;
+            renderBooks();
+            document.querySelector("#books .type-add-input")?.focus({ preventScroll: true });
         }
     });
 }

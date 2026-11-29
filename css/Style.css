@@ -1048,36 +1048,107 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .entry-line:focus-visible, .entry-add:focus-visible { outline: 1px solid var(--mc-aqua); outline-offset: 1px; }
 .mc-ench .tag-flag { flex: none; text-shadow: none; }
 
-/* The add area, a bar under the entries: the two add buttons and the type box. */
-.entry-add-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
-.type-add { display: flex; gap: 6px; }
-.type-add-input {
-    flex: 1;
-    min-width: 0;
-    height: 28px;
-    padding: 0 8px;
-    border: 1px solid var(--input-border);
-    border-radius: 6px;
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    font-size: 13px;
-}
+/* The add card, the grid's last cell in Custom mode: a blank card (an empty slot with a "+", and a tooltip box whose first line is the type box). A click on it adds an empty
+   book; the box takes what to add ("prot 4, mending x2, pw 1", "boots", "book"), with a live preview of it under the box (Books.js addCard, syncAddCard). */
 ::placeholder { color: var(--text-muted); opacity: 1; }
-.type-add-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
-.type-note { margin: 0; font-size: 12px; color: var(--warning-text); }
+.add-blank-slot, .add-preview, .add-count, .add-pic { display: none; }
 .entry-add-card {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    padding: 8px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
+    position: relative;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: start;
+    padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-alt); cursor: pointer;
 }
-.entry-add-card .type-add { flex: 1 1 220px; }
-.entry-add-card .type-note { flex-basis: 100%; }
+.entry-add-card .add-tip {
+    display: flex; flex-direction: column; gap: 2px; align-self: stretch; min-height: 48px;
+    position: relative; min-width: 0; padding: 4px 5px;
+    background: var(--mc-tooltip-bg);
+    outline: 2px solid var(--mc-tooltip-edge); outline-offset: -3px;
+    border: 1px solid var(--mc-tooltip-border);
+    font-family: var(--font-mc); font-size: 12px; line-height: 1.35; text-shadow: 1px 1px 0 var(--mc-text-shadow);
+    color: var(--mc-gray);
+}
+.add-blank-slot { display: block; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
+.add-blank-slot .mc-slot { opacity: 0.6; }
+.add-blank-slot:hover .mc-slot, .add-blank-slot:focus-visible .mc-slot { opacity: 1; }
+.add-blank-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.add-plus { font: 26px/1 var(--font-mc); color: var(--mc-slot-dark); opacity: 0.8; text-shadow: none; }
+/* What is typed picks the slot's picture: the book (the default once anything is typed) or the item. */
+.entry-add-card.kind-item .add-plus, .entry-add-card.kind-book .add-plus { display: none; }
+.entry-add-card.kind-item .add-pic:not(.add-pic-book) { display: flex; opacity: 0.85; }
+.entry-add-card.kind-book .add-pic-book { display: flex; opacity: 0.85; }
+.add-count:not(:empty) { display: block; }
+.type-add { display: flex; gap: 4px; flex: none; align-items: center; }
+.type-add-input {
+    flex: 1; min-width: 0; height: 20px; padding: 0; border: 0; border-radius: 0; background: transparent;
+    font-family: var(--font-mc); font-size: 12px; line-height: 1.35; color: var(--mc-white); text-shadow: 1px 1px 0 var(--mc-text-shadow);
+}
+.type-add-input::placeholder { color: var(--mc-gray-dim); }
+.type-add-input:focus { outline: 1px solid var(--mc-aqua); outline-offset: 1px; border-color: transparent; }
+/* The live preview: the typed entry as its tooltip will read; a piece that can't be read is red, one that conflicts has the warning's cross. */
+.add-preview:not(:empty) { display: block; }
+.preview-bad { color: var(--mc-red); }
+.preview-warn { display: flex; align-items: center; gap: 4px; color: var(--mc-ench-dim); }
+.preview-warn .tag-flag { background: var(--warning-bg); color: var(--warning-text); text-shadow: none; }
+/* A coverage chip dragged over it. */
+#books .entry-add-card.drop-ok { background: var(--accent-bg); border-color: var(--accent); }
+#books .entry-add-card.drop-no { background: var(--danger-bg); border-color: var(--danger-text); }
+#books .entry-add-card.drop-ok .add-blank-slot .mc-slot, #books .entry-add-card.drop-no .add-blank-slot .mc-slot { opacity: 1; }
+#books .entry-add-card.drop-ok .add-blank-slot .mc-slot { box-shadow: 0 0 0 2px var(--accent); }
+#books .entry-add-card.drop-no .add-blank-slot .mc-slot { box-shadow: 0 0 0 2px var(--danger-text); }
+#books .entry-add-card.drop-ok .add-plus { color: var(--accent); opacity: 1; }
+#books .entry-add-card.drop-ok .add-tip { outline-color: var(--accent); }
+#books .entry-add-card.drop-no .add-tip { outline-color: var(--danger-text); }
+/* Slots: one game slot with a "+" (no box or preview there: a blank book first, then its menu). The view is a class of the card itself, so the copy of the old card
+   that fades out in a view switch keeps its old look in the new grid. */
+.entry-add-card.view-slots { display: block; width: 52px; padding: 0; border: none; border-radius: 2px; background: none; min-height: 0; cursor: default; }
+.entry-add-card.view-slots > .add-tip { display: none; }
+.entry-add-card.view-slots .add-blank-slot .mc-slot { opacity: 1; }
+.entry-add-card.view-slots .add-pic, .entry-add-card.view-slots .add-count { display: none !important; }
+.entry-add-card.view-slots .add-plus { display: block !important; }
+.entry-add-card.view-slots:hover .mc-slot, .entry-add-card.view-slots .add-blank-slot:focus-visible .mc-slot { box-shadow: 0 0 0 2px var(--accent); }
+/* List: a row like the others (their surface and border): a slot, then a plain text box where their enchantments are, the preview under it. */
+.entry-add-card.view-list {
+    grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "grip slot summary" ". . preview"; column-gap: 8px; row-gap: 0; align-items: center;
+    padding: 6px 8px; background: var(--surface); cursor: default;
+}
+.entry-add-card.view-list::before { content: ""; grid-area: grip; width: 24px; align-self: center; }
+@media (pointer: coarse) { .entry-add-card.view-list::before { width: 40px; } }
+.entry-add-card.view-list > .add-blank-slot { grid-area: slot; align-self: center; }
+.entry-add-card.view-list > .add-blank-slot .mc-slot { opacity: 1; }
+.entry-add-card.view-list > .add-tip { display: contents; }
+.entry-add-card.view-list .type-add { grid-area: summary; align-self: center; min-width: 0; }
+.entry-add-card.view-list .type-add-input { height: 28px; padding: 2px 6px; border-radius: 6px; color: var(--text); font-size: 13px; text-shadow: none; }
+.entry-add-card.view-list .type-add-input::placeholder { color: var(--text-muted); }
+.entry-add-card.view-list .type-add-input:hover { background: var(--surface-alt); }
+.entry-add-card.view-list .type-add-input:focus { background: var(--surface-alt); outline: 2px solid var(--accent); outline-offset: -1px; }
+.entry-add-card.view-list .add-preview { grid-area: preview; padding: 0 6px 2px; }
+.entry-add-card.view-list .add-preview > div { color: var(--text); text-shadow: none; font-family: var(--font-mc); font-size: 13px; line-height: 1.35; }
+.entry-add-card.view-list .add-preview .work-line { color: var(--mc-xp-amber); }
+.entry-add-card.view-list .add-preview .preview-bad { color: var(--danger-text); }
+.entry-add-card.view-list .add-preview .preview-warn { color: var(--text-secondary); }
+.entry-add-card.view-list .add-preview .curse { color: var(--curse); }
+.entry-add-card.view-list.drop-ok .add-tip, .entry-add-card.view-list.drop-no .add-tip { outline: none; }
+/* In a view switch its box is drawn by its frame (Motion.js morphCard), as every card's is. */
+.entry-add-card.morphing { isolation: isolate; background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+
+/* Cards: the copy and remove buttons sit beside the tooltip, level with the slot, and the drag grip is a small tab on the card's corner. */
+.entry-card:not(.compact):not(.slotcell):not(.bare) { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "slot tip tools"; column-gap: 8px; align-items: stretch; }
+.entry-card:not(.compact):not(.slotcell):not(.bare) > .entry-head { display: contents; }
+.entry-card:not(.compact):not(.slotcell):not(.bare) .entry-tools { grid-area: tools; flex-direction: column; justify-content: center; align-self: stretch; margin: 0; gap: 0; }
+.entry-card:not(.compact):not(.slotcell):not(.bare) .drag-handle { position: absolute; top: -9px; left: -6px; z-index: 3; min-width: 18px; height: 17px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 12px; }
+.entry-card:not(.compact):not(.slotcell):not(.bare) > .entry-slot { align-self: start; }
+/* Touch: the stacked buttons keep the mouse's 24px spacing; the hit area grows past the button instead (a little overlap is fine). */
+@media (pointer: coarse) {
+    .entry-card:not(.compact):not(.slotcell):not(.bare) :is(.entry-tool, .entry-remove) { position: relative; min-width: 28px; height: 24px; }
+    .entry-card:not(.compact):not(.slotcell):not(.bare) :is(.entry-tool, .entry-remove)::after { content: ""; position: absolute; inset: -4px -6px; }
+}
+/* In a view switch the grip stays above the travelling slot (z-index 2), and the grid's clip (it eases its height) reaches past its top and left corner, where the grip hangs. */
+.entry-card.morphing .drag-handle { z-index: 3; }
+.entry-grid.resizing { overflow-clip-margin: 24px; }
+/* List: the prior work line is in the game font and starts at the left edge of the enchantments above it. */
+.entry-card.compact .entry-summary { align-items: stretch; }
+.entry-card.compact .entry-summary-work { font-family: var(--font-mc); margin-left: 0; text-align: left; align-self: flex-start; }
+/* The sheen blends (screen) with the slot's own picture, at rest and while it travels. */
+.mc-slot.glint { isolation: isolate; }
 
 /* A popover under its card: the copies/prior work steppers, or the enchantment picker
    (the grid's full width). Books.js placePopover sets its top (and left for the steppers). */
@@ -2497,7 +2568,6 @@ button.entry-tab:focus-visible { outline: 2px solid var(--accent); outline-offse
 /* A step's result: its prior work is its tooltip's last line (in Compact, the hover tooltip); the line under the slot shows only in Compact. */
 .timeline:not(.slots-mode) .result-work { display: none; }
 .anvil-cell.result .mc-tooltip .mc-ench.work-line { color: var(--mc-xp-amber); } /* (not dimmed like the lines a step left alone) */
-.entry-summary-name { font-family: var(--font-mc); margin-right: 8px; }
 /* The page couldn't start (App.js bootFailed): the message and a Reload button, alone in the layout. */
 .boot-failed { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 24px 0; }
 .boot-failed p { margin: 0; }
@@ -2545,8 +2615,6 @@ button.work-line:hover, button.work-line:focus-visible { text-decoration: underl
 .cover-ring { width: 14px; height: 14px; flex: none; }
 .cover-ring .ring-track { stroke: color-mix(in srgb, var(--mc-green) 25%, transparent); }
 .cover-ring .ring-fill { stroke: var(--mc-green); stroke-linecap: round; }
-#books .entry-add-card.drop-ok { outline: 2px solid var(--accent); outline-offset: 2px; }
-#books .entry-add-card.drop-no { outline: 2px solid var(--danger-text); outline-offset: 2px; }
 .entry-card.merge-target { outline: 2px solid var(--accent); outline-offset: 2px; }
 .merge-ghost { position: fixed; z-index: 70; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; filter: drop-shadow(0 6px 12px var(--ink-35)); }
 .merge-ghost.done { opacity: 0; transition: opacity 0.4s ease 1.1s; }
@@ -3016,7 +3084,9 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
    sits at the slot's corner exactly as in the Cards and List views (8px past the slot's right edge). */
 
 /* A copy or remove button travelling between views (Motion.js morphCard): in a bare card, so the card's button rules reach it. */
-.entry-card.tool-fly { position: absolute; display: block; width: auto; height: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; pointer-events: none; z-index: 3; }
+.entry-card.tool-fly { position: absolute; display: block; width: auto; height: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; pointer-events: none; z-index: 4; }
+.entry-card.tool-fly > * { display: flex; vertical-align: top; line-height: 0; } /* (laid out as a block, not on a text line: the line box put it 1.5px low, so it started and ended off its place and jumped) */
+.entry-card.tool-fly .drag-handle { position: static !important; top: auto !important; left: auto !important; opacity: 1 !important; transition: none; } /* (beats the Cards view's corner-tab rule) */
 /* While a Tree switch moves copies of its lines (Motion.js morphView), the real ones (and the old view's copy's) are hidden. */
 .lines-flying .tree-children { border-left-color: transparent; }
 .lines-flying .tree-children > .tree-node::before { border-top-color: transparent; }
@@ -3057,17 +3127,15 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     .switch-option { min-height: 40px; }
     /* Section 2: the Automatic | Custom and Cards | Slots | List buttons, the coverage chips, the picker's Show all and Done, and an entry's
        small "+" reach 40px from an invisible ::after, up and down only (their neighbours sit beside them). */
-    :is(.mode-switch, .view-switch) > button, .cover-chip, .picker-more, .entry-popover .btn.small, .type-add .btn { position: relative; }
-    :is(.mode-switch, .view-switch) > button::after, button.cover-chip::after, .picker-more::after, .entry-popover .btn.small::after, .type-add .btn::after { content: ""; position: absolute; inset: -8px 0; }
+    :is(.mode-switch, .view-switch) > button, .cover-chip, .picker-more, .entry-popover .btn.small { position: relative; }
+    :is(.mode-switch, .view-switch) > button::after, button.cover-chip::after, .picker-more::after, .entry-popover .btn.small::after { content: ""; position: absolute; inset: -8px 0; }
     /* The header's buttons (32px tall, icon-only and side by side under 600px) take taps 4px above and below too (40px). */
     :is(.header-control.copy-link, .presets-button, .tour-button, .language-button, .options-button) { position: relative; }
     :is(.header-control.copy-link, .presets-button, .tour-button, .language-button, .options-button)::after { content: ""; position: absolute; inset: -4px -2px; }
     /* Section 1: a chosen row's × (22px) and the group folds' headings reach 40px. */
     .ench-clear::after { inset: -9px; }
     .group-fold > summary { padding-top: 12px; padding-bottom: 12px; }
-    /* Section 2: Add book / Add item, the type box, and the view switch's 36px-wide buttons. */
-    .entry-add-card .btn.small { position: relative; }
-    .entry-add-card .btn.small::after { content: ""; position: absolute; inset: -7px 0; }
+    /* Section 2: the type box, and the view switch's 36px-wide buttons. */
     .type-add-input { min-height: 40px; box-sizing: border-box; }
     :is(.view-switch, .view-icons) > button { min-width: 40px; justify-content: center; }
     /* Settings: Java | Bedrock and the other switches (32px) take taps 4px above and below. */

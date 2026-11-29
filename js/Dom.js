@@ -14,7 +14,9 @@ if (SLOW > 1) {
         return animate.call(this, frames, timing);
     };
     // CSS animations and transitions: each one, as it starts, plays at 1/SLOW speed.
-    const slowAll = () => { for (const animation of document.getAnimations()) if (animation.playbackRate === 1 && (animation instanceof CSSAnimation || animation instanceof CSSTransition)) animation.playbackRate = 1 / SLOW; };
+    const slowAll = () => { for (const animation of document.getAnimations()) if (animation.playbackRate === 1 && (animation instanceof CSSAnimation || animation instanceof CSSTransition) && !GLINTS.has(animation.animationName)) animation.playbackRate = 1 / SLOW; };
+    // (Not the glints: they run on the page's clock, their start set to 0 (keepGlintsInStep). Slowing one changes its rate after that, which moves its start and puts it out of step with the
+    // others until the next redraw, and the sheen jumped when a switch ended.)
     for (const type of ["animationstart", "transitionrun"]) document.addEventListener(type, slowAll, true);
     // And every timer, so the fallbacks that end an animation (and the waits for one) keep its pace instead of cutting it short.
     const timeout = window.setTimeout;
@@ -316,13 +318,28 @@ function syncGlints() {
 
 // A glint that is off screen (or in a folded part of the page) pauses (CSS `.glint-paused`), so it costs nothing until it is seen again.
 const glint_watch = typeof IntersectionObserver === "function"
-    ? new IntersectionObserver(entries => { for (const entry of entries) entry.target.classList.toggle("glint-paused", !entry.isIntersecting); })
+    ? new IntersectionObserver(entries => {
+        for (const entry of entries) entry.target.classList.toggle("glint-paused", !entry.isIntersecting);
+        syncGlints(); // (one that was paused has kept its old phase: it is put on the page's clock at once, in the frame it shows again)
+    }, { rootMargin: "120px 0px" }) // (resumed a little before it is in view: a page that scrolls or moves under it, or a step opening above, shows it in step)
     : null;
 const watched_glints = new WeakSet();
+
+// A box that is opening, or growing, brings its glints out of their pause before it shows them, on the page's clock: the observer above only
+// finds that a paused glint has come into view a frame or more after it has (a fold clips it until then), and it would show its old phase, then jump.
+// Once the slide is over the observer looks at each again (observe anew), so one that stayed hidden is paused again.
+export function wakeGlints(root) {
+    const paused = [...root.querySelectorAll(".glint-paused")];
+    if (root.classList.contains("glint-paused")) paused.push(root);
+    if (!paused.length) return;
+    for (const el of paused) el.classList.remove("glint-paused");
+    syncGlints();
+    setTimeout(() => { for (const el of paused) if (glint_watch && watched_glints.has(el)) { glint_watch.unobserve(el); glint_watch.observe(el); } }, 700);
+}
 function watchGlints() {
     if (!glint_watch) return;
     for (const el of document.querySelectorAll(".mc-slot.glint, .tree-slot.glint, .hotbar-slot.glint, .mini-slot.glint, .ench-row.chosen")) {
-        if (watched_glints.has(el)) continue;
+        if (watched_glints.has(el) || el.closest(".view-overlay, .card-ghost, .card-leaving, .bar-leaving")) continue; // (a copy for show only runs as long as it lives)
         watched_glints.add(el);
         glint_watch.observe(el);
     }
@@ -332,6 +349,7 @@ export function keepGlintsInStep() {
     let queued = false;
     // Before the next paint, so a rebuilt slot never shows a frame of its sheen from the start.
     new MutationObserver(() => {
+        syncGlints(); // (at once, in this microtask: the animations of what was just drawn exist now, and none shows a frame from its start)
         if (queued) return;
         queued = true;
         requestAnimationFrame(() => { queued = false; watchGlints(); syncGlints(); });

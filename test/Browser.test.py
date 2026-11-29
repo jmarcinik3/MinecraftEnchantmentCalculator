@@ -518,9 +518,9 @@ def part_books(browser, base):
     page4.click("#books .cover-chip.summary")
     check("the folded chip opens the list", page4.locator("#books .cover-chip.ok:not(.summary)").count() >= 3)
     page4.click("#books .cover-chip.summary")
-    grid_width = page4.evaluate("document.querySelector('#books .entry-grid').getBoundingClientRect().width")
+    card_width = page4.evaluate("document.querySelector('#books .entry-card').getBoundingClientRect().width")
     add_width = page4.evaluate("document.querySelector('#books .entry-add-card').getBoundingClientRect().width")
-    check("the add area spans the whole grid", abs(grid_width - add_width) < 2, (grid_width, add_width))
+    check("the add card is one cell of the grid, as wide as a card", abs(card_width - add_width) < 2, (card_width, add_width))
     slot_box = page4.evaluate("(() => { const c = document.querySelector('#books .entry-card'); const s = c.querySelector('.mc-slot').getBoundingClientRect(); const t = c.querySelector('.mc-tooltip').getBoundingClientRect(); return [s.right <= t.left + 1, s.top]; })()")
     check("the slot sits beside the tooltip", slot_box[0])
     # The slot opens the entry's menu: two tabs, Enchantments (the list) and Details (kind, copies, prior work); the foot has copy, remove, Done.
@@ -552,7 +552,7 @@ def part_books(browser, base):
     page4.locator("#books .work-seg.zero").click()
     check("no prior work lights the 0 slot alone", page4.locator("#books .work-seg.filled").count() == 1 and page4.locator("#books .work-seg.zero.filled").count() == 1)
     page4.keyboard.press("Escape")
-    check("back at the default the prior work line and stack count go", page4.locator("#books .work-line").count() == 0 and page4.locator("#books .stack-count").count() == 0)
+    check("back at the default the prior work line and stack count go", page4.locator("#books .work-line").count() == 0 and page4.locator("#books .entry-card .stack-count").count() == 0)
     # Dragging a slot onto another entry previews the merge.
     src = page4.locator("#books .entry-card").nth(1).locator(".entry-slot")
     dst = page4.locator("#books .entry-card").nth(2)
@@ -645,9 +645,9 @@ def part_books_tail(browser, base):
     page4.wait_for_selector("#results .anvil-step", timeout=8000)
     page4.click('#books >> text=Custom')
     settle(page4)
-    page4.click('#books >> text=Add book')
+    page4.click('#books .add-blank-slot')
     page4.keyboard.press("Escape")
-    page4.fill('#books input[placeholder^="Type a book"]', "unbreaking 3")
+    page4.fill('#books .type-add-input', "unbreaking 3")
     page4.keyboard.press("Enter")
     page4.click('#books button[aria-label^="Remove entry 1"]')
     settle(page4)
@@ -787,7 +787,7 @@ def part_typed_lines(browser, base):
     """section 2's type box (typed books, what it skips) and dragging a tooltip line between cards"""
     _, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 1000})
     empty_custom_helmet(p, {"mending": 1, "unbreaking": 3, "protection": 4})
-    box = '#books input[placeholder^="Type a book"]'
+    box = "#books .type-add-input"
     cards = lambda: p.locator("#books .entry-card").count()
     # The type box: one book of every typed enchantment; what it can't use stays in the box with a note.
     p.fill(box, "prot 4, mending")
@@ -795,15 +795,15 @@ def part_typed_lines(browser, base):
     settle(p)
     lines = p.eval_on_selector_all("#books .entry-card .entry-line", "e => e.map(x => x.dataset.ns + ' ' + x.dataset.level)")
     check("a typed 'prot 4, mending' is one book with both enchantments", cards() == 1 and sorted(lines) == ["mending 1", "protection 4"], lines)
-    check("and the box is empty again", p.input_value(box) == "" and p.locator("#books .type-note").count() == 0)
+    check("and the box is empty again", p.input_value(box) == "" and p.locator(".toast", has_text="Couldn't").count() == 0)
     p.fill(box, "zzzz")
     p.keyboard.press("Enter")
     settle(p)
-    check("a word that is no enchantment adds nothing, stays in the box and says so", cards() == 1 and p.input_value(box) == "zzzz" and p.locator("#books .type-note").count() == 1, p.locator("#books .type-note").all_inner_texts())
+    check("a word that is no enchantment adds nothing, stays in the box and a toast says so", cards() == 1 and p.input_value(box) == "zzzz" and p.locator(".toast").count() == 1, p.locator(".toast").all_inner_texts())
     p.fill(box, "fire protection 4")
     p.keyboard.press("Enter")
     settle(p)
-    check("an enchantment that conflicts with one already on the books is refused with a note", cards() == 1 and p.input_value(box) == "fire protection 4" and "Fire Protection" in p.inner_text("#books .type-note"), p.locator("#books .type-note").all_inner_texts())
+    check("an enchantment that conflicts with one already on the books is refused with a toast", cards() == 1 and p.input_value(box) == "fire protection 4" and "Fire Protection" in p.inner_text(".toast"), p.locator(".toast").all_inner_texts())
     p.fill(box, "unbreaking 3")
     p.keyboard.press("Enter")
     settle(p)
@@ -839,14 +839,30 @@ def part_typed_lines(browser, base):
     p.keyboard.press("Enter")
     settle(p)
     check("a typed book identical to one on the books adds its copies to that one", cards() == 4 and sorted(stacks()) == ["3", "6"], stacks())
+    # The box also takes the item (its name, or "item"), "book" and prior work; the card's preview shows what Enter will make, and the slot its picture.
+    p.fill(box, "helmet, thorns 2, pw 2")
+    preview = p.locator("#books .add-preview").inner_text().split("\n")
+    check("typing the item puts it first in the live preview, then its enchantment and prior work", preview == ["Helmet", "Thorns II", "Prior Work 2"], preview)
+    check("and the blank slot shows the item", p.locator("#books .entry-add-card.kind-item .add-pic:not(.add-pic-book)").is_visible() and not p.locator("#books .add-plus").is_visible())
+    p.keyboard.press("Enter")
+    settle(p)
+    last = p.locator("#books .entry-card").last
+    check("Enter makes an item with that enchantment and prior work, and the box is blank", cards() == 5 and last.locator(".entry-slot img").get_attribute("src").endswith("helmet.svg") and last.locator(".work-line").inner_text() == "Prior Work 2" and p.input_value(box) == "")
+    p.fill(box, "mending")
+    check("anything else typed is a book, shown with its picture and name", p.locator("#books .add-preview").inner_text().split("\n") == ["Enchanted Book", "Mending"] and p.locator("#books .entry-add-card.kind-book .add-pic-book").is_visible())
+    p.fill(box, "")
+    check("an empty box shows the plus", p.locator("#books .add-plus").is_visible() and p.locator("#books .add-preview").inner_text() == "")
+    p.click("#books .add-blank-slot")
+    settle(p)
+    check("a click on the blank slot adds an empty book and opens its menu", cards() == 6 and p.locator("#books .entry-popover").count() == 1)
 
     return errors
 
 
 def part_chip_drag(browser, base):
-    """dragging a coverage chip onto a card, a card that conflicts, and the add bar"""
-    _, q, errors = open_page(browser, base, viewport={"width": 1280, "height": 1000})
-    box = '#books input[placeholder^="Type a book"]'
+    """dragging a coverage chip onto a card, a card that conflicts, and the add card"""
+    _, q, errors = open_page(browser, base, viewport={"width": 1280, "height": 1200})
+    box = "#books .type-add-input"
     empty_custom_helmet(q, {"mending": 1, "unbreaking": 3, "protection": 4})
     for text in ("fire protection 4", "thorns 1"):
         q.fill(box, text)
@@ -867,10 +883,15 @@ def part_chip_drag(browser, base):
     settle(q)
     check("and dropping it there replaces the conflicting enchantment", lines_of("protection") == ["protection 4"] and chip("protection").count() == 0)
     drag_to(q, chip("mending").bounding_box(), q.locator("#books .entry-add-card").bounding_box(), release=False)
-    check("a chip over the add bar outlines it", q.locator("#books .entry-add-card.drop-ok").count() == 1)
+    check("a chip over the add card outlines it", q.locator("#books .entry-add-card.drop-ok").count() == 1)
     q.mouse.up()
     settle(q)
-    check("dropping it there makes a new book with that enchantment", q.locator("#books .entry-card").count() == 3 and lines_of("mending") == ["mending 1"] and chip("mending").count() == 0)
+    check("dropping it there puts it in the box, with a live preview of the book, and makes nothing yet",
+          q.locator("#books .entry-card").count() == 2 and q.input_value("#books .type-add-input") == "Mending 1" and q.locator("#books .add-preview").inner_text().split() == ["Enchanted", "Book", "Mending"] and chip("mending").count() == 1,
+          (q.input_value("#books .type-add-input"), q.locator("#books .add-preview").inner_text()))
+    q.press("#books .type-add-input", "Enter")
+    settle(q)
+    check("Enter makes the new book with that enchantment", q.locator("#books .entry-card").count() == 3 and lines_of("mending") == ["mending 1"] and chip("mending").count() == 0 and q.input_value("#books .type-add-input") == "")
     drag_to(q, chip("unbreaking").bounding_box(), card_with("thorns").bounding_box())
     check("dropping a chip on a card puts that enchantment on it, at the chosen level", q.locator("#books .entry-card").count() == 3 and lines_of("thorns") == ["thorns 1", "unbreaking 3"] and chip("unbreaking").count() == 0, lines_of("thorns"))
     return errors
@@ -1057,9 +1078,9 @@ def part_anvil_uses(browser, base):
     p9.click('[data-focus="mode-custom"]')
     p9.click('#books button[aria-label^="Remove entry 2"]')
     settle(p9)
-    p9.fill('#books input[placeholder^="Type a book"]', "feather falling 3")
+    p9.fill('#books .type-add-input', "feather falling 3")
     p9.keyboard.press("Enter")
-    p9.fill('#books input[placeholder^="Type a book"]', "feather falling 3")
+    p9.fill('#books .type-add-input', "feather falling 3")
     p9.keyboard.press("Enter")
     p9.wait_for_selector("#results .anvil-step", timeout=8000)
     settle(p9)
@@ -1440,7 +1461,7 @@ def part_elytra(browser, base):
     p13.wait_for_selector("#item .wanted-preview")
     check("an item with no conflicts has no conflict graph and no stray text", p13.locator("#wanted .graph-box").count() == 0 and "null" not in p13.inner_text("#wanted"), p13.inner_text("#wanted")[:200])
     p13.click("#books >> text=Custom")
-    p13.click("#books >> text=Add book")
+    p13.click("#books .add-blank-slot")
     p13.wait_for_selector(".picker-search")
     p13.fill(".picker-search", "MEND")
     settle(p13)
@@ -1503,7 +1524,7 @@ def part_fancy(browser, base):
     check("its link names the mod", "spellbound" not in p11.evaluate("location.hash") and len(p11.evaluate("location.hash")) > 40)
     link = p11.evaluate("location.href")
     p11.click("#books >> text=Custom")
-    p11.click("#books >> text=Add book")
+    p11.click("#books .add-blank-slot")
     p11.wait_for_selector(".picker-search")
     p11.fill(".picker-search", "mod c")
     settle(p11)
@@ -2680,15 +2701,15 @@ def part_audit_fixes(browser, base):
     context, p, errors2 = open_page(browser, base, viewport={"width": 1280, "height": 1000})
     errors += errors2
     empty_custom_helmet(p, {"mending": 1, "unbreaking": 3})
-    box = '#books input[placeholder^="Type a book"]'
+    box = "#books .type-add-input"
     p.fill(box, "zzzz x3, mending")
     p.keyboard.press("Enter")
     settle(p)
-    check("a count beside a piece that can't be read stays with it, not on the book made", p.locator("#books .stack-count").count() == 0 and p.input_value(box) == "zzzz x3")
+    check("a count beside a piece that can't be read is not the book's: the book is made without copies, the box is blank and a toast names the piece", p.locator("#books .entry-card .stack-count").count() == 0 and p.input_value(box) == "" and "zzzz" in p.inner_text(".toast"), p.locator(".toast").all_inner_texts())
     p.fill(box, "x3")
     p.keyboard.press("Enter")
     settle(p)
-    check("a count alone stays in the box and says an enchantment is needed", p.input_value(box) == "x3" and "enchantment" in p.inner_text("#books .type-note"))
+    check("a count alone stays in the box and says an enchantment is needed", p.input_value(box) == "x3" and "enchantment" in p.inner_text(".toast"))
     # Moving a line off a stack takes it off one copy.
     set_books(p, [{"enchantments": {"unbreaking": 3, "mending": 1}, "copies": 3}, {"enchantments": {"protection": 4}}])
     settle(p)
