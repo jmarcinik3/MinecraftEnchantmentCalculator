@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "ابدأ من جديد",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "امسح إعداداتك وتفضيلاتك، وارجع إلى الشاشة الأولى (تبقى الإعدادات المحفوظة)",
         "reset_done": "تم البدء من جديد",
@@ -205,6 +208,8 @@
         "type_placeholder": "اكتب كتابا: prot 4, mending, x3",
         "type_label": "أضف كتابا واحدا بكتابة تعويذاته، مفصولة بفواصل؛ أضف x3 لثلاث نسخ",
         "type_add": "إضافة",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "تعذرت الإضافة: {names}",
         "type_conflict": "{name} (يتعارض مع {other})",
         "add_book": "إضافة كتاب",
@@ -449,6 +454,8 @@
         },
         "text_rename_to": "إعادة التسمية إلى \"{name}\"",
         "worker_failed": "تعذّر تحميل الحاسبة. تحقّق من وحدة تحكم المتصفح لمعرفة التفاصيل.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "تعذّر تحميل بيانات التعويذات. شغّل هذا المجلد عبر HTTP بدلا من فتح الملف مباشرة."
     },
 

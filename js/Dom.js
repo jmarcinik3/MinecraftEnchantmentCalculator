@@ -235,6 +235,24 @@ export async function copyText(target, text, label, button = target) {
 // That setting is kept in this browser; <html data-motion="off"> (also set early by index.html) turns the CSS ones off too.
 export const MOTION_STORAGE_KEY = "enchantment-calculator-no-motion";
 let motion_ignored = readStorage(MOTION_STORAGE_KEY, false) === true;
+// A short notice at the foot of the window (role status), with an optional action button; it fades out after `ms`.
+// One at a time: a new one replaces the last.
+let shown_toast = null;
+export function showToast(text, action = null, ms = 4000) {
+    if (shown_toast) shown_toast.remove();
+    const toast = h("div", { class: "toast", role: "status" }, h("span", {}, text));
+    if (action) toast.append(h("button", { type: "button", class: "link", onclick: () => { toast.remove(); action.run(); } }, action.label));
+    document.body.append(toast);
+    shown_toast = toast;
+    setTimeout(() => {
+        if (shown_toast === toast) shown_toast = null;
+        if (!toast.isConnected || !motionOk()) { toast.remove(); return; }
+        const fade = toast.animate([{ opacity: 1 }, { opacity: 0, translate: "0 6px" }], { duration: 180, easing: "ease-in", fill: "forwards" });
+        fade.finished.then(() => toast.remove(), () => toast.remove());
+    }, ms);
+    return toast;
+}
+
 export const motionOk = () => !motion_ignored && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const motionIgnored = () => motion_ignored;
 // A scroll the page makes: smooth, or at once without animations.

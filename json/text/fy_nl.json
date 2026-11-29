@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Opnij begjinne",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Wiskje jo kar en ynstellingen, en sjoch it earste skerm wer (bewarre opsetten bliuwe)",
         "reset_done": "Opnij begûn",
@@ -205,6 +208,8 @@
         "type_placeholder": "Typ in boek: prot 4, mending, x3",
         "type_label": "Foegje ien boek ta troch syn betoveringen te typen, mei komma's tusken; foegje x3 ta foar trije kopyen",
         "type_add": "Tafoegje",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Koe net tafoegje: {names}",
         "type_conflict": "{name} (konflikt mei {other})",
         "add_book": "Boek tafoegje",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "herneame nei \"{name}\"",
         "worker_failed": "De berekkener koe net laden. Kontrolearje de browserkonsole foar details.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Koe de betoveringsgegevens net laden. Tsjinje dizze map oer HTTP yn plak fan it bestân direkt te iepenjen."
     },
 

@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "最初からやり直す",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "設定をクリアして最初の画面に戻ります（保存済みの設定は残ります）",
         "reset_done": "最初からやり直しました",
@@ -205,6 +208,8 @@
         "type_placeholder": "本を入力：保護 4, 修繕, x3",
         "type_label": "エンチャント名をカンマ区切りで入力して本を1冊追加します。x3 を付けると3冊になります",
         "type_add": "追加",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "追加できませんでした：{names}",
         "type_conflict": "{name}（{other} と競合）",
         "add_book": "本を追加",
@@ -429,6 +434,8 @@
         },
         "text_rename_to": "「{name}」に名前変更",
         "worker_failed": "計算機を読み込めませんでした。詳細はブラウザのコンソールを確認してください。",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "エンチャントのデータを読み込めませんでした。このフォルダーはファイルを直接開かず、HTTP で開いてください。"
     },
 

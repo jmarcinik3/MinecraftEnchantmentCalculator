@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "처음부터 다시",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "설정을 지우고 첫 화면으로 돌아갑니다（저장된 설정은 남습니다）",
         "reset_done": "처음부터 다시 시작됨",
@@ -205,6 +208,8 @@
         "type_placeholder": "책 입력: 보호 4, 수선, x3",
         "type_label": "마법 부여 이름을 쉼표로 구분해 입력하면 책 한 권이 추가됩니다. x3을 붙이면 세 권입니다",
         "type_add": "추가",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "추가하지 못함: {names}",
         "type_conflict": "{name} ({other}와(과) 충돌)",
         "add_book": "책 추가",
@@ -429,6 +434,8 @@
         },
         "text_rename_to": "\"{name}\"(으)로 이름 바꾸기",
         "worker_failed": "계산기를 불러오지 못했습니다. 자세한 내용은 브라우저 콘솔을 확인하세요.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "마법 부여 데이터를 불러오지 못했습니다. 이 파일을 직접 열지 말고 HTTP로 이 폴더를 제공하세요."
     },
 

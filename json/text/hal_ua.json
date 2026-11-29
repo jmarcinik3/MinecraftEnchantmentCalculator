@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Почати наново",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Вычистити набір і налаштованя і знову показати первый екран (зложенї набори остають)",
         "reset_done": "Почали наново",
@@ -275,6 +278,8 @@
         "type_placeholder": "Напишїте книжку: Оборона 4, Направа, x3",
         "type_label": "Додайте єдну книжку, напісавшы її примовлїня через кому; додайте x3, жебы были три копії",
         "type_add": "Додати",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Не удало ся додати: {names}",
         "type_conflict": "{name} (конфліктує з {other})",
         "add_book": "Додати книжку",
@@ -613,6 +618,8 @@
         },
         "text_rename_to": "перейменовати на «{name}»",
         "worker_failed": "Калкулятор не завантажыл ся. Подробности видїте в консолї браузера.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Не удало ся завантажыти дані о примовлїнях. Отворте тоту теку пез HTTP, а не файл напряму."
     },
     "tour": {

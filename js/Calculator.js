@@ -12,6 +12,7 @@ onmessage = function(event) {
         for (const edition of EnchantEngine.EDITIONS) {
             engines[edition] = EnchantEngine.createEngine(data.metadata, { edition });
         }
+        postMessage({ message: "ready" }); // (the page's watchdog: a worker that never says this never loaded)
     } else if (data.message === "merge_preview") {
         // One merge of two entries (the page's drag preview), with no level limit, so the
         // page can say "Too expensive!" itself.

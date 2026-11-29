@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Aloita alusta",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Tyhjennä asetelma ja asetukset ja näytä ensimmäinen näkymä uudelleen (tallennetut asetelmat säilyvät)",
         "reset_done": "Aloitettiin alusta",
@@ -205,6 +208,8 @@
         "type_placeholder": "Kirjoita kirja: suojaus 4, paikkaus, x3",
         "type_label": "Lisää yksi kirja kirjoittamalla sen lumoukset pilkuilla erotettuina; lisää x3 kolmea kappaletta varten",
         "type_add": "Lisää",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ei voitu lisätä: {names}",
         "type_conflict": "{name} (ristiriidassa {other} kanssa)",
         "add_book": "Lisää kirja",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "nimeä uudelleen «{name}»",
         "worker_failed": "Laskuria ei saatu ladattua. Katso selaimen konsolista lisätiedot.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Lumoustietoja ei saatu ladattua. Tarjoa tämä kansio HTTP:llä sen sijaan, että avaat tiedoston suoraan."
     },
 

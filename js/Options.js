@@ -1,14 +1,14 @@
 // The Settings menu (game rules, display), "Your level" (the chip in Section 4's progress row and its popover) and the rename box (drawn by the Item card).
-import { EDITIONS, MAX_NAME_LENGTH, MAX_STEP_LEVELS, MOD_IDS, applyRename, modsInEffect, clampStepLimit, cleanName } from "./Logic.js";
+import { EDITIONS, MAX_NAME_LENGTH, MAX_STEP_LEVELS, MOD_IDS, applyRename, modsInEffect, clampStepLimit, cleanName, MOD_LABELS } from "./Logic.js";
 import { TEXT } from "./Text.js";
 import { logic, mod_data, state } from "./Store.js";
 import { $, closeOnOutside, descriptionsAlways, focusState, onViewportChange, placeFloating, restoreFocus, glintsOn, h, holdRepeat, segmented, motionIgnored, setDescriptionsAlways, setGlintsOn, readStorage, setMotionIgnored, writeStorage } from "./Dom.js";
 import { loadChecklist, orderKey, renderResults } from "./Results.js";
-import { keepResult, last_result, running, scheduleCalculation } from "./Calc.js";
+import { keepResult, last_result, running, scheduleCalculation, refreshBreak } from "./Calc.js";
 import { saveToUrl } from "./Link.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { closeRow, inertCopy, openRow } from "./Motion.js";
-import { applyMods, commit, setAllowIncompatible, setEdition, setMod, setupMenuClosing, currentTheme, setTheme } from "./App.js";
+import { applyMods, commit, mod_pending, setAllowIncompatible, setEdition, setMod, setupMenuClosing, currentTheme, setTheme } from "./App.js";
 
 // Kept in this browser only (not in share links): they are about the viewer, not the setup.
 const LEVEL_STORAGE_KEY = "enchantment-calculator-level";
@@ -23,7 +23,6 @@ export function stepLimit() {
 }
 
 // A mod's name before its data file has loaded (the switch shows it, and loads the file when pressed).
-const MOD_LABELS = { fancy_enchantments: "Fancy Enchantments", spellbound: "Spellbound" };
 
 const ENCHANTING_TABLE_LEVEL = 30; // the enchanting table's top offer
 
@@ -177,11 +176,12 @@ function conflictsSwitch() {
 function modsControl() {
     const java = state.edition === "java";
     return h("div", { class: "mods-control" }, MOD_IDS.map(id => {
-        const on = java && state.mods.includes(id) && Boolean(mod_data[id]);
+        const loading = mod_pending.has(id); // (its file is on its way: shown on, and not clickable until it arrives)
+        const on = java && (loading || (state.mods.includes(id) && Boolean(mod_data[id])));
         const mod = mod_data[id];
         // Hovering the row says where the mod works and for which Minecraft version (its note), once its file has loaded.
         return h("div", { class: "mod-row", title: java ? mod?.note : null },
-            ruleSwitch(on, mod ? mod.label : MOD_LABELS[id], () => setMod(id, !on), { disabled: !java, "data-focus": "mod-" + id, "aria-label": mod ? mod.label : id }),
+            ruleSwitch(on, mod ? mod.label : MOD_LABELS[id], () => setMod(id, !on), { disabled: !java || loading, "aria-busy": loading ? "true" : null, "data-focus": "mod-" + id, "aria-label": mod ? mod.label : MOD_LABELS[id] }),
             java ? null : h("span", { class: "mod-note" }, TEXT.ranking.mods_java_only));
     }));
 }
@@ -313,7 +313,9 @@ function levelControl() {
         type: "number", class: "xp-value", id: "player-level", "data-focus": "player-level",
         min: 0, max: MAX_PLAYER_LEVEL, inputmode: "numeric", value: player_level, placeholder: "–",
         "aria-label": TEXT.ranking.your_level_label,
-        oninput: event => setPlayerLevel(event.target.value.trim() === "" ? null : Number(event.target.value), false)
+        oninput: event => setPlayerLevel(event.target.value.trim() === "" ? null : Number(event.target.value), false),
+        // (Typed -5 or 2.5 is kept as 0 or 2: the box shows that once the typing is done.)
+        onchange: event => { event.target.value = player_level == null ? "" : player_level; }
     });
     const step = (delta, sign, label) => holdButton({
         class: "xp-step", "data-focus": "level-" + (delta < 0 ? "down" : "up"), "aria-label": label
@@ -454,12 +456,16 @@ function setPlayerLevel(value, update_input) {
 }
 
 // A step ticked (levels > 0) or unticked (< 0) while tracking: the tracked level pays for it or gets it back. The caller redraws.
+// Takes `levels` from Your level (a negative number gives them back) and returns what it really took: 0 while not tracking,
+// less than asked when the level reaches 0. Results.js saveTicks keeps that per step, so unticking gives back exactly it.
 export function spendLevels(levels) {
-    if (!level_on || player_level == null) return;
+    if (!level_on || player_level == null) return 0;
+    const before = player_level;
     player_level = cleanLevel(player_level - levels);
     writeStorage(LEVEL_STORAGE_KEY, player_level);
     const input = $("#player-level");
     if (input) input.value = player_level;
+    return before - player_level;
 }
 
 // What is still to spend, for "Your level": ticked steps are done, so their levels are
@@ -531,11 +537,13 @@ export function nameField() {
                 const nothing_to_do = !running && last_result && last_result.status === "ok" && !node && renaming; // no order, and renaming only adds
                 if (kept || nothing_to_do) keepResult(); // the result on screen now fits the new rename
                 else scheduleCalculation();
+                if (nothing_to_do) refreshBreak(); // (no order: where it breaks moves by the rename's level)
             }
             renderResults();
         }
     });
-    const box = h("div", { class: "anvil-name", title: TEXT.ranking.rename_help },
+    // (The field is a thin line in its bar: a tap anywhere on the bar types in it.)
+    const box = h("div", { class: "anvil-name", title: TEXT.ranking.rename_help, onclick: event => { if (event.target !== input) input.focus(); } },
         nameTagIcon(),
         input,
         h("span", { class: "rename-cost" }, TEXT.ranking.rename_cost),

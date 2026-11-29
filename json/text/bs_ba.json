@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Počni ispočetka",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Obriši svoj raspored i postavke te ponovo prikaži prvi ekran (sačuvani rasporedi ostaju)",
         "reset_done": "Počelo ispočetka",
@@ -264,6 +267,8 @@
         "type_placeholder": "Upiši knjigu: prot 4, popravljanje, x3",
         "type_label": "Dodaj jednu knjigu upisom njenih začaranja, odvojenih zarezima; dodaj x3 za tri kopije",
         "type_add": "Dodaj",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nije moguće dodati: {names}",
         "type_conflict": "{name} (sukobljava se s {other})",
         "add_book": "Dodaj knjigu",
@@ -584,6 +589,8 @@
         },
         "text_rename_to": "preimenuj u \"{name}\"",
         "worker_failed": "Kalkulator se nije učitao. Provjeri konzolu pretraživača za pojedinosti.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Nije moguće učitati podatke o začaranjima. Posluži ovaj folder preko HTTP-a umjesto da direktno otvaraš fajl."
     },
     "tour": {

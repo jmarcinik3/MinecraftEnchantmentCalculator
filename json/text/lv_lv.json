@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Sākt no jauna",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Notīrīt savu izvēli un iestatījumus un parādīt pirmo ekrānu vēlreiz (saglabātās izvēles paliek)",
         "reset_done": "Sākts no jauna",
@@ -205,6 +208,8 @@
         "type_placeholder": "Ierakstiet grāmatu: Aizsardzība 4, Lāpīšana, x3",
         "type_label": "Pievienojiet vienu grāmatu, ierakstot tās burvestības, atdalītas ar komatiem; pievienojiet x3 trim kopijām",
         "type_add": "Pievienot",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nevarēja pievienot: {names}",
         "type_conflict": "{name} (konflikts ar {other})",
         "add_book": "Pievienot grāmatu",
@@ -437,6 +442,8 @@
         },
         "text_rename_to": "pārdēvēt par “{name}”",
         "worker_failed": "Kalkulators neielādējās. Skatiet detalizētu informāciju pārlūkprogrammas konsolē.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Neizdevās ielādēt burvestību datus. Atveriet šo mapi caur HTTP, nevis tieši no faila."
     },
 

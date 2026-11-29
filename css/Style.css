@@ -32,6 +32,7 @@
     --gui-text: #404040;
     --cost-chip-bg: var(--mc-panel); /* the cost chips (.anvil-cost): the dark panel in both themes (the game green on the anvil gray was 1.3:1) */
     --step-cost-shadow: 1px 1px 0 var(--mc-green-shadow), 0 0 1px #000, 0 0 3px rgba(0, 0, 0, 0.6); /* a step's cost on the light anvil gray: the game's shadow plus a dark halo */
+    --slot-cost-halo: 1px 1px 0 var(--mc-green-shadow), 0 0 1px #000, 0 0 3px rgba(0, 0, 0, 0.8); /* green costs on a game slot's gray, in both themes (the hotbar, prior work) */
     --radius: 8px;
     --radius-lg: 12px;                 /* cards, panels, popovers */
     --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -206,6 +207,8 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 
 /* Touch: the header's buttons are 40px wide where the row has room (on a phone under 440px they stay 28px so the toolbar keeps to one row). */
 @media (pointer: coarse) and (min-width: 441px) { .site-header .header-control { min-width: 40px; } }
+/* Under 441px they are 36px wide (the theme button that once shared the row is in Settings now), reaching 40px from the ::after below. */
+@media (pointer: coarse) and (max-width: 440px) { .site-header :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .options-button) { width: 36px; min-width: 36px; } }
 /* Tablets and small laptops (601-1099px): Tour, Feedback and the theme are their icons, so the title and the toolbar keep to one row. */
 @media (min-width: 601px) and (max-width: 1099px) {
     .feedback-open .feedback-label, .tour-label { display: none; }
@@ -227,6 +230,8 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     .header-control.copy-link:not(.copied) .copy-label, .feedback-open .feedback-label, .presets-button-label, .tour-label { display: none; }
     .header-control.copy-link, .feedback-open, .presets-button, .tour-button { width: 32px; padding: 0; justify-content: center; }
     .presets-button .fold-chevron, .options-button .fold-chevron { display: none; }
+    /* (Icons alone, with no words to show what can be pressed: their edge is the 3:1 one text fields have.) */
+    .site-header .header-control { border-color: var(--input-border); }
 }
 @media (max-width: 440px) {
     .header-control.copy-link, .feedback-open, .presets-button, .tour-button { width: 28px; } /* (the header's Copy link, not the share menu's) */
@@ -922,36 +927,21 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 
 /* List view: one row per entry. */
 .entry-grid.list { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-/* One row: grip, slot, enchantments, badges, ⧉, ×; on a narrow section the badges go
-   under the enchantments, so the names keep their room. */
+/* One row: grip, slot, enchantments, ⧉, ×. */
 .entry-card.compact {
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas: "grip slot summary badges dup remove";
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "grip slot summary dup remove";
     align-items: center;
     padding: 6px 8px;
 }
 .entry-card.compact > .drag-handle { grid-area: grip; }
 .entry-card.compact > .entry-summary { grid-area: summary; }
-.entry-card.compact > .entry-badges { grid-area: badges; }
 .entry-card.compact > .entry-tool { grid-area: dup; }
 .entry-card.compact > .entry-remove { grid-area: remove; }
-@container books (max-width: 439px) {
-    .entry-card.compact {
-        grid-template-columns: auto auto minmax(0, 1fr) auto auto;
-        grid-template-areas: "grip slot summary dup remove" "grip slot badges dup remove";
-    }
-    .entry-card.compact > .entry-badges { justify-self: start; padding-left: 6px; }
-}
-/* With a mouse on a narrow section, a row with no badges set (only the quiet ⋯) stays on
-   one line, with tighter buttons. Touch keeps the second row: its buttons need the room. */
+/* With a mouse on a narrow section, tighter buttons, so the names keep their room. */
 @media (pointer: fine) {
     @container books (max-width: 439px) {
-        .entry-card.compact:not(:has(.entry-badge)) {
-            grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
-            grid-template-areas: "grip slot summary badges dup remove";
-            column-gap: 4px;
-        }
-        .entry-card.compact:not(:has(.entry-badge)) > .entry-badges { justify-self: auto; padding-left: 0; }
+        .entry-card.compact { column-gap: 4px; }
         .entry-card.compact :is(.drag-handle, .entry-tool, .entry-remove) { min-width: 24px; }
     }
 }
@@ -1016,26 +1006,6 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
     pointer-events: none;
 }
 
-/* Copies and prior work: badges that open the steppers, shown only when they aren't the
-   default; otherwise a quiet ⋯ stands in for them. */
-.entry-badges { display: flex; flex-wrap: nowrap; gap: 4px; min-width: 0; }
-.entry-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    height: 22px;
-    padding: 0 6px;
-    border: 1px solid var(--accent);
-    border-radius: 12px;
-    background: var(--accent-bg);
-    color: var(--accent-text);
-    font: inherit;
-    font-size: 12px;
-    white-space: nowrap;
-}
-button.entry-badge { cursor: pointer; }
-button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
-.badge-anvil { width: 16px; height: 16px; image-rendering: pixelated; }
 
 /* The tooltip: its lines (and "+ Add enchantment") open the enchantment picker. */
 .entry-tooltip { width: 100%; }
@@ -1573,6 +1543,8 @@ button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
     font: 600 11px/1 system-ui, sans-serif;
     cursor: pointer;
 }
+/* (A "?" is a lone glyph in a ring: the ring is the 3:1 edge text fields have.) */
+.info-tip-button { border-color: var(--input-border); }
 .info-tip-button:hover, .info-tip.open .info-tip-button { background: var(--accent-bg); color: var(--accent-text); border-color: transparent; }
 .info-tip-bubble {
     display: none;
@@ -1723,6 +1695,13 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .card:not(.collapsed):not(.closing) .collapse-toggle::before,
 .step-fold[aria-expanded="true"]::before, .round-toggle[aria-expanded="true"]::before, [aria-expanded="true"] > .fold-chevron,
 :is(.mod-section, .fold-box, .group-fold, .step-words)[open] > summary::before { transform: rotate(45deg); }
+/* Right to left: closed points left. */
+[dir="rtl"] :is(.collapse-toggle, .step-fold, .round-toggle, :is(.mod-section, .fold-box, .group-fold, .step-words) > summary)::before,
+[dir="rtl"] .fold-chevron { transform: rotate(135deg); }
+[dir="rtl"] .card:not(.collapsed):not(.closing) .collapse-toggle::before,
+[dir="rtl"] :is(.step-fold, .round-toggle)[aria-expanded="true"]::before, [dir="rtl"] [aria-expanded="true"] > .fold-chevron,
+[dir="rtl"] :is(.mod-section, .fold-box, .group-fold, .step-words)[open] > summary::before { transform: rotate(45deg); }
+[dir="rtl"] .ench-group.folded > .group-toggle::before { transform: rotate(135deg); }
 .collapse-toggle:hover, .collapse-toggle:focus-visible { background: var(--surface-alt); color: var(--text); }
 .info-tip.alert { position: static; }
 .info-tip.alert .info-tip-bubble { max-width: min(320px, 100%); }
@@ -1862,7 +1841,9 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .step-head:hover .step-fold, .step-fold:focus-visible { background: var(--surface); color: var(--text); }
 .step-head:hover .step-summary { color: var(--text); }
 /* On a phone a folded step's line wraps instead of being cut: cut, it lost its levels and the "result of step N + result of step M" lines read alike. */
-@media (max-width: 600px) { .anvil-step.folded > .step-head .step-summary { white-space: normal; text-overflow: clip; line-height: 1.3; } }
+/* A folded step's summary wraps (up to two lines) rather than cut off its cost, the one figure it gives. */
+.anvil-step.folded > .step-head .step-summary { white-space: normal; text-overflow: clip; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (max-width: 600px) { .anvil-step.folded > .step-head .step-summary { -webkit-line-clamp: 3; } }
 .step-summary .keep, .step-caption .keep, .current-bar .keep { white-space: nowrap; }
 /* Folded steps (done ones by default) show only their head; a done one opened again is faded. */
 /* The head sits at the same place folded or open (same top padding, same node), so it never shifts when a step folds; the bottom padding is what the folded step loses. */
@@ -2451,6 +2432,8 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 /* Start over, at the foot of the page. */
 /* Start over: a quiet button at the foot of the Item card, and a restart icon at the left of its sticky bar. */
 .item-heading { display: flex; align-items: center; }
+/* (From 1360px the item card stands beside the sections: its heading on their headings' line, as tall as theirs with its toggle.) */
+@media (min-width: 1360px) { .layout.has-item .item-heading { margin-top: 4px; min-height: 26px; } }
 .item-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 /* The tall card's way down to the steps, beside Start over (the condensed bar has its own; they travel into each other, Wanted.js setupItemDock). */
 .item-foot .foot-steps { display: inline-flex; height: auto; min-height: 26px; }
@@ -2490,6 +2473,11 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 button.entry-tab { cursor: pointer; }
 button.entry-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
 .tab-note { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* A narrow menu (a phone, a long language): the summary goes under the tab's name and wraps, so its prior work is never cut. */
+@container books (max-width: 440px) {
+    .entry-tab { flex-direction: column; align-items: center; gap: 1px; }
+    .tab-note { white-space: normal; text-overflow: clip; line-height: 1.25; }
+}
 .entry-tabs-overlay { position: absolute; inset: 0; display: flex; pointer-events: none; }
 .entry-tabs-overlay .tab-name { color: var(--accent-text); }
 .entry-tabs-overlay .tab-note { visibility: hidden; }
@@ -2511,6 +2499,13 @@ button.entry-tab:focus-visible { outline: 2px solid var(--accent); outline-offse
 .line-icon { display: block; width: 14px; height: 14px; flex: none; }
 :is(.foot-icon, .icon-btn, .mini-reset) .line-icon { width: 16px; height: 16px; }
 .entry-card.opens-menu { cursor: pointer; }
+/* A step's result: its prior work is its tooltip's last line (in Compact, the hover tooltip); the line under the slot shows only in Compact. */
+.timeline:not(.slots-mode) .result-work { display: none; }
+.anvil-cell.result .mc-tooltip .mc-ench.work-line { color: var(--mc-xp-amber); } /* (not dimmed like the lines a step left alone) */
+.entry-summary-name { font-family: var(--font-mc); margin-right: 8px; }
+/* The page couldn't start (App.js bootFailed): the message and a Reload button, alone in the layout. */
+.boot-failed { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 24px 0; }
+.boot-failed p { margin: 0; }
 /* Start over, armed by a first click (Wanted.js confirmReset): the warning colours until it is clicked again or a few seconds pass. */
 .reset-button.armed, .mini-reset.armed { border-color: var(--warning-text); background: var(--warning-bg); color: var(--warning-text); }
 .slot-cell-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } /* (Automatic's shelf slots are focusable: they need a visible focus) */
@@ -2536,7 +2531,7 @@ button.work-line:hover, button.work-line:focus-visible { text-decoration: underl
 /* The numerals are an enchantment level bar's: 30px columns, 28px rows, five to a row. */
 .work-levels { display: grid; grid-template-columns: repeat(5, 30px); grid-auto-rows: 28px; }
 .work-seg { width: 30px; height: 28px; flex-direction: column; gap: 0; line-height: 1; box-sizing: border-box; }
-.work-cost { font-size: 9px; color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-green-shadow), 0 0 1px #000, 0 0 3px rgba(0, 0, 0, 0.8); }
+.work-cost { font-size: 9px; color: var(--mc-green); text-shadow: var(--slot-cost-halo); }
 .work-seg.filled .work-cost { color: var(--mc-green-light); }
 .work-bar:hover .work-seg:not(.filled) { background: var(--mc-slot-hover); color: var(--mc-ink); }
 .work-row .stepper-label { flex: 1; }
@@ -2802,7 +2797,8 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .copy-panel { top: calc(100% + 4px); display: grid; gap: 4px; padding: 6px; }
 .copy-panel .btn { white-space: nowrap; }
 /* The edition switch in the Game rules panel. */
-.edition-switch button, .descriptions-switch button { height: 32px; padding: 0 12px; }
+.edition-switch button, .descriptions-switch button, .theme-switch button { height: 32px; padding: 0 12px; }
+#books > .toolbar .segmented button { height: 28px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
 /* The Mods row of the Game rules menu: a switch for each mod, with where its numbers come from. */
 .mods-control { display: grid; gap: 6px; }
 .mod-row { display: grid; gap: 2px; }
@@ -2821,16 +2817,18 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 /* The conflict graph (prototype): a node per enchantment with a conflict, a line per conflict. */
 .graph-canvas { display: block; width: 100%; height: auto; max-height: 420px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-alt); }
 .graph-edge { stroke: var(--border-strong); stroke-width: 1; opacity: 0.45; }
-.graph-node circle { fill: var(--mc-graph-node); stroke: var(--surface); stroke-width: 1.5; cursor: pointer; }
-.graph-node.chosen circle { fill: var(--accent); stroke: var(--text); stroke-width: 2; }
+.graph-node circle.graph-dot { fill: var(--mc-graph-node); stroke: var(--surface); stroke-width: 1.5; cursor: pointer; }
+/* (Its tap area: invisible, up to half the way to the nearest node, Graph.js hitRadii.) */
+.graph-node circle.graph-hit { fill: transparent; stroke: none; cursor: pointer; }
+.graph-node.chosen circle.graph-dot { fill: var(--accent); stroke: var(--text); stroke-width: 2; }
 .graph-node.blocked { opacity: 0.4; }
 .graph-node:focus { outline: none; }
-.graph-node:focus circle { stroke: var(--text); stroke-width: 2.5; }
+.graph-node:focus circle.graph-dot { stroke: var(--text); stroke-width: 2.5; }
 .graph-canvas.focus .graph-edge { opacity: 0.06; }
 .graph-canvas.focus .graph-edge.hot { opacity: 0.95; stroke: var(--accent); stroke-width: 1.5; }
 .graph-canvas.focus .graph-node { opacity: 0.25; }
 .graph-canvas.focus .graph-node.self, .graph-canvas.focus .graph-node.near { opacity: 1; }
-.graph-canvas.focus .graph-node.self circle { stroke: var(--text); stroke-width: 2.5; }
+.graph-canvas.focus .graph-node.self circle.graph-dot { stroke: var(--text); stroke-width: 2.5; }
 .graph-caption { margin-top: 6px; padding: 0 6px; min-height: 2.6em; font-size: 12px; color: var(--text-secondary); } /* (inset to the canvas box's rounded corner) */
 /* A conflict bracket folds from its label: the chosen rows stay, the others hide. */
 .group-toggle { display: block; width: 100%; box-sizing: border-box; border: none; background: none; text-align: left; font-family: inherit; cursor: pointer; }
@@ -2842,7 +2840,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .wanted-search { margin: 8px 0 4px; }
 /* The graph under a search: matching nodes ringed, the rest faded. */
 .graph-node.unmatched { opacity: 0.18; }
-.graph-node.match circle { stroke: var(--text); stroke-width: 3.5; }
+.graph-node.match circle.graph-dot { stroke: var(--text); stroke-width: 3.5; }
 /* The conflict-bracket tooltip: a game tooltip placed by Wanted.js (fixed, so no row or card clips it). */
 .conflict-tip { position: fixed; z-index: 60; width: max-content; max-width: 300px; padding: 4px 8px; color: var(--mc-tip-text); pointer-events: none; }
 /* The "Conflicts with N" chip: hover or focus it to light the rows it conflicts with and list them; click it to keep them. */
@@ -3026,7 +3024,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .lines-flying .tree-children > .tree-node:last-child::after { display: none; }
 
 /* A hotbar slot's cost, where a stack's count sits in Section 3's slots (bottom-right, the game font, scaled to the 32px slot), in the cost's green. */
-.hotbar-cost { position: absolute; right: 1px; bottom: 1px; z-index: 1; font: 10px/1 var(--font-mc); color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-green-shadow), 0 0 1px #000, 0 0 3px rgba(0, 0, 0, 0.8); pointer-events: none; } /* (a dark halo: game green on the slot gray. The step number's size, .hotbar-number: 10px, the smallest the game font reads at on a phone) */
+.hotbar-cost { position: absolute; right: 1px; bottom: 1px; z-index: 1; font: 10px/1 var(--font-mc); color: var(--mc-green); text-shadow: var(--slot-cost-halo); pointer-events: none; } /* (a dark halo: game green on the slot gray. The step number's size, .hotbar-number: 10px, the smallest the game font reads at on a phone) */
 
 /* Touch screens: hit areas and sizes. */
 @media (pointer: coarse) {
@@ -3064,13 +3062,24 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     :is(.mode-switch, .view-switch) > button, .cover-chip, .picker-more, .entry-popover .btn.small, .type-add .btn { position: relative; }
     :is(.mode-switch, .view-switch) > button::after, button.cover-chip::after, .picker-more::after, .entry-popover .btn.small::after, .type-add .btn::after { content: ""; position: absolute; inset: -8px 0; }
     /* The header's buttons (32px tall, icon-only and side by side under 600px) take taps 4px above and below too (40px). */
-    :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .language-button) { position: relative; }
-    :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .language-button)::after { content: ""; position: absolute; inset: -4px 0; }
+    :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .language-button, .options-button) { position: relative; }
+    :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .language-button, .options-button)::after { content: ""; position: absolute; inset: -4px -2px; }
+    /* Section 1: a chosen row's × (22px) and the group folds' headings reach 40px. */
+    .ench-clear::after { inset: -9px; }
+    .group-fold > summary { padding-top: 12px; padding-bottom: 12px; }
+    /* Section 2: Add book / Add item, the type box, and the view switch's 36px-wide buttons. */
+    .entry-add-card .btn.small { position: relative; }
+    .entry-add-card .btn.small::after { content: ""; position: absolute; inset: -7px 0; }
+    .type-add-input { min-height: 40px; box-sizing: border-box; }
+    :is(.view-switch, .view-icons) > button { min-width: 40px; justify-content: center; }
+    /* Settings: Java | Bedrock and the other switches (32px) take taps 4px above and below. */
+    #limit-panel .segmented > button { position: relative; }
+    #limit-panel .segmented > button::after { content: ""; position: absolute; inset: -4px 0; }
     /* (moved here from their sections: Section 2's tooltip lines, a step's circle, Your level's chip, the step hotbar's slots) */
-    .entry-line::after, .entry-add::after { inset: -8px 0; }
+    .entry-line::after, .entry-add::after { inset: -12px 0; } /* (16px lines: 40px; a line's area overlaps its neighbours', and each opens the same menu) */
     .step-node::after { inset: -9px; }
     .level-chip::after { inset: -9px -4px; }
-    .hotbar-slot::before { content: ""; position: absolute; inset: -4px 0; }
+    .hotbar-slot::before { content: ""; position: absolute; inset: -4px -4px; }
 }
 /* One keyboard focus ring in Section 4: the accent's 2px ring, as on the hotbar, the receipt and the toolbar icons (these had the browser's thin default). */
 :is(.step-fold, .show-done, .rank-move, .step-words > summary, .share-menu .btn, .round-toggle, .step-reset):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -3120,6 +3129,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 }
 .tl-step:hover { color: var(--text); background: var(--surface); }
 .tl-step.on { background: var(--accent); color: var(--on-accent); }
+.tl-step:disabled { opacity: 0.35; cursor: default; background: none; } /* (a step about the order, with no order to show) */
 .tl-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (pointer: coarse) { .tl-step::after { content: ""; position: absolute; inset: -8px -1px; } }
 /* The narrowest card (a 320px phone's sheet; this is its inside width, and the full row needs about 296px): the other parts shrink to a tick per

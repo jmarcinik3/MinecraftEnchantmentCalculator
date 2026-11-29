@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Pačać spačatku",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Ačyścić nabor i naładki i znoŭ pakazać pieršy ekran (zachavanyja nabory zastajucca)",
         "reset_done": "Pačaŭ spačatku",
@@ -205,6 +208,8 @@
         "type_placeholder": "Uviadzicie knihu: Abaronu 4, Remont, x3",
         "type_label": "Dadajcie adnu knihu, uvioŭšy jaje začarawańni praz kosku; dadajcie x3, kab atrymać try kopii",
         "type_add": "Dadać",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nie ŭdałosia dadać: {names}",
         "type_conflict": "{name} (kanfliktuje z {other})",
         "add_book": "Dadać knihu",
@@ -441,6 +446,8 @@
         },
         "text_rename_to": "pierajmienavać u «{name}»",
         "worker_failed": "Kalkulatar nie zahruziŭsia. Padrabiaznasci hladzicie ŭ kansoli braŭzera.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Nie ŭdałosia zahruzić dadzienyja pra začarawańni. Adkryjcie hetuju papku praz HTTP, a nie fajł napramuju."
     },
 

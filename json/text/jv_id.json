@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Wiwit maneh",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Busak setelan lan pengaturan sampeyan, lan tampilake layar pisanan maneh (setelan sing wis disimpen tetep ana)",
         "reset_done": "Wis diwiwiti maneh",
@@ -205,6 +208,8 @@
         "type_placeholder": "Ketik buku: prot 4, mending, x3",
         "type_label": "Tambah siji buku kanthi ngetik enchantment-e, dipisah koma; tambahake x3 kanggo telung salinan",
         "type_add": "Tambah",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ora bisa ditambahake: {names}",
         "type_conflict": "{name} (bentrok karo {other})",
         "add_book": "Tambah buku",
@@ -429,6 +434,8 @@
         },
         "text_rename_to": "ganti jeneng dadi \"{name}\"",
         "worker_failed": "Kalkulator gagal dimuat. Priksa konsol browser kanggo rincian.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ora bisa mbukak data enchantment. Jalanake folder iki liwat HTTP tinimbang mbukak berkas kanthi langsung."
     },
 

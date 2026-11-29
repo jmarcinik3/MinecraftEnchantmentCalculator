@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "E hoʻomaka hou",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "E holoi i kāu hoʻonohonoho a me nā koho, a e ʻike hou i ke kiʻi mua (mālama ʻia nā hoʻonohonoho i mālama ʻia)",
         "reset_done": "Ua hoʻomaka hou",
@@ -205,6 +208,8 @@
         "type_placeholder": "E kākau i kekahi puke: prot 4, mending, x3",
         "type_label": "E hoʻohui i hoʻokahi puke ma ke kākau ʻana i kāna mau hoʻokalakupua, me nā koma ma waena; e hoʻohui i x3 no ʻekolu kope",
         "type_add": "Hoʻohui",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "ʻAʻole i hiki ke hoʻohui: {names}",
         "type_conflict": "{name} (kūʻē me {other})",
         "add_book": "E hoʻohui i kekahi puke",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "hoʻololi inoa i \"{name}\"",
         "worker_failed": "Ua hāʻule ka mea helu i ka hoʻouka ʻana. E nānā i ke kumu ʻike o ka polokalamu hoʻokele no nā kikoʻī.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "ʻAʻole hiki ke hoʻouka i ka ʻikepili hoʻokalakupua. E lawelawe i kēia papa ma ka HTTP ma mua o ka wehe pololei ʻana i ka faila."
     },
 

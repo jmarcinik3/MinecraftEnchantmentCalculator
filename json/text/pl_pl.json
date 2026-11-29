@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Zacznij od nowa",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Wyczyść swoją konfigurację i ustawienia i wróć do pierwszego ekranu (zapisane konfiguracje zostają)",
         "reset_done": "Zaczęto od nowa",
@@ -205,6 +208,8 @@
         "type_placeholder": "Wpisz książkę: ochrona 4, naprawa, x3",
         "type_label": "Dodaj jedną książkę, wpisując jej zaklęcia oddzielone przecinkami; dodaj x3, by mieć trzy kopie",
         "type_add": "Dodaj",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nie udało się dodać: {names}",
         "type_conflict": "{name} (konflikt z {other})",
         "add_book": "Dodaj książkę",
@@ -441,6 +446,8 @@
         },
         "text_rename_to": "zmień nazwę na \"{name}\"",
         "worker_failed": "Kalkulatora nie udało się wczytać. Szczegóły znajdziesz w konsoli przeglądarki.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Nie udało się wczytać danych o zaklęciach. Uruchom ten folder przez HTTP zamiast otwierać plik bezpośrednio."
     },
 

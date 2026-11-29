@@ -44,13 +44,23 @@ function newWorker(onmessage, onerror = null) {
 }
 
 export function startWorker() {
-    worker = newWorker(handleWorkerMessage, () => {
-        worker_failed = true;
-        stopRunning();
-        last_result = { status: "error", error: TEXT.results.worker_failed };
-        renderResults();
-    });
+    worker_ready = false;
+    worker = newWorker(handleWorkerMessage, workerFailed);
 }
+
+function workerFailed() {
+    worker_failed = true;
+    clearTimeout(ready_timer);
+    stopRunning();
+    last_result = { status: "error", error: TEXT.results.worker_failed };
+    renderResults();
+}
+
+// A worker that never answers (its script never arrived, a stalled request) would leave the search running for ever: one that hasn't said
+// it is ready a while after a search was given to it counts as failed. (Once ready, a long search is fine: it reports its progress.)
+const WORKER_READY_MS = 15000;
+let worker_ready = false;
+let ready_timer = 0;
 
 function restartWorker() {
     worker.terminate();
@@ -211,6 +221,20 @@ function findBreak() {
     });
 }
 
+// The "where it breaks" search, stopped by the user (its Stop button): it can be as slow as a search with no limit.
+export function cancelBreak() {
+    stopBreakSearch();
+    renderResults();
+}
+
+// A rename started or ended while no order fits: the breaking step's cost changes with it, so the hint is found again.
+export function refreshBreak() {
+    if (!last_result || last_result.status !== "ok" || last_result.node || state.no_step_limit) return;
+    stopBreakSearch();
+    findBreak();
+    renderResults();
+}
+
 function stopBreakSearch(forget = true) {
     if (break_worker) break_worker.terminate();
     break_worker = null;
@@ -263,6 +287,8 @@ export function runCalculation() {
         edition: state.edition,
         rename: state.rename
     });
+    clearTimeout(ready_timer);
+    if (!worker_ready) ready_timer = setTimeout(() => { if (running && !worker_ready) workerFailed(); }, WORKER_READY_MS);
     renderResults();
 }
 
@@ -279,6 +305,11 @@ export function previewMerge(left, right) {
             const resolve = preview_waiting.get(event.data.request_id);
             preview_waiting.delete(event.data.request_id);
             if (resolve) resolve(event.data);
+        }, () => {
+            // (A preview worker that fails answers every waiting preview "can't merge", and the next drag starts a new one.)
+            for (const resolve of preview_waiting.values()) resolve({ ok: false, levels: 0, enchantments: [] });
+            preview_waiting.clear();
+            preview_worker = null;
         });
     }
     return new Promise(resolve => {
@@ -289,6 +320,8 @@ export function previewMerge(left, right) {
 }
 
 export function cancelCalculation() {
+    // (A change made just before still waits out the debounce: it would start a new search after the Cancel, so it goes too.)
+    clearTimeout(calc_timer);
     if (!running) return;
     restartWorker();
     stopRunning();
@@ -298,6 +331,7 @@ export function cancelCalculation() {
 
 function handleWorkerMessage(event) {
     const data = event.data;
+    if (data.message === "ready") { worker_ready = true; clearTimeout(ready_timer); return; }
     if (data.request_id !== request_id) return;
 
     if (data.message === "progress") {

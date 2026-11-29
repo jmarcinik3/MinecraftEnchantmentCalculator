@@ -63,8 +63,11 @@ function setTipOpen(tip, open) {
 }
 
 function toggleTip(event, tip) {
-    event.stopPropagation();
-    setTipOpen(tip, !tip.classList.contains("open"));
+    event.stopPropagation(); // (the outside-click listener would close it again)
+    const opening = !tip.classList.contains("open");
+    // One bubble at a time: opening one closes any other.
+    if (opening) for (const other of document.querySelectorAll(".info-tip.open")) if (other !== tip) setTipOpen(other, false);
+    setTipOpen(tip, opening);
 }
 
 // A small button that shows `text` in a bubble on hover, focus or tap.
@@ -76,6 +79,10 @@ export function infoTip(id, button_text, label, text, extra_class = "") {
         }, button_text),
         h("span", { class: "info-tip-bubble", role: typeof text === "string" ? "tooltip" : "group" }, text)
     );
-    if (open_tips.has(id)) setTipOpen(tip, true);
+    if (open_tips.has(id)) {
+        setTipOpen(tip, true);
+        // (Placed once it is in the page and floatBubble has given it its place().)
+        requestAnimationFrame(() => { if (tip.isConnected && tip.place) tip.place(); });
+    }
     return tip;
 }

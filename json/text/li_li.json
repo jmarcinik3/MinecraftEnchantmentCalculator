@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Opnuij beginne",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Wis dien keuze en instelling, en zeuch 't eschte sjerm wer (bewaorde opstellinge blieve)",
         "reset_done": "Opnuij begonne",
@@ -253,6 +256,8 @@
         "type_placeholder": "Tik e boek: prot 4, mending, x3",
         "type_label": "Veug ein boek toe deur zien betoverkes te tikke, mit komma's tösse; veug x3 toe veur drie kopieë",
         "type_add": "Toevoege",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kós neet toevoege: {names}",
         "type_conflict": "{name} (kint mit {other})",
         "add_book": "Boek toevoege",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "herneume nao \"{name}\"",
         "worker_failed": "De rekner kós neet laode. Kiek in de browser-konsol veur details.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Kós de betoverkesgegevens neet laode. Gebroek deze map via HTTP in plaots van 't bestaand direkt op te make."
     },
     "tour": {

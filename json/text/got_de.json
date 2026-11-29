@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "𐌰𐌷𐌰𐌽𐌽𐌰 𐌽𐌴𐌹𐌽𐌰",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "𐌰𐍅𐌴𐌳𐌹𐌽 𐍃𐍅𐌴 𐌹𐍃𐌺𐌹𐍄𐌾𐌰𐌽 𐌾𐌰𐌷 𐌹𐌽𐍃𐍄𐍉𐌻𐌾𐌰𐌽, 𐌾𐌰𐌷 𐌲𐌰𐌷𐍂𐌰𐍅 𐍆𐍂𐌰𐌿𐍃𐌺𐌰𐌽 𐌰𐌽𐌽𐌰𐌽 𐌻𐌰𐌽𐌳𐌹𐍃 (𐍃𐌰𐌼𐍉 𐌼𐌰𐌽𐍅𐌴𐌽 𐌼𐌰𐌹𐍃𐍄𐌹𐌽)",
         "reset_done": "𐌰𐌷𐌰𐌽𐌽𐌰 𐌽𐌴𐌹𐌽𐌰",
@@ -253,6 +256,8 @@
         "type_placeholder": "𐌲𐌰𐌿𐍃𐌺𐌰 𐌱𐉍𐌺𐌰: prot 4, mending, x3",
         "type_label": "𐌲𐌰𐌿𐍃𐌺𐌰 𐌰𐌽𐌰 𐌱𐉍𐌺𐌰 𐌸𐌹𐌺 𐌰𐌽𐌰𐌿𐍅𐌰𐌹𐍂𐌹𐌻𐌰𐌿𐍃𐌿𐌽; 𐌰𐌽𐌳𐌰𐌽𐌴𐌹𐍃 x3 𐌸𐌹𐌺 𐌸𐍂𐌹𐌽𐌾𐌰 𐌺𐌿𐍀𐌾𐌰𐌽",
         "type_add": "𐌰𐌽𐌳𐌰𐌽𐌴𐌹𐍃",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "𐌽𐌰𐌹𐌷 𐌰𐌽𐌳𐌰𐌽𐌴𐌹𐍃: {names}",
         "type_conflict": "{name} (𐌿𐍆𐌲𐌰𐌿𐍃𐌿𐌽𐌸𐌰 𐌼𐌹𐌸 {other})",
         "add_book": "𐌰𐌽𐌳𐌰𐌽𐌴𐌹𐍃 𐌱𐉍𐌺𐌰",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "𐌽𐌰𐌼𐌽𐌾𐌰𐌽 𐌰𐌽 \"{name}\"",
         "worker_failed": "𐌲𐌰𐌺𐌿𐌻𐌽𐌰𐌽 𐌰𐌽𐌰𐍅𐌰𐌽𐌽𐌴 𐌰𐌽𐌳 𐌸𐌰𐌹𐌽𐌰 𐌰𐌽𐌳𐌴𐌹. 𐌷𐌹𐌽𐌽𐌰𐌽 𐌰𐌽𐌰 𐌱𐌰𐌿𐌽𐌳𐌰𐌽𐌴 𐌲𐌰𐌿𐍃𐌺𐌰.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "𐌽𐌹𐌷𐌰𐌽𐌰 𐌰𐌽𐌰𐌽𐌴𐌿 𐌰𐌽𐌰𐌿𐍅𐌰𐌹𐍂𐌹𐌻𐌰𐌿𐍃𐌿𐌽𐌳𐌰𐌽 𐌽𐌹𐌷 𐌰𐌽𐌳𐌹𐌽𐌴𐌹𐌽. 𐌾𐌰𐌽𐌿 𐌸𐌰𐌿 𐌽𐌴𐌲𐌰𐌽 HTTP."
     },
     "tour": {

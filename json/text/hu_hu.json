@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Újrakezdés",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "A beállításaid és a beállításaid törlése, és az első képernyő újra megjelenítése (a mentett beállítások megmaradnak)",
         "reset_done": "Újrakezdve",
@@ -205,6 +208,8 @@
         "type_placeholder": "Írj be egy könyvet: Védelem 4, Önjavítás, x3",
         "type_label": "Adj hozzá egy könyvet a varázslatai beírásával, vesszővel elválasztva; az x3 három példányt jelent",
         "type_add": "Hozzáadás",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nem sikerült hozzáadni: {names}",
         "type_conflict": "{name} (ütközik ezzel: {other})",
         "add_book": "Könyv hozzáadása",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "átnevezés erre: „{name}”",
         "worker_failed": "A számológép nem töltődött be. A részletekért nézd meg a böngésző konzolját.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "A varázslat-adatokat nem sikerült betölteni. A fájl közvetlen megnyitása helyett szolgáld ki ezt a mappát HTTP-n keresztül."
     },
 

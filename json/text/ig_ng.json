@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Malite ọzọ",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Hichapụ nhazi na ntọala gị, lee ihuenyo mbụ ọzọ (nhazi echekwabara ka ha na-anọ)",
         "reset_done": "Malitere ọzọ",
@@ -253,6 +256,8 @@
         "type_placeholder": "Dee akwụkwọ: prot 4, mending, x3",
         "type_label": "Tinye otu akwụkwọ site n'ide enchantments ya, na koma n'etiti ha; tinye x3 maka ihe ọdịnaya atọ",
         "type_add": "Tinye",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Enweghị ike itinye: {names}",
         "type_conflict": "{name} (na-emegide {other})",
         "add_book": "Tinye akwụkwọ",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "gbanwe aha ka \"{name}\"",
         "worker_failed": "Ihe mgbakọ ahụ adabaghị ibu. Lelee console nke nchọgharị maka nkọwa.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Enweghị ike ibu data enchantment. Jiri folda a na HTTP kama ịmepe faịlụ ahụ ozugbo."
     },
     "tour": {

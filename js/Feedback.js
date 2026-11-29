@@ -83,7 +83,7 @@ function copyReport() {
 }
 
 // Opens the dialog on a type (a suggestion, from the header button).
-function openFeedback(kind = "suggestion") {
+export function openFeedback(kind = "suggestion") {
     type = kind;
     titleInput.value = ""; message.value = ""; ack.checked = true;
     language_select.value = language;

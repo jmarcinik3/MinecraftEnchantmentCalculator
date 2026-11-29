@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "ເລີ່ມໃໝ່",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "ລຶບການຕັ້ງຄ່າ ແລະ ທາງເລືອກຂອງທ່ານ ແລ້ວກັບໄປໜ້າທຳອິດ (ການຕັ້ງຄ່າທີ່ບັນທຶກໄວ້ຈະຍັງຢູ່)",
         "reset_done": "ເລີ່ມໃໝ່ແລ້ວ",
@@ -242,6 +245,8 @@
         "type_placeholder": "ພິມປຶ້ມ: prot 4, mending, x3",
         "type_label": "ເພີ່ມປຶ້ມໜຶ່ງເຫຼັ້ມໂດຍພິມການຮວາຍມົນຂອງມັນ, ຄັ່ນດ້ວຍເຄື່ອງໝາຍຈຸດ; ເພີ່ມ x3 ສຳລັບສາມສຳເນົາ",
         "type_add": "ເພີ່ມ",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "ເພີ່ມບໍ່ໄດ້: {names}",
         "type_conflict": "{name} (ຂັດແຍ້ງກັບ {other})",
         "add_book": "ເພີ່ມປຶ້ມ",
@@ -526,6 +531,8 @@
         },
         "text_rename_to": "ປ່ຽນຊື່ເປັນ \"{name}\"",
         "worker_failed": "ເຄື່ອງຄິດໄລ່ໂຫຼດບໍ່ສຳເລັດ. ກວດເບິ່ງຄອນໂຊລຂອງບຣາວເຊີເພື່ອເບິ່ງລາຍລະອຽດ.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "ໂຫຼດຂໍ້ມູນການຮວາຍມົນບໍ່ໄດ້. ໃຫ້ເປີດໂຟນເດີນີ້ຜ່ານ HTTP ແທນການເປີດໄຟລ໌ໂດຍກົງ."
     },
     "tour": {

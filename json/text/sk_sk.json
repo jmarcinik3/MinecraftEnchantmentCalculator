@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Začať od začiatku",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Vymaže tvoje nastavenie a možnosti a znova zobrazí prvú obrazovku (uložené nastavenia zostanú)",
         "reset_done": "Začalo sa odznova",
@@ -275,6 +278,8 @@
         "type_placeholder": "Napíš knihu: prot 4, opravovanie, x3",
         "type_label": "Pridaj jednu knihu napísaním jej očarovaní, oddelených čiarkami; pridaj x3 pre tri kópie",
         "type_add": "Pridať",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nepodarilo sa pridať: {names}",
         "type_conflict": "{name} (koliduje s {other})",
         "add_book": "Pridať knihu",
@@ -613,6 +618,8 @@
         },
         "text_rename_to": "premenovať na \"{name}\"",
         "worker_failed": "Kalkulátor sa nenačítal. Podrobnosti nájdeš v konzole prehliadača.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Údaje o očarovaniach sa nepodarilo načítať. Spusti túto zložku cez HTTP, namiesto priameho otvorenia súboru."
     },
     "tour": {

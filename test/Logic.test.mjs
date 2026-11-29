@@ -10,7 +10,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 // data: URLs too (a data: URL has no folder to resolve "./" against).
 const moduleUrl = path => "data:text/javascript," + encodeURIComponent(read(path)
     .replace(/from "\.\/([A-Za-z]+\.js)"/g, (_, file) => `from "${moduleUrl("../js/" + file)}"`));
-const { createLogic, clampCopies, priorWorkPenalty, MAX_STEP_LEVELS, editionMetadata, levelTrack, anvilBreakChance, cleanName, MAX_NAME_LENGTH, MAX_COPIES, normalizePriority, movePriority, clampStepLimit, maxPriorWork, searchSize, MAX_GROUPS, CRITERIA, EDITIONS, MOD_IDS, withMods, modNames, linkMods, linkEdition, roman, MAX_PRIOR_WORK, applyRename, experienceFromLevel, LINK_RENAMES } = await import(moduleUrl("../js/Logic.js"));
+const { createLogic, clampCopies, priorWorkPenalty, MAX_STEP_LEVELS, editionMetadata, levelTrack, anvilBreakChance, cleanName, MAX_NAME_LENGTH, MAX_COPIES, normalizePriority, movePriority, clampStepLimit, maxPriorWork, searchSize, MAX_GROUPS, CRITERIA, EDITIONS, MOD_IDS, withMods, modNames, linkMods, linkEdition, roman, MAX_PRIOR_WORK, applyRename, experienceFromLevel, LINK_RENAMES, wholeNumber } = await import(moduleUrl("../js/Logic.js"));
 const meta = JSON.parse(read("../json/metadata.json"));
 const { TEXT, LANGUAGES, SEARCH_NAMES, compileText, setText } = await import(moduleUrl("../js/Text.js"));
 const TEXTS = Object.fromEntries(Object.keys(LANGUAGES).map(code => [code, JSON.parse(read(`../json/text/${code}.json`))]));
@@ -516,7 +516,7 @@ test("max prior work follows the step limit", () => {
     assert.strictEqual(maxPriorWork(Infinity), Infinity);
     assert.strictEqual(logic.clampPriorWork(12), 12);
     assert.strictEqual(logic.clampPriorWork(-1), 0);
-    assert.strictEqual(logic.clampPriorWork(1.5), 0);
+    assert.strictEqual(logic.clampPriorWork(1.5), 2); // (whole numbers round, as every count does: Logic wholeNumber)
 });
 
 test("steps are listed children first", () => {
@@ -804,8 +804,26 @@ test("the service worker's file list holds every script, style, data file and la
     for (const code of Object.keys(LANGUAGES)) assert.ok(existsSync(new URL(`../json/text/${code}.json`, import.meta.url)), code);
     const html = read("../index.html");
     for (const [, file] of html.matchAll(/(?:href|src)="((?:css|js)\/[^"?]+)/g)) assert.ok(listed.has(file), file + " is in index.html but not in FILES");
+    // Every item picture is precached (the first visit's page isn't the worker's yet, so the pictures it showed were never saved).
+    const images = [...worker.match(/const IMAGES = \[([\s\S]*?)\]/)[1].matchAll(/"([^"]+)"/g)].map(match => match[1]).sort();
+    const svgs = readdirSync(new URL("../img/", import.meta.url)).filter(file => file.endsWith(".svg")).map(file => "img/" + file).sort();
+    assert.deepStrictEqual(images, svgs, "ServiceWorker.js IMAGES lists every img/*.svg");
 });
 
+
+test("whole numbers: one rule for links, typed limits and counts; small guards", () => {
+    assert.strictEqual(wholeNumber("12.7"), 13);
+    assert.strictEqual(wholeNumber(true), null);
+    assert.strictEqual(wholeNumber([5]), null);
+    assert.strictEqual(wholeNumber(""), null);
+    assert.strictEqual(clampStepLimit(12.7), 13);
+    assert.strictEqual(clampStepLimit("1.5"), 2);
+    assert.strictEqual(clampStepLimit("abc"), MAX_STEP_LEVELS);
+    assert.strictEqual(clampCopies(2.5), 3);
+    assert.strictEqual(anvilBreakChance(NaN), 0);
+    assert.strictEqual(logic.clampPriorWork(2.4), 2);
+    assert.deepStrictEqual([...logic.tickStep([], new Set([1]), 99, true)], [1]); // (a step the order doesn't have changes nothing)
+});
 
 test("a link names its ranking and edition, and older links keep the meaning they had", () => {
     const encode = data => btoa(JSON.stringify(data)).replace(/=+$/, "");

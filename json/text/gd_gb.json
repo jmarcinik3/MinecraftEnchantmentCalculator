@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Tòisich a-rithist",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Falamhaich do rèiteachadh agus do roghainnean, agus faic a' chiad sgrion a-rithist (fanaidh na setups sàbhailte)",
         "reset_done": "Thòisich a-rithist",
@@ -275,6 +278,8 @@
         "type_placeholder": "Sgrìobh leabhar: prot 4, mending, x3",
         "type_label": "Cuir leabhar ris le na geasan aige a sgrìobhadh, le cromagan eatarra; cuir x3 ris airson trì lethbhreacan",
         "type_add": "Cuir ris",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Cha b' urrainn dhomh a chur ris: {names}",
         "type_conflict": "{name} (tha còmhstri ri {other})",
         "add_book": "Cuir leabhar ris",
@@ -613,6 +618,8 @@
         },
         "text_rename_to": "ath-ainmich gu \"{name}\"",
         "worker_failed": "Cha do dh'luchdaich an àireamhair. Thoir sùil air consol a' bhrobhsair airson fiosrachaidh.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Cha b' urrainn dhomh an dàta geas a luchdachadh. Ruith am pasgan seo thar HTTP an àite faidhle fhosgladh gu dìreach."
     },
     "tour": {

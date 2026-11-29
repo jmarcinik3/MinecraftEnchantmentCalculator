@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Alusta otsast",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Tühjenda seadistus ja sätted ning näita esimest vaadet uuesti (salvestatud seadistused jäävad alles)",
         "reset_done": "Alustatud otsast",
@@ -205,6 +208,8 @@
         "type_placeholder": "Kirjuta raamat: kaitse 4, parandus, x3",
         "type_label": "Lisa üks raamat, kirjutades selle lummamised komadega eraldatult; lisa x3 kolme koopia jaoks",
         "type_add": "Lisa",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ei õnnestunud lisada: {names}",
         "type_conflict": "{name} (vastuolus: {other})",
         "add_book": "Lisa raamat",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "nimeta ümber „{name}“",
         "worker_failed": "Kalkulaatorit ei õnnestunud laadida. Üksikasjade nägemiseks vaata brauseri konsooli.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Lummamisandmeid ei õnnestunud laadida. Käivita see kaust HTTP kaudu, mitte ära ava faili otse."
     },
 

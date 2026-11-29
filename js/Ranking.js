@@ -35,17 +35,25 @@ export function setupOrderPanel() {
         writeStorage(ORDER_OPEN_STORAGE_KEY, order_open);
         if (!motionOk()) return showOrderPanel();
         // The panel's whole box folds, its margin, padding and border with its height, so nothing is left to jump away at the end.
-        const style = getComputedStyle(panel);
-        const shown = ["marginTop", "marginBottom", "paddingTop", "paddingBottom"].reduce((frame, key) => ({ ...frame, [key]: style[key] }), {});
+        const BOX = ["marginTop", "marginBottom", "paddingTop", "paddingBottom"];
         const folded = { marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", height: "0px", opacity: 0 };
-        if (panel.finishFold) panel.finishFold();
+        // Toggled again mid-fold: the new fold starts from where the panel is (its height, box and opacity as drawn this frame).
+        let now = null;
+        if (panel.finishFold) {
+            const drawn = getComputedStyle(panel);
+            now = { ...BOX.reduce((frame, key) => ({ ...frame, [key]: drawn[key] }), {}), height: panel.getBoundingClientRect().height + "px", opacity: Number(drawn.opacity) };
+            panel.finishFold();
+        }
+        panel.hidden = false; // (shown while it folds, either way; showOrderPanel sets it at the end)
+        const style = getComputedStyle(panel);
+        const shown = BOX.reduce((frame, key) => ({ ...frame, [key]: style[key] }), {});
         let frames;
         if (order_open) {
             showOrderPanel();
-            frames = [folded, { ...shown, height: panel.getBoundingClientRect().height + "px", opacity: 1 }];
+            frames = [now || folded, { ...shown, height: panel.getBoundingClientRect().height + "px", opacity: 1 }];
         } else {
             $("#order-toggle").setAttribute("aria-expanded", "false");
-            frames = [{ ...shown, height: panel.getBoundingClientRect().height + "px", opacity: 1 }, folded];
+            frames = [now || { ...shown, height: panel.getBoundingClientRect().height + "px", opacity: 1 }, folded];
         }
         panel.style.overflow = "hidden";
         const animation = panel.animate(frames, { duration: FOLD_MS, easing: FOLD_EASING });

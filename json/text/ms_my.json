@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Mula semula",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Kosongkan susunan dan tetapan anda, dan paparkan skrin pertama semula (susunan yang disimpan kekal)",
         "reset_done": "Dimulakan semula",
@@ -205,6 +208,8 @@
         "type_placeholder": "Taip buku: prot 4, mending, x3",
         "type_label": "Tambah satu buku dengan menaip sihirannya, dipisahkan dengan koma; tambah x3 untuk tiga salinan",
         "type_add": "Tambah",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Tidak dapat ditambah: {names}",
         "type_conflict": "{name} (bercanggah dengan {other})",
         "add_book": "Tambah buku",
@@ -429,6 +434,8 @@
         },
         "text_rename_to": "namakan semula kepada \"{name}\"",
         "worker_failed": "Kalkulator gagal dimuatkan. Semak konsol pelayar untuk butiran.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Tidak dapat memuatkan data sihiran. Hidangkan folder ini melalui HTTP dan bukannya membuka fail secara terus."
     },
 

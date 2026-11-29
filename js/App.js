@@ -1,10 +1,9 @@
 // The page: state changes, rendering, collapsing sections, language, saved setups, theme, and start-up.
-import { clampStepLimit, cleanName, createLogic, editionMetadata, EDITIONS, linkMods, modNames, modsInEffect, sameLevels, withMods, MOD_IDS, enchantmentList } from "./Logic.js";
+import { clampStepLimit, cleanName, createLogic, editionMetadata, EDITIONS, linkMods, modNames, modsInEffect, sameLevels, withMods, MOD_IDS, MOD_LABELS, enchantmentList } from "./Logic.js";
 import { DEFAULT_LANGUAGE, LANGUAGES, RTL_LANGUAGES, TEXT, loadLanguage, localeOf } from "./Text.js";
 import { setupLanguagePicker } from "./Languages.js";
-import { setupFeedback } from "./Feedback.js";
 import { language, logic, meta, mod_data, nextBookId, setConflictsToggled, setWantedReshaped, setItemMenuOpen, setLanguage, setLogic, setMeta, setModData, state } from "./Store.js";
-import { $, closeDetails, closeOnOutside, copyText, DESCRIPTIONS_STORAGE_KEY, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, readStorage, scrollToView, writeStorage } from "./Dom.js";
+import { $, closeDetails, closeOnOutside, copyText, showToast, DESCRIPTIONS_STORAGE_KEY, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, readStorage, scrollToView, writeStorage } from "./Dom.js";
 import { slideSection } from "./Motion.js";
 import { renderItem, renderPresetsMenu, renderWanted, setupConflictTips, setupItemDock, setupItemMenu } from "./Wanted.js";
 import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } from "./Books.js";
@@ -125,9 +124,22 @@ export function applyMods() {
     resetWorkers();
 }
 
-// Turns one mod on or off. Its data loads first, so a failed load leaves things as they were.
+// Turns one mod on or off. Its data loads first, so a failed load leaves things as they were (and says so). While the file is on its
+// way the switch shows on and takes no clicks (`mod_pending`), so a second click can't ask for the opposite of what then happens.
+export const mod_pending = new Set();
 export async function setMod(id, on) {
-    if (on && !(await loadMods([id])).length) return;
+    if (mod_pending.has(id)) return;
+    if (on && !mod_data[id]) {
+        mod_pending.add(id);
+        renderSettings();
+        const loaded = (await loadMods([id])).length > 0;
+        mod_pending.delete(id);
+        if (!loaded) {
+            renderSettings();
+            showToast(TEXT.page.mods_failed({ mods: [MOD_LABELS[id] || id] }));
+            return;
+        }
+    }
     state.mods = MOD_IDS.filter(other => (other === id ? on : state.mods.includes(other)));
     setWantedReshaped(true);
     applyMods();
@@ -305,11 +317,24 @@ function renderBadges() {
 // ---------- Language ----------
 
 let renderLanguagePicker = null;
+// The feedback dialog (Feedback.js, about 9 KB) loads on the button's first click, as the Tour does; until then only the button's own
+// label is drawn here. Once loaded, its labels follow the language.
 let renderFeedbackLabels = null;
+let feedback_loading = null;
 function renderFeedback() {
-    // The dialog (Feedback.js) is built once, when its button first needs it.
-    renderFeedbackLabels ||= setupFeedback($("#feedback"));
-    renderFeedbackLabels();
+    const button = $("#feedback");
+    if (renderFeedbackLabels) { renderFeedbackLabels(); return; }
+    button.querySelector(".feedback-label").textContent = TEXT.page.feedback_button;
+    button.setAttribute("aria-label", TEXT.page.feedback_button);
+    button.title = TEXT.page.feedback_button;
+    button.onclick ||= () => {
+        if (renderFeedbackLabels) return; // (from then on the dialog's own listener opens it)
+        feedback_loading ||= import("./Feedback.js").then(feedback => {
+            renderFeedbackLabels = feedback.setupFeedback(button);
+            renderFeedbackLabels();
+            feedback.openFeedback("suggestion");
+        });
+    };
 }
 
 function renderLanguage() {
@@ -341,22 +366,29 @@ function startingLanguage() {
 
 // Loads a language's text (json/text/<code>.json), falling back to English if it
 // can't be loaded. Throws only when English can't be loaded either.
+// Loads a language (English if it fails); returns whether the one asked for is the one shown.
 async function applyLanguage(code) {
+    let ok = true;
     try {
         setLanguage(await loadLanguage(code));
     } catch (error) {
         console.warn(error);
+        ok = false;
         setLanguage(await loadLanguage(DEFAULT_LANGUAGE));
     }
     document.documentElement.lang = localeOf(language);
     document.documentElement.dir = RTL_LANGUAGES.has(language) ? "rtl" : "ltr";
     fillPageText();
     applyCollapsed(); // the toggles' labels
+    return ok && language === code;
 }
 
+// A language chosen in the picker. Kept for later visits only once its file has loaded: one that failed (offline, never saved)
+// shows English this time and says so, and the choice stays as it was.
 async function switchLanguage(code) {
-    await applyLanguage(code);
-    writeStorage(LANGUAGE_STORAGE_KEY, language);
+    const loaded = await applyLanguage(code);
+    if (loaded) writeStorage(LANGUAGE_STORAGE_KEY, language);
+    else showToast(TEXT.page.language_failed({ name: LANGUAGES[code] || code }));
     useEdition(state.edition); // item and enchantment names
     renderMetrics(true);
     render();
@@ -465,7 +497,9 @@ export function setupFit(setup) {
 export async function applySetup(setup) {
     const fit = setupFit(setup);
     if (!fit || !fit.usable) return null;
+    const seq = ++link_seq;
     const loaded_mods = await loadMods(linkMods(setup.link));
+    if (seq !== link_seq) return null; // another link or setup was opened while its mods loaded: that one wins
     const loaded = readLink(setup.link);
     if (!loaded) return null;
     setItemMenuOpen(false);
@@ -485,13 +519,29 @@ export async function applySetup(setup) {
 // into the address bar of the open page): its mods load first, and the workers restart with
 // their data. Resolves to whether the link could be read.
 async function openLink(link) {
-    await loadMods(linkMods(link));
+    const seq = ++link_seq;
+    const wanted_mods = linkMods(link);
+    const loaded_mods = await loadMods(wanted_mods);
+    if (seq !== link_seq) return false; // a later link (or saved setup) was opened meanwhile: the last one asked for wins
     const loaded = readLink(link);
     if (!loaded) return false;
+    keepLoadedMods(loaded, loaded_mods, link);
     useLink(loaded);
     applyMods();
     commit();
     return true;
+}
+
+// Opening links and saved setups waits for their mods' files: each takes a number, and only the newest one goes on screen.
+let link_seq = 0;
+
+// A link names mods whose files didn't load (offline, a failed request): it opens without them, and says so, with Retry
+// (before an edit rewrites the address without their enchantments).
+function keepLoadedMods(loaded, loaded_mods, link) {
+    const missing = loaded.mods.filter(id => !loaded_mods.includes(id));
+    if (!missing.length) return;
+    loaded.mods = loaded.mods.filter(id => loaded_mods.includes(id));
+    showToast(TEXT.page.mods_failed({ mods: missing.map(id => MOD_LABELS[id] || id) }), { label: TEXT.page.retry, run: () => openLink(link) }, 8000);
 }
 
 // A different link pasted into the address bar of the open page (the page itself only ever
@@ -499,7 +549,10 @@ async function openLink(link) {
 function setupHashChange() {
     addEventListener("hashchange", () => {
         const hash = location.hash.slice(1);
-        if (!hash || !meta || (state.item && hash === linkText())) return;
+        if (!meta || (state.item && hash === linkText())) return;
+        // Back to the bare address (the page before a pasted link) with a setup still on screen: put its link back, so the
+        // address, Copy link and a reload all keep what is shown.
+        if (!hash) { if (state.item) saveToUrl(); return; }
         openLink(hash);
     });
 }
@@ -665,6 +718,15 @@ function setupResultsColumn() {
     place();
 }
 
+// What the page says when it can't start (no text file: English; it is the only text there can be).
+const BOOT_FAILED_TEXT = "Couldn't load the page. Check your connection, then reload.";
+function bootFailed(text, reload_label = "Reload") {
+    const box = h("div", { class: "error boot-failed", role: "alert" },
+        h("p", {}, text),
+        h("button", { type: "button", class: "btn small", onclick: () => location.reload() }, reload_label));
+    $(".layout").replaceChildren(box);
+}
+
 async function init() {
     keepGlintsInStep();
     // The game data is asked for at once, alongside the language (one round trip, not two in a row, before the item grid shows).
@@ -673,20 +735,23 @@ async function init() {
     try {
         await applyLanguage(startingLanguage());
     } catch (error) {
-        // Without any text there is nothing to show; the console says why.
+        // Without any text the page can't draw itself: say so (in English, the one text there is) with a Reload button.
         console.error(error);
+        bootFailed(BOOT_FAILED_TEXT);
         return;
     }
     try {
         setMeta(await meta_request);
     } catch {
-        $("#results").replaceChildren(h("div", { class: "error" }, TEXT.results.metadata_failed));
+        // (Opened as a file, fetch can't work at all: that has its own advice.)
+        bootFailed(location.protocol === "file:" ? TEXT.results.metadata_failed : TEXT.results.load_failed, TEXT.results.reload);
         return;
     }
     useEdition("java");
     const kept = location.hash ? null : keptRules();
-    await loadMods(kept ? kept.mods : linkMods(location.hash.slice(1)));
-    loadFromUrl();
+    const start_mods = kept ? kept.mods : linkMods(location.hash.slice(1));
+    const loaded_start_mods = await loadMods(start_mods);
+    loadFromUrl(loaded => keepLoadedMods(loaded, loaded_start_mods, location.hash.slice(1)));
     if (kept) Object.assign(state, kept);
     useEdition(state.edition);
     if (state.edition !== "java" && state.item) sanitizeAll();

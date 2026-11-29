@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Pradėti iš naujo",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Išvalyti sąranką ir nustatymus bei vėl parodyti pirmąjį ekraną (išsaugotos sąrankos lieka)",
         "reset_done": "Pradėta iš naujo",
@@ -205,6 +208,8 @@
         "type_placeholder": "Įveskite knygą: Apsauga 4, Susitaisymas, x3",
         "type_label": "Pridėkite vieną knygą įvesdami jos užkerėjimus, atskirtus kableliais; pridėkite x3 trims kopijoms",
         "type_add": "Pridėti",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nepavyko pridėti: {names}",
         "type_conflict": "{name} (konfliktuoja su {other})",
         "add_book": "Pridėti knygą",
@@ -437,6 +442,8 @@
         },
         "text_rename_to": "pervadinti į „{name}“",
         "worker_failed": "Skaičiuoklė neįsikėlė. Ieškokite išsamios informacijos naršyklės konsolėje.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Nepavyko įkelti užkerėjimų duomenų. Vietoj tiesioginio failo atidarymo paleiskite šį aplanką per HTTP."
     },
 

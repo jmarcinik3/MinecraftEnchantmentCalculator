@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Alusta algusõst",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Tühjendä seadistus ja sätted ning näitä esimest vaadet ummist (salvestetud seadistuseq jäävä alles)",
         "reset_done": "Alustati algusõst",
@@ -205,6 +208,8 @@
         "type_placeholder": "Kirjuta raamat: kaidsõq 4, paranduz, x3",
         "type_label": "Lisä ütte raamatu, kirjutedõ sen nõidmiseq komaga eräldõt; lisä x3 kolme koopia jaos",
         "type_add": "Lisä",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ei tohtnu lisäs: {names}",
         "type_conflict": "{name} (vastuolus {other}ga)",
         "add_book": "Lisä raamat",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "ümbernimeta „{name}“",
         "worker_failed": "Kalkulaatorit ei õnnõstunu laadiq. Detailõ nägemisõs vaadaq brauseri konsoolit.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Nõidmisõandmit ei õnnõstunu laadiq. Käivitäq sen kaost HTTP kaudu, ärq avaq faili otsõ."
     },
 

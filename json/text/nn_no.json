@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Start på nytt",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Tøm oppsettet og innstillingane, og sjå første skjerm att (lagra oppsett blir)",
         "reset_done": "Starta på nytt",
@@ -205,6 +208,8 @@
         "type_placeholder": "Skriv ei bok: vern 4, vøling, x3",
         "type_label": "Legg til éi bok ved å skrive fortryllingane, med komma mellom; skriv x3 for tre kopiar",
         "type_add": "Legg til",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kunne ikkje leggje til: {names}",
         "type_conflict": "{name} (konflikt med {other})",
         "add_book": "Legg til bok",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "gje nytt namn «{name}»",
         "worker_failed": "Kalkulatoren kunne ikkje lastast. Sjå i nettlesarens konsoll for detaljar.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Kunne ikkje laste fortryllingsdataa. Køyr denne mappa over HTTP i staden for å opne fila direkte."
     },
 

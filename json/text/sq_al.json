@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Nisu nga e para",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Pastro zgjedhjen dhe cilësimet e tua dhe shfaq përsëri ekranin e parë (konfigurimet e ruajtura mbeten)",
         "reset_done": "U nis nga e para",
@@ -205,6 +208,8 @@
         "type_placeholder": "Shkruaj një libër: Mbrojtja 4, Riparimi, x3",
         "type_label": "Shto një libër duke shkruar përforcimet e tij, të ndara me presje; shto x3 për tre kopje",
         "type_add": "Shto",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nuk u shtua: {names}",
         "type_conflict": "{name} (në konflikt me {other})",
         "add_book": "Shto libër",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "riemëro në «{name}»",
         "worker_failed": "Llogaritësi nuk u ngarkua. Shiko konsolën e shfletuesit për detaje.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Të dhënat e përforcimeve nuk u ngarkuan. Shërbe këtë dosje përmes HTTP në vend që ta hapësh skedarin drejtpërdrejt."
     },
 

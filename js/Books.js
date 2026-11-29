@@ -1,8 +1,8 @@
 // Section 2: books and items to start from (automatic or custom entries, cards and list, pickers, dragging).
-import { MAX_COPIES, clampCopies, maxPriorWork, movePriority, priorWorkPenalty, roman, enchantmentList } from "./Logic.js";
+import { MAX_COPIES, MAX_PRIOR_WORK, clampCopies, maxPriorWork, movePriority, priorWorkPenalty, roman, enchantmentList } from "./Logic.js";
 import { TEXT } from "./Text.js";
 import { logic, nextBookId, state } from "./Store.js";
-import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
+import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior, showToast } from "./Dom.js";
 import { animateCards, easeHeight, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
 import { levelBar } from "./Wanted.js";
 import { dragToReorder } from "./Ranking.js";
@@ -208,7 +208,7 @@ function entryCard(book, index, count, editable, unwanted) {
     const menu_open = open === "enchant";
     // The slot opens the entry's menu (and drags to preview a merge).
     const slot_part = editable ? h("button", {
-        type: "button", class: "entry-slot popover-toggle", "data-focus": "slot-" + key, title: TEXT.books.edit_entry, "aria-label": name + ": " + TEXT.books.edit_entry,
+        type: "button", class: "entry-slot popover-toggle", "data-focus": "slot-" + key, title: TEXT.books.edit_entry, "aria-label": name + " " + (index + 1) + ": " + TEXT.books.edit_entry,
         "aria-expanded": String(menu_open),
         onclick: () => togglePopover(book.id, "enchant", "slot-" + key),
         onpointerdown: event => mergeDrag(event, book)
@@ -222,7 +222,6 @@ function entryCard(book, index, count, editable, unwanted) {
         type: "button", class: tag + " work-line popover-toggle", "data-focus": "work-" + key, title: TEXT.books.prior_work_help,
         onclick: () => togglePopover(book.id, "enchant", "work-" + key, null, "details")
     }, work_label) : h(tag === "mc-ench" ? "div" : "span", { class: tag + " work-line" }, work_label);
-    const badges = null;
     // A click anywhere on an editable card opens (or closes) its menu, like the slot; its own buttons (the grip, ⧉, ×, and
     // the slot, badge and lines, which open it themselves) keep their clicks. A click that ends a line drag doesn't count.
     const card_attrs = editable ? {
@@ -249,6 +248,8 @@ function entryCard(book, index, count, editable, unwanted) {
         const text = enchanted ? logic.summary(list) : editable ? TEXT.books.add_enchantment : "";
         // The slot already says book or item, so the row shows only the enchantments.
         const content = [
+            // (An item with nothing on it yet says which item, as its card's title does.)
+            is_item && !enchanted ? h("span", { class: "entry-summary-name" }, name) : null,
             text ? h("span", { class: "entry-summary-list" + (enchanted ? "" : " no-enchantments") },
                 flagged ? h("span", { class: "tag-flag", "aria-label": TEXT.books.unwanted_label, title: TEXT.books.unwanted_help }, "!") : null, text) : null,
             prior_work ? h("span", { class: "entry-summary-work work-line" }, work_label) : null
@@ -259,7 +260,7 @@ function entryCard(book, index, count, editable, unwanted) {
             onclick: () => togglePopover(book.id, "enchant", "add-" + key)
         }, content) : h("span", { class: "entry-summary" }, content);
         return h("div", { class: "entry-card compact" + (editable ? " opens-menu popover-toggle" : "") + (open ? " popover-open" : "") + (pointer_in === key ? " pointer-in" : ""), "data-index": index, "data-key": key, ...pointerIn(key), ...card_attrs },
-            editable ? entryHandle(index, count) : null, slot_part, summary, badges, tools);
+            editable ? entryHandle(index, count) : null, slot_part, summary, tools);
     }
 
     const lines = logic.tooltipSort(list).map(e => {
@@ -289,12 +290,10 @@ function entryCard(book, index, count, editable, unwanted) {
         lines.push(h("button", { ...add_attrs, class: "mc-ench entry-add popover-toggle" + (adding ? " open" : "") }, TEXT.books.add_enchantment));
     }
 
-    // The slot beside the tooltip; editable ones have a strip above the tooltip for the
-    // grip, badges and buttons.
-    const head = editable || badges ? h("div", { class: "entry-head" },
-        editable ? entryHandle(index, count) : null,
-        badges,
-        editable ? h("div", { class: "entry-tools" }, tools) : null
+    // The slot beside the tooltip; editable ones have a strip above the tooltip for the grip and buttons.
+    const head = editable ? h("div", { class: "entry-head" },
+        entryHandle(index, count),
+        h("div", { class: "entry-tools" }, tools)
     ) : null;
     // The strip's buttons (grip, copy, remove) are one tab stop; Left and Right move along them (Up and Down on the grip reorder).
     if (head && editable) roving([...head.querySelectorAll("button")], 0, { prev: ["ArrowLeft"], next: ["ArrowRight"] });
@@ -321,9 +320,16 @@ function removeEntry(book, card) {
         dropBook(book);
         if (entry_popover && entry_popover.id === book.id) entry_popover = null;
         commit();
+        // (Undo puts it back where it was: a second Enter on the next card's × removes that one too, so a slip can be taken back.)
+        showToast(TEXT.books.removed, { label: TEXT.results.undo, run: () => {
+            if (state.books.includes(book)) return;
+            state.books.splice(Math.min(index, state.books.length), 0, book);
+            commit();
+        } });
         if (!keyboard) return;
         const next = state.books[Math.min(index, state.books.length - 1)];
-        const target = (next && document.querySelector(`#books [data-focus="remove-${next.id}"]`)) || document.querySelector('#books [data-focus="add-book"]');
+        const target = (next && (document.querySelector(`#books [data-focus="remove-${next.id}"]`) || document.querySelector(`#books [data-focus="add-${next.id}"]`)))
+            || document.querySelector('#books [data-focus="add-book"]');
         if (target) target.focus({ preventScroll: true });
     };
     if (!card || !motionOk()) return remove();
@@ -334,9 +340,11 @@ function removeEntry(book, card) {
 
 // ⧉ adds a copy right after the entry, with its picker open, to change it from there.
 function duplicateEntry(book) {
-    const copy = { ...book, id: nextBookId(), enchantments: { ...book.enchantments }, copies: 1 };
+    const copy = { ...book, id: nextBookId(), enchantments: { ...book.enchantments } };
     state.books.splice(state.books.indexOf(book) + 1, 0, copy);
     openPicker(copy);
+    // (Closing its menu with Escape goes back to the ⧉ that made it: the card's, or in Slots, where cards have none, the original's slot.)
+    entry_popover.toggle = document.querySelector(`#books [data-focus="dup-${book.id}"]`) ? "dup-" + book.id : shownView() === "slots" ? "add-" + book.id : "slot-" + book.id;
     markFresh(copy);
     commit();
     focusPicker();
@@ -530,19 +538,22 @@ function addTyped(text) {
     const kept = [];
     const enchantments = {};
     const taken = state.books.flatMap(book => Object.keys(book.enchantments));
-    // "x3" (or "3x", "×3") beside any piece sets the copies of the whole book.
+    // "x3" (or "3x", "×3") beside any piece sets the copies of the whole book, once that piece is read: a count beside a piece that
+    // can't be read stays in the box with it. A count on its own counts as soon as any piece is read.
     let copies = null;
+    let lone_copies = null;
     for (const original of text.split(/[,;+]+/).map(part => part.trim()).filter(Boolean)) {
         let piece = original;
         const alone = piece.match(/^(?:[x×]\s*(\d+)|(\d+)\s*[x×])$/i);
         if (alone) {
-            copies = clampCopies(alone[1] || alone[2]);
+            lone_copies = { value: clampCopies(alone[1] || alone[2]), original };
             continue;
         }
+        let piece_copies = null;
         const times = piece.match(/^(\d+)\s*[x×]\s*(.+)$/i) || piece.match(/^(.+?)(?:\s+|(?<=\d))[x×]\s*(\d+)$/i);
         if (times) {
             const prefix = /^\d+$/.test(times[1]);
-            copies = clampCopies(prefix ? times[1] : times[2]);
+            piece_copies = clampCopies(prefix ? times[1] : times[2]);
             piece = prefix ? times[2] : times[1];
         }
         const result = logic.parseBooks(piece, state.item);
@@ -551,6 +562,7 @@ function addTyped(text) {
             kept.push(original);
             continue;
         }
+        if (piece_copies) copies = piece_copies;
         for (const [ns, level] of Object.entries(result.books[0])) {
             const other = [...taken, ...Object.keys(enchantments)].find(existing => clashes(existing, ns));
             if (other) {
@@ -561,11 +573,14 @@ function addTyped(text) {
             enchantments[ns] = Math.max(enchantments[ns] || 0, level);
         }
     }
-    if (Object.keys(enchantments).length) {
-        addOrStack({ id: nextBookId(), type: "book", enchantments, prior_work: 0, copies: copies || 1 });
+    const made = Object.keys(enchantments).length > 0;
+    if (made) {
+        addOrStack({ id: nextBookId(), type: "book", enchantments, prior_work: 0, copies: copies || (lone_copies && lone_copies.value) || 1 });
+    } else if (lone_copies) {
+        kept.push(lone_copies.original); // (a count with nothing to count stays, and says why)
     }
     typed_text = kept.join(", ");
-    typed_note = skipped.length ? TEXT.books.type_skipped({ names: skipped }) : "";
+    typed_note = skipped.length ? TEXT.books.type_skipped({ names: skipped }) : !made && lone_copies ? TEXT.books.type_copies_only : "";
     commit();
 }
 
@@ -621,11 +636,22 @@ function dropBook(book) {
 }
 
 // A book whose last enchantment moved away is a plain book, and goes (an item stays).
+// From an entry of several copies only one copy gives the line up: the stack keeps the rest, and that copy, if anything is
+// left on it, becomes an entry of its own beside them (so no copy is lost and the target gets one).
 function moveEnchantment(from, to, ns) {
     const level = from.enchantments[ns];
-    delete from.enchantments[ns];
+    if ((from.copies || 1) > 1) {
+        from.copies -= 1;
+        const rest = { ...from.enchantments };
+        delete rest[ns];
+        if (Object.keys(rest).length || from.type === "item") {
+            state.books.splice(state.books.indexOf(from) + 1, 0, { ...from, id: nextBookId(), enchantments: rest, copies: 1 });
+        }
+    } else {
+        delete from.enchantments[ns];
+        if (isPlainBook(from)) dropBook(from);
+    }
     to.enchantments[ns] = Math.max(to.enchantments[ns] || 0, level);
-    if (isPlainBook(from)) dropBook(from);
     entry_popover = null;
     commit();
 }
@@ -793,8 +819,8 @@ function mergeDrag(event, book) {
 }
 
 // Drag a coverage chip onto an entry to put that enchantment, at the chosen level, on it, or onto
-// the add bar to make a new book of it. An entry that has a conflicting enchantment, or one
-// that conflicts with an enchantment on another entry, is outlined red and won't take it.
+// the add bar to make a new book of it. A conflicting enchantment on that entry is replaced (as in its menu);
+// while another entry holds one, every card is outlined red and won't take it.
 function chipDrag(event, ns, level) {
     let target = null;
     const clear = () => { for (const card of document.querySelectorAll("#books .drop-ok, #books .drop-no")) card.classList.remove("drop-ok", "drop-no"); };
@@ -890,9 +916,25 @@ function placePopover(grid) {
     // Placed under its card when it opens, then kept there while it stays open in the same view: adding or taking off an
     // enchantment changes the card's height, and the menu must not move under the pointer.
     const view = shownView();
-    if (!entry_popover.place || entry_popover.place.view !== view) entry_popover.place = { view, top: card.offsetTop + card.offsetHeight + 6 };
+    const cols = gridColumns(grid);
+    if (!entry_popover.place || entry_popover.place.view !== view || entry_popover.place.cols !== cols) entry_popover.place = { view, cols, top: card.offsetTop + card.offsetHeight + 6 };
     popover.style.top = entry_popover.place.top + "px";
 }
+
+const gridColumns = grid => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+
+// A resize that changes how many columns the grid has moves every card: the open menu goes under its card again.
+addEventListener("resize", () => {
+    const grid = document.querySelector("#books .entry-grid");
+    const popover = grid && grid.querySelector(":scope > .entry-popover");
+    if (!entry_popover || !entry_popover.place || !popover) return;
+    const cols = gridColumns(grid);
+    if (cols === entry_popover.place.cols) return;
+    const card = grid.querySelector(`.entry-card[data-key="${entry_popover.id}"]`);
+    if (!card) return;
+    entry_popover.place = { view: shownView(), cols, top: card.offsetTop + card.offsetHeight + 6 };
+    popover.style.top = entry_popover.place.top + "px";
+});
 
 function setCopies(book, value) {
     book.copies = clampCopies(value);
@@ -905,7 +947,7 @@ function setCopies(book, value) {
 // one tab stop (role slider), arrows step it.
 function workRow(book, key) {
     const prior_work = book.prior_work || 0;
-    const max = Math.max(prior_work, Math.min(8, maxPriorWork(stepLimit())));
+    const max = Math.max(prior_work, Math.min(MAX_PRIOR_WORK, maxPriorWork(stepLimit())));
     const set = value => { book.prior_work = Math.max(0, Math.min(max, value)); commit(); };
     const cells = [];
     for (let uses = 0; uses <= max; uses++) cells.push(h("span", { class: "level-seg work-seg" + (uses === 0 ? " zero" : ""), "aria-hidden": "true" },
@@ -936,6 +978,8 @@ function workRow(book, key) {
     }, cells[0], h("span", { class: "work-levels" }, cells.slice(1),
         // The prior work the level limit rules out shows as the level bar's faint empty track, so the row is always whole fives.
         Array.from({ length: Math.max(5, Math.ceil(max / 5) * 5) - max }, () => h("span", { class: "level-gap", "aria-hidden": "true" }))));
+    // (The press's default is prevented, for the drag, so it takes the focus itself: arrows then step the prior work, not the tabs.)
+    track.addEventListener("pointerdown", () => track.focus({ preventScroll: true }));
     scrubber(track, {
         at: event => at(event.clientX, event.clientY), show, prevent: true,
         done: (start, value, moved) => set(moved ? value : start > 0 && start === prior_work ? start - 1 : start),
@@ -955,7 +999,14 @@ function copiesRow(book, key) {
         onpointerdown: event => {
             if (event.button !== 0) return;
             event.preventDefault();
-            holdRepeat(event, () => { setCopies(book, (book.copies || 1) + delta); renderBooks(); }, { done: commit });
+            const row = event.currentTarget.closest(".copies-row");
+            holdRepeat(event, () => {
+                setCopies(book, (book.copies || 1) + delta);
+                // (While held only the count and the ends change; the cards, the strip and the menu redraw once, on release.)
+                row.querySelector(".copies-row-count").textContent = "×" + book.copies;
+                row.querySelector('[data-focus$="-minus"]').disabled = book.copies <= 1;
+                row.querySelector('[data-focus$="-plus"]').disabled = book.copies >= MAX_COPIES;
+            }, { done: commit });
         },
         onclick: event => { if (event.detail === 0) { setCopies(book, copies + delta); commit(); } }
     }, text);
@@ -1071,10 +1122,10 @@ function enchantPicker(book) {
     });
     const menu = content => h("div", { class: "entry-popover enchant", role: "dialog", "aria-label": TEXT.books.picker_label },
         entryTabs(book), content, h("div", { class: "popover-foot" }, pickerButtons(book, key)));
-    if (entry_popover.tab === "details") return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-details-" + key }, detailsRows(book, key)));
+    if (entry_popover.tab === "details") return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-details-" + key, "aria-labelledby": "entry-tab-details-" + key }, detailsRows(book, key)));
     if (query) {
         const found = options.filter(ns => plain(logic.enchName(ns) + " " + logic.describe(ns)).includes(query));
-        return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-ench-" + key },
+        return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-ench-" + key, "aria-labelledby": "entry-tab-ench-" + key },
             search, found.length ? found.map(row) : h("p", { class: "hint" }, TEXT.books.picker_no_match)));
     }
     const mod_rows = new Map();
@@ -1082,7 +1133,7 @@ function enchantPicker(book) {
         if (!mod_rows.has(logic.modOf(ns))) mod_rows.set(logic.modOf(ns), []);
         mod_rows.get(logic.modOf(ns)).push(ns);
     }
-    return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-ench-" + key },
+    return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-ench-" + key, "aria-labelledby": "entry-tab-ench-" + key },
         search,
         wanted.length && (rest_shown.length || modded_shown.length) ? h("div", { class: "picker-head" }, TEXT.books.picker_chosen) : null,
         wanted.map(row),
@@ -1114,7 +1165,7 @@ function entryTabs(book) {
         document.querySelector(`#books [data-focus="pick-tab-${tab}"]`)?.focus({ preventScroll: true });
     };
     const buttons = items.map(item => h("button", {
-        type: "button", role: "tab", class: "entry-tab", "data-focus": "pick-tab-" + item[0], "aria-selected": String(entry_popover.tab === item[0]),
+        type: "button", role: "tab", class: "entry-tab", id: "entry-tab-" + item[0] + "-" + key, "data-focus": "pick-tab-" + item[0], "aria-selected": String(entry_popover.tab === item[0]),
         "aria-controls": entry_popover.tab === item[0] ? "entry-" + item[0] + "-" + key : null, tabindex: entry_popover.tab === item[0] ? "0" : "-1",
         onclick: () => choose(item[0]),
         onkeydown: event => {

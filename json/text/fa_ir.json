@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "شروع دوباره",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "پاک کردن تنظیمات و ترجیحات شما، و نمایش صفحه اول دوباره (تنظیمات ذخیره‌شده باقی می‌مانند)",
         "reset_done": "از نو شروع شد",
@@ -205,6 +208,8 @@
         "type_placeholder": "یک کتاب بنویسید: prot 4, mending, x3",
         "type_label": "با نوشتن افسون‌هایش، با ویرگول بین آن‌ها، یک کتاب اضافه کنید؛ برای سه نسخه x3 اضافه کنید",
         "type_add": "افزودن",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "افزوده نشد: {names}",
         "type_conflict": "{name} (با {other} تضاد دارد)",
         "add_book": "افزودن کتاب",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "تغییر نام به «{name}»",
         "worker_failed": "محاسبه‌گر بارگذاری نشد. برای جزئیات کنسول مرورگر را بررسی کنید.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "داده‌های افسون بارگذاری نشد. این پوشه را از طریق HTTP اجرا کنید، به جای باز کردن مستقیم فایل."
     },
 

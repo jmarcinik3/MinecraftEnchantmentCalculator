@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Пачаць спачатку",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Ачысціць набор і налады і зноў паказаць першы экран (захаваныя наборы застаюцца)",
         "reset_done": "Пачата спачатку",
@@ -205,6 +208,8 @@
         "type_placeholder": "Увядзіце кнігу: Абарона 4, Рамонт, x3",
         "type_label": "Дадайце адну кнігу, увёўшы яе зачараванні праз коску; дадайце x3, каб атрымаць тры копіі",
         "type_add": "Дадаць",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Не ўдалося дадаць: {names}",
         "type_conflict": "{name} (канфліктуе з {other})",
         "add_book": "Дадаць кнігу",
@@ -441,6 +446,8 @@
         },
         "text_rename_to": "перайменаваць у «{name}»",
         "worker_failed": "Калькулятар не загрузіўся. Падрабязнасці глядзіце ў кансолі браўзера.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Не ўдалося загрузіць даныя пра зачараванні. Адкрыйце гэтую папку праз HTTP, а не файл напрамую."
     },
 

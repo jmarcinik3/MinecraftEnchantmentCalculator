@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Почати спочатку",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Очистити набір і налаштування та знову показати перший екран (збережені набори лишаються)",
         "reset_done": "Почато спочатку",
@@ -205,6 +208,8 @@
         "type_placeholder": "Введіть книгу: Захист 4, Лагодження, x3",
         "type_label": "Додайте одну книгу, ввівши її зачарування через кому; додайте x3, щоб отримати три копії",
         "type_add": "Додати",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Не вдалося додати: {names}",
         "type_conflict": "{name} (конфліктує з {other})",
         "add_book": "Додати книгу",
@@ -441,6 +446,8 @@
         },
         "text_rename_to": "перейменувати на «{name}»",
         "worker_failed": "Калькулятор не завантажився. Подробиці дивіться в консолі браузера.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Не вдалося завантажити дані про зачарування. Відкрийте цю теку через HTTP, а не файл напряму."
     },
 

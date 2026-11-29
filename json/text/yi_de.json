@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "הייב אָן פֿון נײַ",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "ראַם אָפּ דײַן אײַנשטעלונג און פֿאַרלאַנגען, און זע דעם ערשטן עקראַן ווידער (געראטעוועטע אײַנשטעלונגען בלײַבן)",
         "reset_done": "אנגעהויבן פֿון נײַ",
@@ -205,6 +208,8 @@
         "type_placeholder": "שרײַב אַ בוך: prot 4, mending, x3",
         "type_label": "לייג צו איין בוך דורך שרײַבן זײַנע פֿאַרצויבערונגען, מיט קאָמעס צווישן זיי; לייג x3 פֿאַר דרײַ קאָפּיעס",
         "type_add": "לייגן",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "קען נישט לייגן: {names}",
         "type_conflict": "{name} (קאָנפֿליקט מיט {other})",
         "add_book": "לייג צו בוך",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "פֿאַרנײַען צו \"{name}\"",
         "worker_failed": "דער רעכענער האָט נישט געקענט לאָדן. קוק אין דער בראַוזער־קאָנסאָל פֿאַר פּרטים.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "קען נישט לאָדן די פֿאַרצויבערונג־דאַטן. לויף דעם טעקע־אָרדנער דורך HTTP אַנשטאָט צו עפֿענען די טעקע גלײַך."
     },
 

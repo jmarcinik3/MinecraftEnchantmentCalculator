@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Dechrau eto",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Clirio eich gosodiad a'ch gosodiadau, a gweld y sgrin gyntaf eto (mae'r gosodiadau a gadwyd yn aros)",
         "reset_done": "Dechreuwyd eto",
@@ -297,6 +300,8 @@
         "type_placeholder": "Teipiwch lyfr: prot 4, mending, x3",
         "type_label": "Ychwanegu un llyfr trwy deipio ei hudoliaethau, gyda choma rhyngddynt; ychwanegu x3 ar gyfer tri chopi",
         "type_add": "Ychwanegu",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Methu ychwanegu: {names}",
         "type_conflict": "{name} (yn gwrthdaro â {other})",
         "add_book": "Ychwanegu llyfr",
@@ -671,6 +676,8 @@
         },
         "text_rename_to": "ail-enwi i \"{name}\"",
         "worker_failed": "Methodd y cyfrifiannell lwytho. Edrychwch ar gonsol y porwr am fanylion.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Methu llwytho'r data hudoliaethau. Gweinwch y ffolder hwn dros HTTP yn lle agor y ffeil yn uniongyrchol."
     },
     "tour": {

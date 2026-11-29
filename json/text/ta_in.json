@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "மீண்டும் தொடங்கு",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "உங்கள் அமைப்பும் விருப்பங்களும் அழித்து, முதல் திரையை மீண்டும் காட்டு (சேமித்த அமைப்புகள் இருக்கும்)",
         "reset_done": "மீண்டும் தொடங்கப்பட்டது",
@@ -205,6 +208,8 @@
         "type_placeholder": "புத்தகத்தை எழுதுங்கள்: prot 4, mending, x3",
         "type_label": "மந்திரங்களை எழுதி, அவற்றுக்கு இடையே கமா வைத்து ஒரு புத்தகம் சேர்க்கவும்; மூன்று நகல்களுக்கு x3 சேர்க்கவும்",
         "type_add": "சேர்",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "சேர்க்க முடியவில்லை: {names}",
         "type_conflict": "{name} ({other} உடன் முரண்)",
         "add_book": "புத்தகம் சேர்",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "\"{name}\" என பெயர் மாற்று",
         "worker_failed": "கணிப்பான் ஏற்றப்படவில்லை. விவரங்களுக்கு உலாவி கன்சோலைப் பார்க்கவும்.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "மந்திரத் தரவை ஏற்ற முடியவில்லை. கோப்பை நேரடியாகத் திறப்பதற்குப் பதில் இந்தக் கோப்புறையை HTTP மூலம் இயக்கவும்."
     },
 

@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Ibda mill-ġdid",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Naddaf is-settings u l-preferenzi tiegħek, u ara l-ewwel skrin mill-ġdid (is-setups salvati jibqgħu)",
         "reset_done": "Bdiet mill-ġdid",
@@ -275,6 +278,8 @@
         "type_placeholder": "Ikteb ktieb: prot 4, mending, x3",
         "type_label": "Żid ktieb wieħed billi tikteb it-tisħriet tiegħu, b'virgoli bejniethom; żid x3 għal tliet kopji",
         "type_add": "Żid",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ma setgħatx inżid: {names}",
         "type_conflict": "{name} (jikkonfliġi ma' {other})",
         "add_book": "Żid ktieb",
@@ -613,6 +618,8 @@
         },
         "text_rename_to": "ibdel l-isem għal \"{name}\"",
         "worker_failed": "Il-kalkulatur ma setgħax jitgħabba. Iċċekkja l-console tal-browser għad-dettalji.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ma setgħux jitgħabbew id-dejta tat-tisħir. Servi dan il-folder permezz ta' HTTP minflok tiftaħ il-fajl direttament."
     },
     "tour": {

@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Start ova plz",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Cleer ur setup an settingz, an see teh furst skreen agen (savd setupz stay)",
         "reset_done": "Started ova",
@@ -253,6 +256,8 @@
         "type_placeholder": "Type a book: prot 4, mending, x3",
         "type_label": "Add won book bi typin its enchantmints, with komaz between em; add x3 for three kopiez",
         "type_add": "Add",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kant add: {names}",
         "type_conflict": "{name} (fites with {other})",
         "add_book": "Add book",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "renam to \"{name}\"",
         "worker_failed": "Teh kalkulator faild to lod. Chek teh browzer konsol for detailz.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Kant lod teh enchantmint data. Serv dis folder ova HTTP instedd ov opening teh file direktly."
     },
     "tour": {

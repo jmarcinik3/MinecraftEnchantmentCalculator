@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Баштан баштоо",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Жөндөөлөрүңүздү жана параметрлериңизди тазалап, биринчи экранга кайтыңыз (сакталган жөндөөлөр калат)",
         "reset_done": "Баштан башталды",
@@ -205,6 +208,8 @@
         "type_placeholder": "Китепти терип жазыңыз: prot 4, mending, x3",
         "type_label": "Сыйкырларын жазып бир китеп кошуңуз, арасына үтүр коюңуз; үч нуска үчүн x3 кошуңуз",
         "type_add": "Кошуу",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Кошулган жок: {names}",
         "type_conflict": "{name} ({other} менен карама-каршы)",
         "add_book": "Китеп кошуу",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "“{name}” деп аталышы",
         "worker_failed": "Эсептегич жүктөлгөн жок. Толук маалымат алуу үчүн браузердин консолун текшериңиз.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Сыйкыр маалыматтары жүктөлгөн жок. Файлды түздөн-түз ачуунун ордуна бул папканы HTTP аркылуу иштетиңиз."
     },
 

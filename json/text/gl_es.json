@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Comezar de novo",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Borra a túa configuración e os axustes, e volve mostrar a primeira pantalla (as configuracións gardadas seguen)",
         "reset_done": "Comezado de novo",
@@ -205,6 +208,8 @@
         "type_placeholder": "Escribe un libro: prot 4, remendo, x3",
         "type_label": "Engade un libro escribindo os seus encantamentos, separados por comas; engade x3 para tres copias",
         "type_add": "Engadir",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Non se puido engadir: {names}",
         "type_conflict": "{name} (entra en conflito con {other})",
         "add_book": "Engadir libro",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "cambiar o nome a \"{name}\"",
         "worker_failed": "A calculadora non se cargou. Mira a consola do navegador para os detalles.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Non se puideron cargar os datos dos encantamentos. Serve este cartafol por HTTP en vez de abrir o ficheiro directamente."
     },
 

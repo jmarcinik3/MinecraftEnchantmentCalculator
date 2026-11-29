@@ -13,6 +13,8 @@ Skips (exit 0) when Playwright isn't installed, so it never blocks the other tes
 """
 import functools
 import http.server
+import json
+import socketserver
 import os
 import re
 import sys
@@ -57,6 +59,12 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 class QuietServer(http.server.ThreadingHTTPServer):
     def handle_error(self, request, client_address):
         pass  # a page closed mid-download is not an error here
+
+
+class Unanswered(socketserver.BaseRequestHandler):
+    """Closes every connection without an answer: a server that is "offline" (part_offline)."""
+    def handle(self):
+        pass
 
 
 def serve():
@@ -946,6 +954,11 @@ def part_controls(browser, base):
 
 def part_offline(browser, base):
     """the service worker: registers, saves the site on the first visit, and the page then opens and calculates with no connection"""
+    # Its own server, cut off below: Playwright's set_offline doesn't reach a service worker's own requests, so the shared server would
+    # still answer them and the test would pass without the saved copy. Cut off, it accepts each connection and closes it unanswered, so every
+    # request fails at once (a stopped server's closed port takes Windows about 2s per attempt to refuse).
+    server = serve()
+    base = "http://127.0.0.1:%d/" % server.server_address[1]
     context = browser.new_context(viewport={"width": 1280, "height": 900})
     page = context.new_page()
     errors = []
@@ -956,20 +969,21 @@ def part_offline(browser, base):
     check("the service worker registers and activates", ready)
     page.evaluate("() => new Promise(done => { const look = () => navigator.serviceWorker.controller ? done() : setTimeout(look, 50); look(); })")  # (it claims the page when it activates)
     cached = page.evaluate("caches.keys().then(async names => { const cache = await caches.open(names[0]); return (await cache.keys()).map(r => new URL(r.url).pathname); })")
-    wanted = {"/js/App.js", "/js/Engine.js", "/json/metadata.json", "/json/text/en_us.json", "/css/Style.css", "/font/minecraft.woff"}
-    check("the first visit saves the site's files", wanted <= set(cached), sorted(wanted - set(cached)))
+    wanted = {"/js/App.js", "/js/Engine.js", "/json/metadata.json", "/json/text/en_us.json", "/css/Style.css", "/font/minecraft.woff", "/img/boots.svg", "/img/anvil.svg"}
+    check("the first visit saves the site's files (the item pictures too)", wanted <= set(cached), sorted(wanted - set(cached)))
+    server.RequestHandlerClass = Unanswered
     page.reload()
     page.wait_for_selector("#wanted .item-grid")
-    context.set_offline(True)
-    page.reload()
-    page.wait_for_selector("#wanted .item-grid")
-    check("with no connection the page still opens", page.locator("#wanted .item-grid .item-button").count() > 5)
+    check("with no connection (the server answering nothing) the page still opens", page.locator("#wanted .item-grid .item-button").count() > 5)
+    broken = page.evaluate("Promise.all([...document.querySelectorAll('#wanted .item-grid img')].map(img => img.decode().then(() => 0, () => 1))).then(r => r.reduce((a, b) => a + b, 0))")
+    check("and its item pictures all show, from the first visit's copy", broken == 0, broken)
     page.click('#wanted .item-grid button[data-focus="item-boots"]')
     choose_max(page)
     page.wait_for_selector("#results .anvil-step", timeout=8000)
     check("and it calculates an order with no connection (the worker and the data come from the copy)", page.locator("#results .anvil-step").count() >= 3)
-    context.set_offline(False)
     context.close()
+    server.shutdown()
+    server.server_close()
     return errors
 
 
@@ -2598,7 +2612,173 @@ def part_search_tip(browser, base):
     return errors
 
 
-PARTS = [part_search_tip, part_phone_morph, part_phone_scroll, part_stage_hotbar, part_wide_morph, part_rerun, part_item_bar, part_shelf, part_controls, part_typed_lines, part_chip_drag, part_offline, part_folds_motion, part_chips, part_pick_none, part_sections_motion, part_books_tail, part_books, part_books_views, part_keys, part_anvil_uses, part_section1_motion, part_ranking, part_settings_motion, part_fancy, part_links, part_section1, part_steps, part_two_mods, part_pick_side, part_narrow_results, part_layout, part_motion_access, part_level_rows, part_elytra, part_mod_off, part_cost_width, part_pick_each, part_plain_bracket, part_several_groups, part_fold_all, part_stray_groups]  # longest first, so the long parts start together
+def set_books(page, books):
+    """Section 2's entries set straight through the page's modules (each a dict over a plain book)."""
+    page.evaluate("""async books => {
+        const store = await import('/js/Store.js'), app = await import('/js/App.js');
+        store.state.books = books.map(b => ({ id: store.nextBookId(), type: 'book', prior_work: 0, copies: 1, ...b }));
+        app.commit();
+    }""", books)
+
+
+def tick(page, number):
+    page.evaluate("n => document.querySelector(`#results input[data-step=\"${n}\"]`).click()", number)
+    settle(page)
+
+
+def stored_level(page):
+    return page.evaluate("JSON.parse(localStorage.getItem('enchantment-calculator-level'))")
+
+
+def part_audit_fixes(browser, base):
+    """the second audit's fixes: Your level refunds, typed copies, moves off a stack, focus after ×, one "?" at a time, the tour's timeline, names"""
+    context, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 1000})
+    # Your level gives back only what a tick took.
+    try_example(p)
+    p.wait_for_selector("#results .anvil-step", timeout=8000)
+    settle(p)
+    tick(p, 1)
+    p.evaluate("localStorage.setItem('enchantment-calculator-level-on', 'true'); localStorage.setItem('enchantment-calculator-level', '30')")
+    p.reload()
+    p.wait_for_selector("#results .anvil-step", timeout=8000)
+    settle(p)
+    tick(p, 1)
+    check("unticking a step ticked while not tracking gives nothing back", stored_level(p) == 30, stored_level(p))
+    p.evaluate("localStorage.setItem('enchantment-calculator-level', '1')")
+    p.reload()
+    p.wait_for_selector("#results .anvil-step", timeout=8000)
+    settle(p)
+    tick(p, 1)
+    after_tick = stored_level(p)
+    tick(p, 1)
+    check("at level 1 a 2+ level step takes the 1 there is, and unticking gives back that 1", after_tick == 0 and stored_level(p) == 1, (after_tick, stored_level(p)))
+    p.evaluate("localStorage.setItem('enchantment-calculator-level', '500')")
+    p.reload()
+    p.wait_for_selector("#results .anvil-step", timeout=8000)
+    settle(p)
+    tick(p, 1)
+    paid = 500 - stored_level(p)
+    p.click("#results .step-reset")
+    settle(p)
+    tick(p, 1)
+    p.click(".toast button")
+    settle(p)
+    check("Undo after Uncheck all, with the step ticked again meanwhile, doesn't charge it twice", stored_level(p) == 500 - paid, (stored_level(p), paid))
+    check("a step's tick box is named by its step; its checked state says whether it is done", p.get_attribute('#results input[data-step="1"]', "aria-label") == "Step 1")
+    p.evaluate("localStorage.removeItem('enchantment-calculator-level-on'); localStorage.removeItem('enchantment-calculator-checklist')")
+    context.close()
+
+    # Typed copies belong to their piece; a count alone stays and says why.
+    context, p, errors2 = open_page(browser, base, viewport={"width": 1280, "height": 1000})
+    errors += errors2
+    empty_custom_helmet(p, {"mending": 1, "unbreaking": 3})
+    box = '#books input[placeholder^="Type a book"]'
+    p.fill(box, "zzzz x3, mending")
+    p.keyboard.press("Enter")
+    settle(p)
+    check("a count beside a piece that can't be read stays with it, not on the book made", p.locator("#books .stack-count").count() == 0 and p.input_value(box) == "zzzz x3")
+    p.fill(box, "x3")
+    p.keyboard.press("Enter")
+    settle(p)
+    check("a count alone stays in the box and says an enchantment is needed", p.input_value(box) == "x3" and "enchantment" in p.inner_text("#books .type-note"))
+    # Moving a line off a stack takes it off one copy.
+    set_books(p, [{"enchantments": {"unbreaking": 3, "mending": 1}, "copies": 3}, {"enchantments": {"protection": 4}}])
+    settle(p)
+    line = p.locator("#books .entry-card").nth(0).locator('.entry-line[data-ns="mending"]')
+    drag_to(p, line.bounding_box(), p.locator("#books .entry-card").nth(1).bounding_box())
+    settle(p)
+    books = p.evaluate("(async () => (await import('/js/Store.js')).state.books.map(b => [Object.keys(b.enchantments).sort().join(), b.copies]))()")
+    check("dragging a line off an entry of 3 copies takes it off one: 2 keep it, the third stays without it, the target gains it",
+          books == [["mending,unbreaking", 2], ["unbreaking", 1], ["mending,protection", 1]], books)
+    # Duplicate keeps the copies; Remove offers Undo.
+    set_books(p, [{"enchantments": {"unbreaking": 3}, "copies": 3}])
+    settle(p)
+    p.click('#books [data-focus^="dup-"]')
+    settle(p)
+    p.keyboard.press("Escape")
+    settle(p)
+    check("Duplicate on an entry of 3 copies makes an entry of 3 copies", p.eval_on_selector_all("#books .entry-card .stack-count", "e => e.map(x => x.textContent)") == ["3", "3"])
+    p.click('#books [data-focus^="remove-"]')
+    settle(p)
+    check("removing an entry offers Undo", p.locator(".toast button").count() == 1 and p.locator("#books .entry-card").count() == 1)
+    p.click(".toast button")
+    settle(p)
+    check("and Undo puts it back", p.locator("#books .entry-card").count() == 2)
+    # The entry menu: tab panels named by their tabs; prior work up to the engine's 30 with No limit.
+    p.locator("#books .entry-card .entry-slot").first.click()
+    settle(p)
+    panel = p.locator("#books .entry-popover [role=tabpanel]")
+    labelled = panel.get_attribute("aria-labelledby")
+    check("the entry menu's panel is named by its tab", bool(labelled) and p.locator("#" + labelled).get_attribute("role") == "tab")
+    p.evaluate("(async () => { const s = await import('/js/Store.js'), a = await import('/js/App.js'); s.state.no_step_limit = true; a.commit(); })()")
+    settle(p)
+    p.click('#books [data-focus="pick-tab-details"]')
+    settle(p)
+    check("with No limit the prior work bar reaches 30", p.get_attribute("#books .work-bar", "aria-valuemax") == "30")
+    context.close()
+
+    # Section 1: × hands the focus to its row's level bar; the Settings "?"s open one at a time.
+    context, p, errors2 = open_page(browser, base, viewport={"width": 1280, "height": 1000})
+    errors += errors2
+    p.click('#wanted .item-grid button[data-focus="item-sword"]')
+    settle(p)
+    p.locator('[data-focus="bar-unbreaking"] .level-seg').nth(2).click()
+    settle(p)
+    p.focus('#wanted [data-focus="clear-unbreaking"]')
+    p.keyboard.press("Enter")
+    settle(p)
+    check("× on a chosen row leaves the focus on that row's level bar", p.evaluate("document.activeElement.dataset.focus") == "bar-unbreaking")
+    p.click("#options-menu summary")
+    tips = p.locator("#limit-panel .info-tip-button")
+    tips.nth(0).click()
+    tips.nth(1).click()
+    check("opening a second \"?\" closes the first", p.locator(".info-tip.open").count() == 1)
+    p.keyboard.press("Escape")
+    p.keyboard.press("Escape")
+    # The tour: with no order, the order's steps aren't offered in the timeline.
+    clear_all(p)
+    settle(p)
+    p.click("#tour")
+    p.wait_for_selector(".tour-card")
+    p.locator(".tour-timeline .tl-step").nth(4).click()
+    p.wait_for_function("document.querySelector('.tour-count')?.textContent.includes('5')")
+    disabled = p.eval_on_selector_all(".tour-timeline .tl-step", "b => b.map(x => x.disabled)")
+    check("with no order the tour's timeline disables the steps about the order", disabled[5:9] == [True] * 4 and not any(disabled[:5]), disabled)
+    p.keyboard.press("Escape")
+    context.close()
+
+    # Failures say so: the page's text, a chosen language, a link's mod.
+    context = browser.new_context(viewport={"width": 1280, "height": 900}, service_workers="block")
+    page = context.new_page()
+    page.route("**/json/text/en_us.json*", lambda route: route.fulfill(status=404, body="no"))
+    page.goto(base)
+    page.wait_for_selector(".boot-failed button")
+    check("with no text file the page says it couldn't load, with a Reload button", "Couldn't load" in page.inner_text(".boot-failed"))
+    context.close()
+    # (Service workers blocked: a page the worker controls asks it for files, and a route never sees those requests.)
+    context, p, errors2 = open_page(browser, base, viewport={"width": 1280, "height": 900}, service_workers="block")
+    errors += errors2
+    p.route("**/json/text/es_es.json*", lambda route: route.fulfill(status=404, body="no"))
+    p.evaluate("localStorage.setItem('enchantment-calculator-language', JSON.stringify('en_us'))")
+    p.click("#language")
+    p.keyboard.type("es_es")
+    p.keyboard.press("Enter")
+    p.wait_for_selector(".toast")
+    check("a language whose file fails stays unchosen, and the page says so", p.evaluate("JSON.parse(localStorage.getItem('enchantment-calculator-language'))") == "en_us" and "Couldn't load" in p.inner_text(".toast"))
+    context.close()
+    import base64
+    link = base64.urlsafe_b64encode(json.dumps({"i": "sword", "d": ["fancy_enchantments"], "w": {"fancyenchantments:advanced_sharpness": 3, "sharpness": 4}, "c": 39}).encode()).decode().rstrip("=")
+    context = browser.new_context(viewport={"width": 1280, "height": 900}, service_workers="block")
+    page = context.new_page()
+    page.route("**/json/mods/*", lambda route: route.fulfill(status=404, body="no"))
+    page.goto(base + "#" + link)
+    page.wait_for_selector(".toast")
+    check("a link whose mod file fails opens without it and says so, with Retry", "Fancy Enchantments" in page.inner_text(".toast") and page.locator(".toast button").count() == 1)
+    context.close()
+    return errors
+
+
+PARTS = [part_search_tip, part_phone_morph, part_phone_scroll, part_stage_hotbar, part_wide_morph, part_rerun, part_item_bar, part_shelf, part_controls, part_typed_lines, part_chip_drag, part_offline, part_folds_motion, part_chips, part_pick_none, part_sections_motion, part_books_tail, part_books, part_books_views, part_keys, part_anvil_uses, part_section1_motion, part_ranking, part_settings_motion, part_fancy, part_links, part_section1, part_steps, part_two_mods, part_pick_side, part_narrow_results, part_layout, part_motion_access, part_level_rows, part_elytra, part_mod_off, part_cost_width, part_pick_each, part_plain_bracket, part_several_groups, part_fold_all, part_stray_groups, part_audit_fixes]  # longest first, so the long parts start together
 
 
 class PartBrowser:

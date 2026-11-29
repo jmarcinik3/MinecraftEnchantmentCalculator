@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Начать заново",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Очистить набор и настройки и снова показать первый экран (сохранённые наборы остаются)",
         "reset_done": "Начато заново",
@@ -205,6 +208,8 @@
         "type_placeholder": "Введите книгу: Защита 4, Починка, x3",
         "type_label": "Добавьте одну книгу, введя её зачарования через запятую; добавьте x3, чтобы получить три копии",
         "type_add": "Добавить",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Не удалось добавить: {names}",
         "type_conflict": "{name} (несовместимо с {other})",
         "add_book": "Добавить книгу",
@@ -441,6 +446,8 @@
         },
         "text_rename_to": "переименовать в «{name}»",
         "worker_failed": "Калькулятор не загрузился. Подробности смотрите в консоли браузера.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Не удалось загрузить данные о зачарованиях. Откройте эту папку через HTTP, а не файл напрямую."
     },
 

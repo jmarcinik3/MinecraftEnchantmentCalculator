@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Ufne tasta nova",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Spaada sentakena au sentakuna, au ufne prima skerm (saved sentakei kiini)",
         "reset_done": "Ufne tastad nova",
@@ -253,6 +256,8 @@
         "type_placeholder": "Taipa libro: prot 4, mending, x3",
         "type_label": "Adia un libro per taipa ci taikai, kun komi inter; adia x3 per tri kopi",
         "type_add": "Adia",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nul adia: {names}",
         "type_conflict": "{name} (kontra {other})",
         "add_book": "Adia libro",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "renomi a \"{name}\"",
         "worker_failed": "Kalkulatore nega lada. Vide browser-konsole per detali.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Nega lada taika-data. Usa HTTP per ci dosier-kartele, nul opena fayl direkte."
     },
     "tour": {

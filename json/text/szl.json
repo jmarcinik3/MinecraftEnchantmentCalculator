@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Zacznij znowu",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Wyczyść swoja konfiguracyjo i ustawiynia, a zobacz pierszy ekran znowu (zapisane konfiguracyje zostanōm)",
         "reset_done": "Zaczōto znowu",
@@ -205,6 +208,8 @@
         "type_placeholder": "Napisz ksiōnżke: prot 4, sprowōnek, x3",
         "type_label": "Dodej jedna ksiōnżke, piszōc jeji zaklinania, z przecinkami midzy nimi; dodej x3 coby mieć trzi kopie",
         "type_add": "Dodej",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Niy szło dodać: {names}",
         "type_conflict": "{name} (niy idzie z {other})",
         "add_book": "Dodej ksiōnżke",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "przemianuj na \"{name}\"",
         "worker_failed": "Kalkulator sie niy załadowoł. Zobacz w konsoli przeglōndarki, co sie stało.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Niy szło załadować danych ô zaklinaniach. Pōdej ta folder przez HTTP, a niy otwiyraj plika bezpośrednio."
     },
 

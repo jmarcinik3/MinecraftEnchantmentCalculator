@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Яланах пуҫламалла",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Йĕрке тата ҫирĕплетĕвсене тасатса, пĕрремĕш экрана таврăнăр (сыхланă йĕркесем юлаççĕ)",
         "reset_done": "Яланах пуҫланӑ",
@@ -253,6 +256,8 @@
         "type_placeholder": "Кӗнеке çыр: prot 4, mending, x3",
         "type_label": "Ӑрӑмĕсене çырса пĕр кӗнеке хуш, вĕсен хушшинче вăтам лартăр; виççĕн валли x3 хушăр",
         "type_add": "Хушăр",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Хушма пултарайман: {names}",
         "type_conflict": "{name} ({other} ҫыхăнмасть)",
         "add_book": "Кĕнеке хушма",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "“{name}” ят пама",
         "worker_failed": "Тĕллеме урăхлатнă. Ҫӳлĕнмелли вырăна тупма браузерăн консолне пăхăр.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ӑрӑм мăнаçĕсем йĕркеленмерĕç. Файлне тикĕс уçмалли вырăнне ку папкăна HTTP урлă ĕçлеттер."
     },
     "tour": {

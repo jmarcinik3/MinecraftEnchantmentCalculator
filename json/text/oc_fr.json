@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Tornar començar",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Escafa vòstra configuracion e las preferéncias, e tornar mostrar la primièra pagina (las configuracions salvadas demoran)",
         "reset_done": "Tornat començat",
@@ -205,6 +208,8 @@
         "type_placeholder": "Escrivètz un libre: prot 4, reparacion, x3",
         "type_label": "Ajustatz un libre en escrivent sos encantaments, separats per de virgulas; ajustatz x3 per tres copias",
         "type_add": "Ajustar",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Pòt pas s'ajustar: {names}",
         "type_conflict": "{name} (conflicte amb {other})",
         "add_book": "Ajustar un libre",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "renomenar en \"{name}\"",
         "worker_failed": "La calculadoira se carguèt pas. Agachatz la consòla del navigador per los detalhs.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Impossible de cargar las donadas dels encantaments. Servissètz aquesta dossièr per HTTP al luòc de dobrir lo fichièr dirèctament."
     },
 

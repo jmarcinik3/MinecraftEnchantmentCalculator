@@ -27,7 +27,7 @@ ok "the script stamps the current site"
 grep -qF "href=\"css/Style.css?v=$version\"" "$site/index.html" && grep -qF "src=\"js/App.js?v=$version\"" "$site/index.html" || fail "index.html references are not stamped"
 ok "index.html's stylesheet and script are stamped"
 
-unstamped=$(grep -nE "from \"\./[A-Za-z]+\.js\"" "$site"/js/*.js | grep -v "/Engine.js:\|/Calculator.js:" || true)
+unstamped=$(grep -nE "from \"\./[A-Za-z0-9_-]+\.js\"" "$site"/js/*.js | grep -v "/Engine.js:\|/Calculator.js:" || true)
 [ -z "$unstamped" ] || fail "module imports left unstamped: $unstamped"
 ok "every module import is stamped"
 

@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Vunn vorne ahfanng",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Auswahl und Einstellungen lëschen und den ersten Bildschirm wieder zeechn (gespeicherte Konfigurationen bleim)",
         "reset_done": "Vunn vorne ahgfange",
@@ -205,6 +208,8 @@
         "type_placeholder": "Buch eintippen: schutz 4, reparatur, x3",
         "type_label": "Ens Buch hinzufügen, indem de seine Verzaubborungen eintippst, mit Komma dazwischn; füg x3 fer drei Stick hinzu",
         "type_add": "Hinzufügen",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nich hinzugefügt: {names}",
         "type_conflict": "{name} (kollidiert mit {other})",
         "add_book": "Buch hinzufügen",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "umbenennen zu \"{name}\"",
         "worker_failed": "Der Rechner konnte nich geladen werden. Schau in de Browser-Konsole nach, fer die Details.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "De Verzaubborungsdaten konnten nich geladen werden. Diesen Ordner iwwer HTTP bereitstellen, statt de Datei direkt zu öffnen."
     },
 

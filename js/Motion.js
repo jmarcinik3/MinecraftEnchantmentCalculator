@@ -169,7 +169,14 @@ export function slideWidth(tooltip, from, from_height = null) {
     // Held at the end size until the lines closing in it (closeLines, rollLines) are gone,
     // which happens just after, so the box never flashes larger.
     const slide = tooltip.animate(frames, { duration: 250, easing: "ease-out", fill: "forwards" });
-    const finish = () => { slide.cancel(); style.boxSizing = style.overflow = style.whiteSpace = ""; };
+    // (A slide started while one runs owns the styles: the earlier one's end leaves them to it.)
+    const token = tooltip.width_slide = {};
+    const finish = () => {
+        slide.cancel();
+        if (tooltip.width_slide !== token) return;
+        tooltip.width_slide = null;
+        style.boxSizing = style.overflow = style.whiteSpace = "";
+    };
     slide.finished.then(() => setTimeout(finish, 0), finish);
     setTimeout(finish, 450); // a hidden tab never finishes animations
 }
@@ -862,15 +869,21 @@ function relayoutClosed(details) {
 }
 
 export function foldDetails(details, open, inside = []) {
-    if (details.finishFold) details.finishFold();
-    if (details.open === open) return;
+    // A second click mid-slide turns the slide back from the height it has reached (the first slide is dropped, not finished, so
+    // nothing snaps); a click the same way as the slide changes nothing.
+    let from = null;
+    if (details.folding) {
+        if (details.folding.open === open) return;
+        from = details.getBoundingClientRect().height;
+        details.folding.drop();
+    } else if (details.open === open) return;
     if (details.beforeFold) details.beforeFold(open);
     details.wantOpen = open; // where it is heading, for a second click mid-slide (foldTarget)
     // The boxes inside close first, while this one is still drawn: iPhone browsers (WebKit) don't lay out a <details> closed while it is hidden in a closed
     // one, so it kept its open height and reopened as an empty space.
     const settle = () => { if (!open) for (const nested of inside) nested.open = false; details.open = open; if (open) relayoutClosed(details); };
     if (!motionOk()) return settle();
-    const from = details.getBoundingClientRect().height;
+    if (from == null) from = details.getBoundingClientRect().height;
     let to;
     if (open) {
         details.open = true;
@@ -884,13 +897,18 @@ export function foldDetails(details, open, inside = []) {
     if (Math.abs(to - from) < 1) return settle();
     details.style.overflow = "hidden";
     const animation = details.animate([{ height: from + "px" }, { height: to + "px" }], { duration: FOLD_MS, easing: FOLD_EASING });
-    details.finishFold = afterAnimation(animation, () => {
+    let dropped = false;
+    const finish = afterAnimation(animation, () => {
+        if (dropped) return;
         details.finishFold = null;
+        details.folding = null;
         details.wantOpen = undefined;
         animation.cancel();
         details.style.overflow = "";
         settle();
     }, FOLD_MS + 150);
+    details.finishFold = finish;
+    details.folding = { open, drop: () => { dropped = true; details.finishFold = null; details.folding = null; animation.cancel(); } };
 }
 
 // Section 4 switching between Steps, Slots and Tree (or Compact): each step travels from where it was to where it is

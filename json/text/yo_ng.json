@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Bẹ̀rẹ̀ lẹ́ẹ̀kansi",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Pa ìṣètò àti ètò rẹ rẹ́, kí o sì rí ojú-ìwé àkọ́kọ́ lẹ́ẹ̀kansi (àwọn ìṣètò tí a fipamọ́ wà)",
         "reset_done": "Ti bẹ̀rẹ̀ lẹ́ẹ̀kansi",
@@ -253,6 +256,8 @@
         "type_placeholder": "Kọ iwe kan: prot 4, mending, x3",
         "type_label": "Fi iwe kan kún nípa kíkọ àwọn enchantment rẹ̀, pẹ̀lú àmì ìdákọ́ láàárín wọn; fi x3 kún fún ẹ̀dà mẹ́ta",
         "type_add": "Fi kún",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "A kò lè fi kún: {names}",
         "type_conflict": "{name} (ń kọ lu {other})",
         "add_book": "Fi iwe kún",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "tún lórúkọ sí \"{name}\"",
         "worker_failed": "Ẹ̀rọ ìṣirò kùnà láti ṣiṣẹ́. Ṣayẹ̀wò console aṣàwákiri fún àlàyé.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "A kò lè ṣí àwọn ìwífún enchantment. Ṣe ìtẹ̀jáde folda yìí lórí HTTP dípò ṣíṣí fáìlì náà tàrà."
     },
     "tour": {

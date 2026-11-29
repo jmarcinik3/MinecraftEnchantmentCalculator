@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Rekomenci",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Forviŝi vian agordon kaj ŝarĝi la unuan ekranon (konservitaj agordoj restas)",
         "reset_done": "Rekomencita",
@@ -205,6 +208,8 @@
         "type_placeholder": "Tajpu libron: prot 4, mending, x3",
         "type_label": "Aldoni unu libron tajpante ĝiajn sorĉojn, per komoj inter ili; aldonu x3 por tri kopioj",
         "type_add": "Aldoni",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ne eblis aldoni: {names}",
         "type_conflict": "{name} (konfliktas kun {other})",
         "add_book": "Aldoni libron",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "renomi al \"{name}\"",
         "worker_failed": "La kalkulilo ne ŝarĝiĝis. Vidu la konzolon de la retumilo por detaloj.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ne eblis ŝarĝi la sorĉajn datumojn. Servu ĉi tiun dosierujon per HTTP anstataŭ malfermi la dosieron rekte."
     },
 

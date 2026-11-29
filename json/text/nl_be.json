@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Opnieuw beginnen",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Wis je keuzes en instellingen, en zie het eerste scherm weer (opgeslagen opstellingen blijven)",
         "reset_done": "Opnieuw begonnen",
@@ -205,6 +208,8 @@
         "type_placeholder": "Typ een boek: prot 4, mending, x3",
         "type_label": "Voeg één boek toe door zijn betoveringen te typen, met komma's ertussen; voeg x3 toe voor drie exemplaren",
         "type_add": "Toevoegen",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kon niet toevoegen: {names}",
         "type_conflict": "{name} (conflicteert met {other})",
         "add_book": "Boek toevoegen",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "hernoemen naar \"{name}\"",
         "worker_failed": "De calculator kon niet laden. Bekijk de browserconsole voor details.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "De betoveringsgegevens konden niet worden geladen. Open deze map via HTTP in plaats van het bestand rechtstreeks te openen."
     },
 

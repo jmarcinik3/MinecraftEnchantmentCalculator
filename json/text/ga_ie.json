@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Tosaigh as an nua",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Glan do shocrú agus do shocruithe, agus feic an chéad scáileán arís (fanann na socruithe sábháilte)",
         "reset_done": "Tosaíodh as an nua",
@@ -205,6 +208,8 @@
         "type_placeholder": "Scríobh leabhar: prot 4, mending, x3",
         "type_label": "Cuir leabhar amháin leis trí a dhraíochtaí a scríobh, le camóga eatarthu; cuir x3 leis le haghaidh trí chóip",
         "type_add": "Cuir leis",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Níorbh fhéidir a chur leis: {names}",
         "type_conflict": "{name} (coimhlint le {other})",
         "add_book": "Cuir leabhar leis",
@@ -445,6 +450,8 @@
         },
         "text_rename_to": "athainmnigh go \"{name}\"",
         "worker_failed": "Theip ar an áireamhán luchtú. Seiceáil consól an bhrabhsálaí le haghaidh sonraí.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Níorbh fhéidir na sonraí draíochta a luchtú. Frithir an fillteán seo thar HTTP in ionad an comhad a oscailt go díreach."
     },
 

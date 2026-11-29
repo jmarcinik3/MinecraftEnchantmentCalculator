@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "重始",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "除所設之物，復見首頁（所存之設仍留）",
         "reset_done": "已重始",
@@ -253,6 +256,8 @@
         "type_placeholder": "書之淬靈：保護4，修繕，x3",
         "type_label": "以淬靈之名加書，以逗號相隔；加x3則三書",
         "type_add": "加",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "不能加：{names}",
         "type_conflict": "{name}（與{other}相礙）",
         "add_book": "加書",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "更名為「{name}」",
         "worker_failed": "算器載入失敗。請察瀏覽器之控制台。",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "淬靈之資不得載。宜以HTTP開此資料夾，勿直啟其檔。"
     },
     "tour": {

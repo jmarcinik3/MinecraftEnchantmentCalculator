@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Begin weer",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Maak jou keuses en instellings skoon, en sien die eerste skerm weer (gestoorde opstellings bly)",
         "reset_done": "Weer begin",
@@ -205,6 +208,8 @@
         "type_placeholder": "Tik 'n boek: prot 4, mending, x3",
         "type_label": "Voeg een boek by deur sy betoweringe te tik, met kommas tussen; voeg x3 by vir drie kopieë",
         "type_add": "Voeg by",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kon nie byvoeg nie: {names}",
         "type_conflict": "{name} (bots met {other})",
         "add_book": "Voeg boek by",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "hernoem na \"{name}\"",
         "worker_failed": "Die berekenaar kon nie laai nie. Kyk in die blaaier se konsole vir besonderhede.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Kon nie die betoweringsdata laai nie. Gebruik hierdie gids oor HTTP in plaas van die lêer direk oop te maak."
     },
 

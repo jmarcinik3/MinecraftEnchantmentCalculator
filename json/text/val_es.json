@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Començar de nou",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Esborra la teua configuració i els ajustos, i torna a mostrar la primera pantalla (les configuracions guardades es conserven)",
         "reset_done": "Començat de nou",
@@ -205,6 +208,8 @@
         "type_placeholder": "Escriu un llibre: prot 4, reparació, x3",
         "type_label": "Afegix un llibre escrivint-ne els encanteris, separats per comes; afegix x3 per a tres còpies",
         "type_add": "Afegix",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "No s'ha pogut afegir: {names}",
         "type_conflict": "{name} (entra en conflicte en {other})",
         "add_book": "Afegix llibre",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "canvia el nom a \"{name}\"",
         "worker_failed": "La calculadora no s'ha carregat. Mira la consola del navegador per als detalls.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "No s'han pogut carregar les dades dels encanteris. Serviix esta carpeta per HTTP en lloc d'obrir el fitxer directament."
     },
 

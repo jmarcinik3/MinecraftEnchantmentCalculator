@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Vo vorn",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Auswahl und Einstellungen löschn und den ersten Bildschirm wieda zoagn (gspeicherte Konfigurationen bleim)",
         "reset_done": "Vo vorn gstartet",
@@ -205,6 +208,8 @@
         "type_placeholder": "Buach eintippn: schutz 4, reparatur, x3",
         "type_label": "A Buach dazua, indem d sei Verzaubarungen eintippst, mit Beistrich dazwischn; x3 dazuaschreim fürs drei Stück",
         "type_add": "Dazua",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ned dazuatan: {names}",
         "type_conflict": "{name} (kollidiert mit {other})",
         "add_book": "Buach dazua",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "umbenenna zu \"{name}\"",
         "worker_failed": "Da Rechner konnt ned gladn wern. Schau in da Browser-Konsoln nach, wegn de Details.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "De Verzaubarungsdaten konnt ma ned lad. Stell den Ordner übers HTTP bereit, statt de Datei direkt aufzumachn."
     },
 

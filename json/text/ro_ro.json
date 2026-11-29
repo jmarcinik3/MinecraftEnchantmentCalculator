@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Începe din nou",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Șterge configurația și setările și arată din nou primul ecran (configurațiile salvate rămân)",
         "reset_done": "Început din nou",
@@ -205,6 +208,8 @@
         "type_placeholder": "Scrie o carte: Protecție 4, Refacere, x3",
         "type_label": "Adaugă o carte scriindu-i vrăjile, separate prin virgulă; adaugă x3 pentru trei copii",
         "type_add": "Adaugă",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nu s-a putut adăuga: {names}",
         "type_conflict": "{name} (intră în conflict cu {other})",
         "add_book": "Adaugă carte",
@@ -437,6 +442,8 @@
         },
         "text_rename_to": "redenumește în „{name}”",
         "worker_failed": "Calculatorul nu s-a încărcat. Verifică consola browserului pentru detalii.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Nu s-au putut încărca datele despre vrăji. Servește acest dosar prin HTTP în loc să deschizi fișierul direct."
     },
 

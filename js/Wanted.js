@@ -812,9 +812,11 @@ function setBracket(group, folded) {
 // bracket; a box mid-slide counts where it is heading), and unfold once everything is folded. So it starts as Collapse, as the list opens open.
 // It follows each fold by hand too (a `toggle` of any box, setBracket).
 // Like section 4's: Expand while most of the boxes, subsections and brackets are folded, else Collapse.
+// Only what shows counts: a group inside a closed box (a mod's) is hidden with it, and the box counts once, as closed.
+const showsNow = node => { for (let up = node.parentElement.closest("details"); up; up = up.parentElement.closest("details")) if (!foldTarget(up)) return false; return true; };
 function mostFolded() {
-    const states = [...[...document.querySelectorAll(FOLDS)].map(details => foldTarget(details)),
-        ...[...document.querySelectorAll("#wanted .ench-group[data-group]")].filter(group => group.querySelector(":scope > .group-toggle")).map(group => !group.classList.contains("folded"))];
+    const states = [...[...document.querySelectorAll(FOLDS)].filter(showsNow).map(details => foldTarget(details)),
+        ...[...document.querySelectorAll("#wanted .ench-group[data-group]")].filter(group => group.querySelector(":scope > .group-toggle") && showsNow(group)).map(group => !group.classList.contains("folded"))];
     const open = states.filter(Boolean).length;
     return open < states.length - open;
 }
@@ -1644,7 +1646,11 @@ function wantedRow(ns, short = null, chip = false) {
         chosen ? h("button", {
             type: "button", class: "ench-clear", "data-focus": "clear-" + ns,
             title: TEXT.wanted.clear_one({ name }), "aria-label": TEXT.wanted.clear_one({ name }),
-            onclick: () => setWanted(ns, 0)
+            onclick: () => {
+                // (The × goes with the choice: the focus stays in the row, on its level bar, so the keyboard keeps its place.)
+                setWanted(ns, 0);
+                document.querySelector(`#wanted [data-focus="bar-${CSS.escape(ns)}"]`)?.focus({ preventScroll: true });
+            }
         }, ICON.close()) : h("span", { class: "ench-clear-slot" })
     );
 }

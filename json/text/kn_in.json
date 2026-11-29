@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "ನಿಮ್ಮ ಆಯ್ಕೆ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ, ಮೊದಲ ಪರದೆಯನ್ನು ಮತ್ತೆ ನೋಡಿ (ಉಳಿಸಿದ ಸೆಟಪ್‌ಗಳು ಉಳಿಯುತ್ತವೆ)",
         "reset_done": "ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಲಾಗಿದೆ",
@@ -205,6 +208,8 @@
         "type_placeholder": "ಪುಸ್ತಕ ಟೈಪ್ ಮಾಡಿ: prot 4, mending, x3",
         "type_label": "ಮಂತ್ರಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ, ಅವುಗಳ ನಡುವೆ ಅಲ್ಪವಿರಾಮ ಇಟ್ಟು ಒಂದು ಪುಸ್ತಕ ಸೇರಿಸಿ; ಮೂರು ಪ್ರತಿಗಳಿಗೆ x3 ಸೇರಿಸಿ",
         "type_add": "ಸೇರಿಸಿ",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "ಸೇರಿಸಲಾಗಲಿಲ್ಲ: {names}",
         "type_conflict": "{name} ({other} ಜೊತೆ ಸಂಘರ್ಷ)",
         "add_book": "ಪುಸ್ತಕ ಸೇರಿಸಿ",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "\"{name}\" ಎಂದು ಹೆಸರು ಬದಲಿಸಿ",
         "worker_failed": "ಲೆಕ್ಕಾಚಾರಕ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ವಿವರಗಳಿಗಾಗಿ ಬ್ರೌಸರ್ ಕನ್ಸೋಲ್ ನೋಡಿ.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "ಮಂತ್ರ ಡೇಟಾ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಫೈಲ್ ನೇರವಾಗಿ ತೆರೆಯುವ ಬದಲು ಈ ಫೋಲ್ಡರ್ ಅನ್ನು HTTP ಮೂಲಕ ನಡೆಸಿ."
     },
 

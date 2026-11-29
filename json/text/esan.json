@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Empeçâh de nuêbo",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Borra tu configuraçión y lô ajuste, y bueh a la primeh pantayâ (lah guardá se conserban)",
         "reset_done": "Empeçâo de nuêbo",
@@ -205,6 +208,8 @@
         "type_placeholder": "Escribe un libro: prot 4, reparaçión, x3",
         "type_label": "Añade un libro escribiendo sus encantamientô, separaôh por comah; añade x3 pa tre copiah",
         "type_add": "Añadir",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "No se pudo añadí: {names}",
         "type_conflict": "{name} (incompatible con {other})",
         "add_book": "Añadir libro",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "renombrâh a \"{name}\"",
         "worker_failed": "No se pudo cargâh la calculadora. Mira la consola deh navegadô pa máh detalleh.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "No se pudieron cargâh lô datô de encantamientô. Sirve esta carpeta pô HTTP en ve de abrir el archivo directamente."
     },
 

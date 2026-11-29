@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Sa'ik ta sventa",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Xkoj ta la'o sventa xa' ta sventa, xa x-ilan ta xchi'uk tsa'lael (xa mu xi'ik muk' ta sventa sa'ik)",
         "reset_done": "Ya'i sa'ik ta sventa",
@@ -205,6 +208,8 @@
         "type_placeholder": "Ch'ak' jun vun: prot 4, mending, x3",
         "type_label": "Chak' jun vun xchi'uk xa' enchantments, xchi'uk koma ta sventa; chak' x3 ta jun copias",
         "type_add": "Chak'",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Mu xa x-chak': {names}",
         "type_conflict": "{name} (kon-k'uxun {other})",
         "add_book": "Chak' vun",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "xchanbey nombre ta \"{name}\"",
         "worker_failed": "Mu xa x-ilan ta calculator. Ilan ta console ta navegador ta xa'i.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Mu xa x-ilan ta datos enchantment. Ch'ilan ta carpeta ta HTTP, mu ta xchanbey ta archivo."
     },
 

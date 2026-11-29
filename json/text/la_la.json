@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Ab initio incipe",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Dispositionem et optiones tuas purga, et primam paginam iterum vide (dispositiones servatae manent)",
         "reset_done": "Ab initio incepit",
@@ -253,6 +256,8 @@
         "type_placeholder": "Scribe librum: prot 4, mending, x3",
         "type_label": "Adde unum librum scribendo eius incantationes, virgulis interpositis; adde x3 pro tribus exemplaribus",
         "type_add": "Adde",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Addere non potui: {names}",
         "type_conflict": "{name} (discordat cum {other})",
         "add_book": "Librum adde",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "renomina ad \"{name}\"",
         "worker_failed": "Computator onerari non potuit. Consule consolam navigatoris pro singulis.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Data incantationum onerari non potuerunt. Hanc folder per HTTP tradere, non fasciculum directe aperire."
     },
     "tour": {

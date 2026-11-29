@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Comincia de növ",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Desfa la configurazion e i impostazion, e turna a la prima schermada (i configurazion salvaa restan)",
         "reset_done": "Cumincià de növ",
@@ -205,6 +208,8 @@
         "type_placeholder": "Scrivi un liber: prot 4, reparazzion, x3",
         "type_label": "Zonta un liber scrivendo i sò incantesim, separaa cun de virgole; zonta x3 per tre copie",
         "type_add": "Zonta",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Impussibil zontà: {names}",
         "type_conflict": "{name} (in cuntrast cun {other})",
         "add_book": "Zonta liber",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "renomina in \"{name}\"",
         "worker_failed": "El calculator no l'è reussii a cargàss. Varda la console del browser per i detaj.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Impussibil cargà i dati di incantesim. Servi sta cartella via HTTP invece de vèrg diretament el file."
     },
 

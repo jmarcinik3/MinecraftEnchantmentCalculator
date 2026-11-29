@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="css/Style.css">
     <script type="module" src="js/App.js"></script>
     <!-- The modules App.js imports, fetched at once instead of only after App.js has been read (stamp-version.sh stamps them). -->
+    <link rel="preload" href="json/metadata.json" as="fetch" crossorigin>
     <link rel="modulepreload" href="js/Store.js">
     <link rel="modulepreload" href="js/Dom.js">
     <link rel="modulepreload" href="js/Text.js">
@@ -32,7 +33,6 @@
     <link rel="modulepreload" href="js/Tips.js">
     <link rel="modulepreload" href="js/Graph.js">
     <link rel="modulepreload" href="js/Languages.js">
-    <link rel="modulepreload" href="js/Feedback.js">
     <link rel="preload" href="font/minecraft.woff" as="font" type="font/woff" crossorigin>
 </head>
 <body>

@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Ricomincia",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Cancella la configurazione e le impostazioni, e torna alla prima schermata (le configurazioni salvate restano)",
         "reset_done": "Ricominciato",
@@ -205,6 +208,8 @@
         "type_placeholder": "Scrivi un libro: prot 4, ripristino, x3",
         "type_label": "Aggiungi un libro scrivendo i suoi incantesimi, separati da virgole; aggiungi x3 per tre copie",
         "type_add": "Aggiungi",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Impossibile aggiungere: {names}",
         "type_conflict": "{name} (in conflitto con {other})",
         "add_book": "Aggiungi libro",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "rinomina in \"{name}\"",
         "worker_failed": "Il calcolatore non è riuscito a caricarsi. Controlla la console del browser per i dettagli.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Impossibile caricare i dati degli incantesimi. Servi questa cartella tramite HTTP invece di aprire direttamente il file."
     },
 

@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Tirë ilë",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Ques ar tyelpë, ar tíra i minya ilqa (mapina tyelpë ettë)",
         "reset_done": "Tirnë ilë",
@@ -253,6 +256,8 @@
         "type_placeholder": "Tiuva parma: prot 4, mending, x3",
         "type_label": "Ánta parma tiuvë anwë ya, komma-ni; ánta x3 ya tolto nótë",
         "type_add": "Ánta",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ú-ëa ánta: {names}",
         "type_conflict": "{name} (mauya ar {other})",
         "add_book": "Ánta parma",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "esse \"{name}\"",
         "worker_failed": "I tanga ná úyë lantë. Tala i tanga-lenda hyarmë.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ú-ëa lantë i anwë-filë. Tala i ciryë ya HTTP, ú-tanya i filë."
     },
     "tour": {

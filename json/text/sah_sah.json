@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Саҥаттан саҕалаа",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Туруоруутуҥ уонна параметриҥ сотон, бастакы экраҥҥа төннүө (хачайдаммыт туруоруулар хаалаллар)",
         "reset_done": "Саҥаттан саҕаламмыт",
@@ -205,6 +208,8 @@
         "type_placeholder": "Кинигэ суруй: prot 4, mending, x3",
         "type_label": "Аптарыҥ суруйан биир кинигэ эбиҥ, икки ортотугар үтүктэ; үс холобур иһин x3 эбиҥ",
         "type_add": "Эбиирэ",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Эбиллибэтэ: {names}",
         "type_conflict": "{name} ({other} көрүлэҥэ)",
         "add_book": "Кинигэ эбиирэ",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "“{name}” диэн аат биэриэ",
         "worker_failed": "Исчиспит эрэ сүктэ. Ыйыы сүр тугун көрүүгэ браузер консолун көрүҥ.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Аптар дааннайдара аҕалылыммата. Файлы түбэһэ аһыы оннугар бу папканы HTTP-тан туһанан эрэ."
     },
 

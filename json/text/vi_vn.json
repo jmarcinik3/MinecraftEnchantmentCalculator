@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Bắt đầu lại",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Xóa thiết lập và cài đặt, rồi hiện lại màn hình đầu (các thiết lập đã lưu vẫn giữ nguyên)",
         "reset_done": "Đã bắt đầu lại",
@@ -205,6 +208,8 @@
         "type_placeholder": "Gõ một sách: prot 4, mending, x3",
         "type_label": "Thêm một sách bằng cách gõ các phù phép của nó, cách nhau bằng dấu phẩy; thêm x3 để có ba bản sao",
         "type_add": "Thêm",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Không thêm được: {names}",
         "type_conflict": "{name} (xung đột với {other})",
         "add_book": "Thêm sách",
@@ -429,6 +434,8 @@
         },
         "text_rename_to": "đổi tên thành \"{name}\"",
         "worker_failed": "Máy tính không tải được. Hãy xem bảng điều khiển của trình duyệt để biết chi tiết.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Không tải được dữ liệu phù phép. Hãy chạy thư mục này qua HTTP thay vì mở tệp trực tiếp."
     },
 

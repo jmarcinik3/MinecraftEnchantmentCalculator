@@ -10,8 +10,7 @@
 const VERSION = "dev";
 const CACHE = "enchantment-calculator-" + VERSION;
 
-// Loaded up front, so the site works offline after one visit. Images are saved as the
-// page shows them.
+// Loaded up front, so the site works offline after one visit.
 const FILES = [
     "css/Style.css", "js/Logic.js", "js/Text.js", "js/Calculator.js", "js/Engine.js",
     "js/App.js", "js/Store.js", "js/Dom.js", "js/Motion.js", "js/Wanted.js", "js/Books.js", "js/Ranking.js", "js/Options.js",
@@ -22,9 +21,21 @@ const FILES = [
 // saves each one the first time it is used, so it works offline from then on.
 const LATER = ["json/text/es_es.json", "json/mods/fancy_enchantments.json", "json/mods/spellbound.json"];
 const PAGES = ["./", "index.html", "manifest.webmanifest", "font/minecraft.woff"];
+// Every item picture (about 36 KB in all): the first visit's page isn't controlled by the worker yet, so the item grid's pictures it
+// showed were never saved, and the first screen opened offline with none. (A test keeps this list equal to img/*.svg.)
+const IMAGES = [
+    "img/anvil.svg", "img/axe.svg", "img/book.svg", "img/boots.svg", "img/bow.svg", "img/brush.svg",
+    "img/carrot_on_a_stick.svg", "img/carved_pumpkin.svg", "img/chestplate.svg", "img/compass.svg", "img/crossbow.svg", "img/elytra.svg",
+    "img/enchanting_table.svg", "img/experience_orb.svg", "img/fishing_rod.svg", "img/flint_and_steel.svg", "img/helmet.svg", "img/hoe.svg",
+    "img/leggings.svg", "img/mace.svg", "img/name_tag.svg", "img/pickaxe.svg", "img/recovery_compass.svg", "img/shears.svg",
+    "img/shield.svg", "img/shovel.svg", "img/spear.svg", "img/sword.svg", "img/trident.svg", "img/turtle_helmet.svg",
+    "img/warped_fungus_on_a_stick.svg"
+];
 
+// (Each asked for past the browser's own cache: a page or list kept there from the last release would point at files this cache doesn't hold.)
 self.addEventListener("install", event => {
-    event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...PAGES, ...FILES])).then(() => self.skipWaiting()));
+    const fresh = [...PAGES, ...FILES, ...IMAGES].map(url => new Request(url, { cache: "no-cache" }));
+    event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(fresh)).then(() => self.skipWaiting()));
 });
 
 // Older releases' copies are no longer needed.

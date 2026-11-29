@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Empezar de nuevu",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Borra la to configuración y los axustes, y amuesa la primer pantalla de nuevu (les configuraciones guardaes queden)",
         "reset_done": "Empezóse de nuevu",
@@ -205,6 +208,8 @@
         "type_placeholder": "Escribi un llibru: prot 4, igua, x3",
         "type_label": "Amestar un llibru escribiendo los sos encantamientos, separaos por comes; amiesta x3 pa tres copies",
         "type_add": "Amestar",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nun se pudo amestar: {names}",
         "type_conflict": "{name} (en conflictu con {other})",
         "add_book": "Amestar llibru",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "renomar a \"{name}\"",
         "worker_failed": "La calculadora nun cargó. Mira la consola del restolador pa más detalles.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Nun se pudieron cargar los datos d'encantamientos. Sirve esta carpeta por HTTP en vez d'abrir el ficheru directamente."
     },
 

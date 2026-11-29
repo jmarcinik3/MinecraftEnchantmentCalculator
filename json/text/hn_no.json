@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Byrja um",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Tøm oppsettet og innstillingarne, og sjå fyrste skjermen att (lagra oppsett verte verande)",
         "reset_done": "Byrja'd um",
@@ -253,6 +256,8 @@
         "type_placeholder": "Skriv eina bók: vern 4, heiling, x3",
         "type_label": "Legg eina bók afturat við at skriva galdrarnar, við komma ímillum; skriv x3 fyri tríggjar kópiur",
         "type_add": "Legg afturat",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kundi ikki leggjast afturat: {names}",
         "type_conflict": "{name} (strídast við {other})",
         "add_book": "Legg bók afturat",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "nýtt namn «{name}»",
         "worker_failed": "Reknaskapið kundi ikki leggjast inn. Sí í konsolluni hjá nettlesaranum fyri smálutir.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ikki kunnu leggja galdradátuna inn. Køyr hesa mappu um HTTP heldur enn at lata fílina upp beinleiðis."
     },
     "tour": {

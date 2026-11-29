@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Vo vorn aafanga",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Auswahl und Eischtellunga lösche und dn erschtn Bildschirm wieda zeign (gspeicherte Konfiguratiooona bleim)",
         "reset_done": "Vo vorn aagfange",
@@ -205,6 +208,8 @@
         "type_placeholder": "Buch eischreibn: schutz 4, reparatur, x3",
         "type_label": "A Buch dazu, indem du seine Verzaubarunga eischreibst, mit Kommas dazwischn; x3 dazuschreim fürs drei Stick",
         "type_add": "Dazu",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ned dazugschwärd: {names}",
         "type_conflict": "{name} (kollidiert mit {other})",
         "add_book": "Buch dazu",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "umbenenna zu \"{name}\"",
         "worker_failed": "Dr Rechner konnt ned gelodn wern. Schau in dr Browser-Konsoln nach, wegn dr Details.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Die Verzaubarungsdaten konnt ma ned lodn. Stell dn Ordner üwwer HTTP bereit, statt die Datei direkt aufzumachn."
     },
 

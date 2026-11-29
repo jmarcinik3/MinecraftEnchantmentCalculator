@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Byrj om",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Tak burt dín val og stillingar, og sé fyrsta skermin ajen (gemda uppsetningar blíva)",
         "reset_done": "Byrjadd om",
@@ -205,6 +208,8 @@
         "type_placeholder": "Skriv ein buok: prot 4, mending, x3",
         "type_label": "Legg eina buok til við at skriva hennar fertryllingar, mæð komma ímillum; legg x3 til fyr tri avrit",
         "type_add": "Legg til",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kann ei leggja til: {names}",
         "type_conflict": "{name} (krokkar mæð {other})",
         "add_book": "Legg buok til",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "umnevn til \"{name}\"",
         "worker_failed": "Rêknarin kundi ei lasast. Sjá í konsollini hjá vafranum fyr nágreiniligar upplýsingar.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Kundi ei lesa fertryllingadátuna. Ís tó mappuna gjøgnum HTTP í staðin fyr at opna fíluna beinleiðis."
     },
 

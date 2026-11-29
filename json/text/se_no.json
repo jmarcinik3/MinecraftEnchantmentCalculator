@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Álggahuvvo ođđasit",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Buktt pámmuid ja heivehusaid nullii ja vuol vuos vuosttaš siidduid (vealahuvvon pámmut sihkkarastojuvvojit)",
         "reset_done": "Álggahuvvui ođđasit",
@@ -205,6 +208,8 @@
         "type_placeholder": "Čálgge girji: suodjaleapmi 4, divvun, x3",
         "type_label": "Lassit okta girji čállen su noiddut, komma-gaskaid; čálgge x3 golmma kopiijai",
         "type_add": "Lassit",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ii sáhttán lassit: {names}",
         "type_conflict": "{name} (sádjá {other})",
         "add_book": "Lassit girji",
@@ -437,6 +442,8 @@
         },
         "text_rename_to": "rievdat namma «{name}»",
         "worker_failed": "Rehkenastin ii ladnjon. Geahča konsolla-logas vuollelis dušše detáljaid.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ii sáhttán ladnjat noiddudáhtain. Geavat dán máppa HTTP-ruovttu fiillii go rahpat fiilla direktan."
     },
 

@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "o open sin",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "o weka e ante sina en lawa, o lukin e lipu open sin (lipu pi awen li tawa lon)",
         "reset_done": "li open sin",
@@ -205,6 +208,8 @@
         "type_placeholder": "o toki e lipu: prot 4, mending, x3",
         "type_label": "o pana e lipu wan kepeken toki e wawa ona, pini la o pana e ni: x3 li mute tu",
         "type_add": "o pana",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "ken ala pana: {names}",
         "type_conflict": "{name} (li wawa tawa {other})",
         "add_book": "o pana e lipu",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "nimi sin \"{name}\"",
         "worker_failed": "ilo ala li open. o lukin e ilo lukin pi tawa lipu.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "sona pi wawa li open ala. o open e poki ni kepeken HTTP, o open e lipu ala."
     },
 

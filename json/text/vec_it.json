@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Scomisia da capo",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Cancełała ła configurassion e łe inpostassion, e torna a łà prima schermata (łe configurassion salvàe łe resta)",
         "reset_done": "Scomissià da capo",
@@ -253,6 +256,8 @@
         "type_placeholder": "Scrivi un libro: prot 4, reparasion, x3",
         "type_label": "Zonta un libro scrivendo i so incantesimi, separà da virgołe; zonta x3 par tre copie",
         "type_add": "Zonta",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "No se pol zontar: {names}",
         "type_conflict": "{name} (in conflito con {other})",
         "add_book": "Zonta libro",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "renomina in \"{name}\"",
         "worker_failed": "El calcołatore no se ga caricà. Varda la console del browser par i dètagli.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "No se pol caricar i dati de i incantesimi. Servi sta cartela via HTTP invece de verzer el file drito."
     },
     "tour": {

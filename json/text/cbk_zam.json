@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Empezar de nuevo",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Borra tu configuración y ajustes, y ensenya la primera pantalla otra vez (las configuraciones guardadas quedan)",
         "reset_done": "Empezado de nuevo",
@@ -205,6 +208,8 @@
         "type_placeholder": "Escribe un libro: prot 4, reparación, x3",
         "type_label": "Añade un libro escribiendo sus encantamientos, separados por comas; añade x3 pa tres copias",
         "type_add": "Añade",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "No se pudo añadir: {names}",
         "type_conflict": "{name} (conflicta con {other})",
         "add_book": "Añade libro",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "cambia el nombre a \"{name}\"",
         "worker_failed": "La calculadora no cargó. Mira la consola del navegador pa los detalles.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "No se pudieron cargar los datos de los encantamientos. Sirve esta carpeta por HTTP en lugar de abrir el archivo directamente."
     },
 

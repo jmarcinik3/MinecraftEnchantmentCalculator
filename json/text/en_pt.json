@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Start over, matey",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Clear yer setup an' settin's, an' see the first screen again (stashed setups stay)",
         "reset_done": "Started over, matey",
@@ -253,6 +256,8 @@
         "type_placeholder": "Type a logbook: prot 4, mending, x3",
         "type_label": "Add one logbook by typin' its enchantments, with commas between 'em; add x3 for three copies",
         "type_add": "Add",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Couldn't add: {names}",
         "type_conflict": "{name} (conflicts with {other})",
         "add_book": "Add logbook",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "rename to \"{name}\"",
         "worker_failed": "The calculator failed to load. Check the browser console for details.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Couldn't load the enchantment data. Serve this folder over HTTP instead of openin' the file directly."
     },
     "tour": {

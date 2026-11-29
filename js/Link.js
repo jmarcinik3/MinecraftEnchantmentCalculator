@@ -1,5 +1,5 @@
 // Share links: saving the setup to the address and loading it (with optional progress).
-import { logic, mod_data, nextBookId, setState, state } from "./Store.js";
+import { logic, mod_data, nextBookId, setState, state, language } from "./Store.js";
 import { linkEdition, linkMods } from "./Logic.js";
 import { syncRename } from "./Options.js";
 import { loadChecklist, orderKey, saveChecklist } from "./Results.js";
@@ -19,10 +19,13 @@ export function linkText() {
     return logic.serialize(state, carried_progress);
 }
 
-export function loadFromUrl() {
+// `check(loaded)` may adjust the read setup before it is used (App.js drops mods whose files didn't load).
+export function loadFromUrl(check = null) {
     const hash = location.hash.slice(1);
     const loaded = hash ? readLink(hash) : null;
-    if (loaded) useLink(loaded);
+    if (!loaded) return;
+    if (check) check(loaded);
+    useLink(loaded);
 }
 
 // Puts a read link's setup on screen (the caller rebuilds the helpers for its edition and redraws).
@@ -76,7 +79,19 @@ export function currentLink() {
 // The helpers of a link's own edition and mods (only those loaded), leaving the page's as they are.
 const linkLogic = text => logicFor(linkEdition(text), linkMods(text).filter(id => mod_data[id]));
 
+// (Kept per link while the language and the loaded mods stay the same: names come from them.)
+const setup_cache = new Map();
+let setup_cache_sig = "";
 export function readSetup(text) {
+    const sig = language + "|" + Object.keys(mod_data).sort().join();
+    if (sig !== setup_cache_sig) { setup_cache.clear(); setup_cache_sig = sig; }
+    if (setup_cache.has(text)) return setup_cache.get(text);
+    const read = readSetupNow(text);
+    if (setup_cache.size > 500) setup_cache.clear();
+    setup_cache.set(text, read);
+    return read;
+}
+function readSetupNow(text) {
     try {
         const logic = linkLogic(text);
         const loaded = logic.deserialize(text, () => 0);

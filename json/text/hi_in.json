@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "फिर से शुरू करें",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "अपनी सेटिंग और चयन साफ़ करें, और पहली स्क्रीन फिर से देखें (सहेजी गई सेटअप बनी रहेंगी)",
         "reset_done": "फिर से शुरू किया",
@@ -205,6 +208,8 @@
         "type_placeholder": "पुस्तक लिखें: prot 4, mending, x3",
         "type_label": "मंत्रों को कॉमा से अलग करके लिखकर एक पुस्तक जोड़ें; तीन प्रतियों के लिए x3 जोड़ें",
         "type_add": "जोड़ें",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "जोड़ नहीं सके: {names}",
         "type_conflict": "{name} ({other} से टकराव)",
         "add_book": "पुस्तक जोड़ें",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "\"{name}\" में नाम बदलें",
         "worker_failed": "कैलकुलेटर लोड नहीं हो सका। विवरण के लिए ब्राउज़र कंसोल देखें।",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "मंत्र डेटा लोड नहीं हो सका। फ़ाइल सीधे खोलने के बजाय इस फ़ोल्डर को HTTP पर चलाएँ।"
     },
 

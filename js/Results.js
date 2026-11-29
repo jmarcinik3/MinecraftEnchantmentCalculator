@@ -3,11 +3,11 @@ import { updateCostMeter } from "./Wanted.js";
 import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, levelTrack, priorWorkPenalty, roman, searchSize } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { SLOW_SPLITS, language, logic, state } from "./Store.js";
-import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage } from "./Dom.js";
+import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage, showToast } from "./Dom.js";
 import { easeHeight, FOLD_EASING, FOLD_MS, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
 import { renderMetrics } from "./Ranking.js";
 import { activeLevel, levelStatusText, spendLevels, levelChip, placeLevelPop, remainingLevels, updateLevelMeter } from "./Options.js";
-import { cancelCalculation, last_break, last_result, runCalculation, running, show_progress } from "./Calc.js";
+import { cancelBreak, cancelCalculation, last_break, last_result, runCalculation, running, show_progress } from "./Calc.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { commit, renderStepsSummary } from "./App.js";
 import { currentLink } from "./Link.js";
@@ -56,10 +56,26 @@ function saveTicks(order_key, steps, done, next) {
     if (step_folds.key === order_key) {
         for (const step of steps) if (done.has(step.number) !== next.has(step.number)) step_folds.folded.delete(step.number);
     }
-    let spent = 0;
-    for (const step of steps) if (done.has(step.number) !== next.has(step.number)) spent += (next.has(step.number) ? 1 : -1) * step.node.merge_levels;
-    if (spent) spendLevels(spent);
-    saveChecklist(order_key, next);
+    // Each tick records what it took from Your level (nothing while not tracking, less at level 0), and unticking gives back that,
+    // never more. (A checklist saved before this was kept counts each tick at its full cost, as it was charged then.)
+    const paid = loadPaid(order_key, steps);
+    for (const step of steps) {
+        const number = step.number;
+        if (done.has(number) === next.has(number)) continue;
+        if (next.has(number)) paid[number] = spendLevels(step.node.merge_levels);
+        else { if (paid[number]) spendLevels(-paid[number]); delete paid[number]; }
+    }
+    saveChecklist(order_key, next, paid);
+}
+
+// The levels each ticked step took from Your level, by step number.
+function loadPaid(order_key, steps) {
+    const saved = readStorage(CHECKLIST_STORAGE_KEY, null);
+    if (!saved || saved.key !== order_key) return {};
+    if (saved.paid && typeof saved.paid === "object") return { ...saved.paid };
+    const paid = {}; // (an older checklist)
+    for (const step of steps) if (Array.isArray(saved.done) && saved.done.includes(step.number)) paid[step.number] = step.node.merge_levels;
+    return paid;
 }
 
 // Set just before a redraw that changes the view (Steps, Slots, Tree, Compact) or folds every step, so the redraw
@@ -112,6 +128,11 @@ export function showStepCards() {
     renderResults();
 }
 
+// The Tree's stubs go at their icons' middles, measured again whenever its size changes (a font loading, the window's width). One
+// observer for every redraw, watching the tree on screen (a new one per redraw piled up).
+let tree_shown = null;
+const tree_observer = new ResizeObserver(() => { if (tree_shown && tree_shown.isConnected) placeTreeStubs(tree_shown); });
+
 export function renderResults() {
     drawResults();
     placeLevelPop(); // (the Your level popover follows the chip in the progress row, and goes when it is gone)
@@ -152,6 +173,15 @@ function drawResults() {
     const folding = fold_change;
     view_change = null;
     fold_change = null;
+    if (!state.item) {
+        // The first screen: Anvil uses is hidden until an item is picked, so it is drawn plainly. (The full redraw below measures the steps
+        // and the toolbar, which forced the page's first layout in the middle of starting up: the start's longest task.)
+        const box = $("#results");
+        box.closest(".card").classList.add("idle");
+        box.replaceChildren(h("p", { class: "idle-line" }, TEXT.page.pick_item_first));
+        renderStepsSummary();
+        return;
+    }
     updateCostMeter();
     renderMetrics();
     renderStepsSummary();
@@ -330,7 +360,9 @@ function drawResults() {
         const tree = mergeTree(node, steps, done, order_key);
         scroller.append(tree);
         // (Its stubs go at their icons' middles, measured: again whenever its size changes, a font loading or the window's width.)
-        new ResizeObserver(() => placeTreeStubs(tree)).observe(tree);
+        tree_observer.disconnect();
+        tree_shown = tree;
+        tree_observer.observe(tree);
     } else {
         // A timeline: one group per round (its steps don't depend on each other, so any
         // order works), a node per step on the rail. The first step not done is the one
@@ -458,7 +490,8 @@ export function anvilRisk(uses) {
 // even the game's limit would stop it, remove the limit (for mods).
 function whereItBreaks() {
     if (state.no_step_limit || !last_break) return null;
-    if (last_break.status === "running") return h("p", { class: "hint" }, TEXT.results.break_looking);
+    if (last_break.status === "running") return h("p", { class: "hint break-looking" }, TEXT.results.break_looking, " ",
+        h("button", { type: "button", class: "btn small", onclick: cancelBreak }, TEXT.results.cancel));
     const node = last_break.node;
     if (last_break.status !== "done" || !node || !node.left) return null;
     const steps = logic.collectSteps(node);
@@ -616,7 +649,7 @@ function stepsText(root, steps) {
         lines.push("", text.round({ number: index + 1, steps: round.length }));
         for (const step of round) lines.push(stepText(step));
     });
-    lines.push("", location.href);
+    lines.push("", currentLink());
     return lines.join("\n");
 }
 
@@ -624,7 +657,7 @@ function stepsText(root, steps) {
 function checklistText(root, steps, done) {
     const lines = [wantedText(root), ""];
     for (const step of steps) lines.push("- [" + (done.has(step.number) ? "x" : " ") + "] " + stepText(step));
-    lines.push("", location.href);
+    lines.push("", currentLink());
     return lines.join("\n");
 }
 
@@ -648,8 +681,8 @@ export function loadChecklist(order_key) {
     return saved && saved.key === order_key && Array.isArray(saved.done) ? new Set(saved.done.filter(Number.isInteger)) : new Set();
 }
 
-export function saveChecklist(order_key, done) {
-    writeStorage(CHECKLIST_STORAGE_KEY, { key: order_key, done: [...done] });
+export function saveChecklist(order_key, done, paid = {}) {
+    writeStorage(CHECKLIST_STORAGE_KEY, { key: order_key, done: [...done], paid });
 }
 
 // The box for ticking off step `number`, in the Steps view and the Tree view alike (both
@@ -661,7 +694,7 @@ function stepTick(number, done, order_key, steps) {
         type: "checkbox",
         checked: done.has(number),
         "data-step": number,
-        "aria-label": TEXT.results.step_done_label({ number }),
+        "aria-label": TEXT.results.step_title({ number }), // (its checked state says whether it is done)
         onchange: event => {
             const checked = event.target.checked;
             const selector = `input[data-step="${number}"]`;
@@ -751,7 +784,7 @@ function anvilStep(step, done, order_key, steps, level = null, current = false, 
                 // A step you can't afford says so in the checkpoint above, not here too.
                 level && !level.short ? levelMeter(level) : null
             ),
-            anvilCell(step.node, changed, "result", h("span", { class: "cell-meta" }, TEXT.results.result_work({ count: step.node.prior_work })), entryHover(step.node), TEXT.results.slot_result)
+            anvilCell(step.node, changed, "result", h("span", { class: "cell-meta result-work" }, TEXT.results.result_work({ count: step.node.prior_work })), entryHover(step.node), TEXT.results.slot_result, step.node.prior_work)
         ),
         // Compact Steps' one-line caption, since the slots alone look alike.
         h("p", { class: "step-caption" }, stepLine(step))
@@ -781,21 +814,31 @@ function costChip(step) {
         h("strong", {}, TEXT.results.cost_breakdown_title({ levels: cost })),
         h("span", { class: "cost-bar", "aria-hidden": "true" }, rows.map(([, value, kind]) => h("span", { class: "cost-seg " + kind, style: `flex: ${value}` }))),
         rows.map(([label, value, kind]) => h("span", { class: "cost-row" }, h("i", { class: "cost-dot " + kind }), label, h("b", {}, "+" + value))));
+    // (A button to assistive tech, saying whether its breakdown is open; Enter and Space toggle it like a click.)
     const chip = h("span", {
-        class: "anvil-cost has-breakdown", tabindex: "0",
+        class: "anvil-cost has-breakdown", tabindex: "0", role: "button", "aria-expanded": "false",
         onmouseenter: () => showCost(chip, bubble), onfocus: () => showCost(chip, bubble),
-        onmouseleave: () => chip.classList.remove("open"), onblur: () => chip.classList.remove("open"),
-        onkeydown: event => { if (event.key === "Escape" && chip.classList.contains("open")) { event.stopPropagation(); chip.classList.remove("open"); } },
+        onmouseleave: () => hideCost(chip), onblur: () => hideCost(chip),
+        onkeydown: event => {
+            if (event.key === "Escape" && chip.classList.contains("open")) { event.stopPropagation(); hideCost(chip); }
+            else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); chip.classList.contains("open") ? hideCost(chip) : showCost(chip, bubble); }
+        },
         // (A click toggles it as it was when the press began: a tap's own focus and mouseenter open it first, and the click then shut it again.)
         onpointerdown: () => { chip.dataset.wasOpen = chip.classList.contains("open") ? "1" : ""; },
-        onclick: () => (chip.dataset.wasOpen ?? (chip.classList.contains("open") ? "1" : "")) ? chip.classList.remove("open") : showCost(chip, bubble)
+        onclick: () => (chip.dataset.wasOpen ?? (chip.classList.contains("open") ? "1" : "")) ? hideCost(chip) : showCost(chip, bubble)
     }, step.node.renamed ? TEXT.results.cost_renamed({ levels: cost }) : TEXT.results.cost({ levels: cost }), bubble);
     return chip;
+}
+
+function hideCost(chip) {
+    chip.classList.remove("open");
+    chip.setAttribute("aria-expanded", "false");
 }
 
 // The breakdown floats over the page (fixed), so the steps' scrolling box never clips it.
 function showCost(chip, bubble) {
     chip.classList.add("open");
+    chip.setAttribute("aria-expanded", "true");
     // Below the chip, or above it when the window (or the Next step card) leaves no room below and there is room above.
     placeFloating(bubble, chip.getBoundingClientRect(), { align: "center", floor: tipFloor() - 8 });
 }
@@ -1052,21 +1095,8 @@ function shareIcon() {
 }
 
 // Unticking every step can be undone for a few seconds (a toast with Undo) instead of asking first.
-let undo_toast = null;
 export function undoToast(text, undo) {
-    if (undo_toast) undo_toast.remove();
-    const toast = h("div", { class: "toast", role: "status" },
-        h("span", {}, text),
-        h("button", { type: "button", class: "link", onclick: () => { toast.remove(); undo(); } }, TEXT.results.undo));
-    document.body.append(toast);
-    undo_toast = toast;
-    // (It fades out when its time is up, as it faded in.)
-    setTimeout(() => {
-        if (undo_toast === toast) undo_toast = null;
-        if (!toast.isConnected || !motionOk()) { toast.remove(); return; }
-        const fade = toast.animate([{ opacity: 1 }, { opacity: 0, translate: "0 6px" }], { duration: 180, easing: "ease-in", fill: "forwards" });
-        fade.finished.then(() => toast.remove(), () => toast.remove());
-    }, 4000);
+    showToast(text, { label: TEXT.results.undo, run: undo });
 }
 
 // The menu closes on a click outside it, or on Escape (one listener for the menu of every redraw).
@@ -1115,7 +1145,13 @@ function stepProgress(steps, done, levels, order_key) {
                     const before = new Set(done);
                     saveTicks(order_key, steps, done, new Set());
                     renderResults();
-                    undoToast(TEXT.results.unticked({ count: before.size }), () => { saveTicks(order_key, steps, new Set(), before); renderResults(); });
+                    undoToast(TEXT.results.unticked({ count: before.size }), () => {
+                        // (From the ticks as they are now: steps ticked again since are not charged twice. A different order on screen has its own ticks.)
+                        const saved = readStorage(CHECKLIST_STORAGE_KEY, null);
+                        if (saved && saved.key !== order_key) return;
+                        saveTicks(order_key, steps, loadChecklist(order_key), before);
+                        renderResults();
+                    });
                 }
             }, ICON.restart()) : null),
         level_status // (on its own row under the bar when there is a level to compare)
@@ -1191,7 +1227,7 @@ function placeHotbarTip(slot) {
 // `role` is "left", "right" or "result", for the layout.
 // `meta`: an optional small line under the tooltip (the step it came from, prior work...).
 // `attrs`: extra attributes for the cell (hover handlers).
-export function anvilCell(node, changed, role, meta = null, attrs = {}, label = null) {
+export function anvilCell(node, changed, role, meta = null, attrs = {}, label = null, work = null) {
     const enchanted = node.enchantments.length > 0;
     // A renamed item shows its new name in italics, as in the game.
     const renamed = isRenamed(node);
@@ -1209,7 +1245,9 @@ export function anvilCell(node, changed, role, meta = null, attrs = {}, label = 
     return h("div", { class: "anvil-cell " + role, ...attrs },
         label ? h("span", { class: "cell-label" }, label) : null,
         h("div", { class: "mc-slot" + (enchanted ? " glint" : ""), "data-node": nodeId(node) }, icon(node.item_namespace)),
-        h("div", { class: "mc-tooltip", "data-fly": "tip:" + nodeId(node) }, h("div", { class: name_class }, name), lines),
+        h("div", { class: "mc-tooltip", "data-fly": "tip:" + nodeId(node) }, h("div", { class: name_class }, name), lines,
+            // (A step's result: its prior work as the tooltip's last line, as Books and items' cards show it.)
+            work ? h("div", { class: "mc-ench work-line" }, TEXT.books.work_line({ count: work })) : null),
         meta
     );
 }

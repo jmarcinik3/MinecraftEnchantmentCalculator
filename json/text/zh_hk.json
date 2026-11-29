@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "重新開始",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "清除你的設定，並返回第一個畫面（已保存的配置保留）",
         "reset_done": "已重新開始",
@@ -205,6 +208,8 @@
         "type_placeholder": "輸入一本書：保護 4, 經驗修補, x3",
         "type_label": "輸入附魔名嚟新增一本書，附魔之間用逗號分開；加 x3 即係三本",
         "type_add": "新增",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "新增唔到：{names}",
         "type_conflict": "{name}（同{other}衝突）",
         "add_book": "新增書",
@@ -429,6 +434,8 @@
         },
         "text_rename_to": "改名做「{name}」",
         "worker_failed": "計算機載入失敗。請睇瀏覽器嘅控制台了解詳情。",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "載入附魔資料失敗。請用 HTTP 開啟呢個資料夾，唔好直接開檔案。"
     },
 

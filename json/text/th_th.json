@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "เริ่มใหม่",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "ล้างการตั้งค่าและการเลือกของคุณ แล้วกลับไปหน้าแรก (การตั้งค่าที่บันทึกไว้ยังคงอยู่)",
         "reset_done": "เริ่มใหม่แล้ว",
@@ -205,6 +208,8 @@
         "type_placeholder": "พิมพ์หนังสือ: prot 4, mending, x3",
         "type_label": "เพิ่มหนังสือหนึ่งเล่มโดยพิมพ์คาถาของมัน คั่นด้วยเครื่องหมายจุลภาค; ใส่ x3 เพื่อให้มีสามชุด",
         "type_add": "เพิ่ม",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "เพิ่มไม่ได้: {names}",
         "type_conflict": "{name} (ขัดกับ {other})",
         "add_book": "เพิ่มหนังสือ",
@@ -429,6 +434,8 @@
         },
         "text_rename_to": "เปลี่ยนชื่อเป็น \"{name}\"",
         "worker_failed": "เครื่องคำนวณโหลดไม่สำเร็จ ดูรายละเอียดในคอนโซลของเบราว์เซอร์",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "โหลดข้อมูลคาถาไม่ได้ ให้เปิดโฟลเดอร์นี้ผ่าน HTTP แทนการเปิดไฟล์โดยตรง"
     },
 

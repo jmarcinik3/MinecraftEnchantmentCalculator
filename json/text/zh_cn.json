@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "重新开始",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "清除你的设置，并回到第一个界面（已保存的配置保留）",
         "reset_done": "已重新开始",
@@ -205,6 +208,8 @@
         "type_placeholder": "输入一本书：保护 4, 经验修补, x3",
         "type_label": "输入附魔名称来添加一本书，附魔之间用逗号隔开；加上 x3 表示三本",
         "type_add": "添加",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "无法添加：{names}",
         "type_conflict": "{name}（与{other}冲突）",
         "add_book": "添加书",
@@ -429,6 +434,8 @@
         },
         "text_rename_to": "改名为“{name}”",
         "worker_failed": "计算器加载失败。请查看浏览器控制台了解详情。",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "无法加载附魔数据。请通过 HTTP 访问此文件夹，而不要直接打开文件。"
     },
 

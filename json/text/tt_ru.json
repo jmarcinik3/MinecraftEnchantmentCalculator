@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Яңадан башлау",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Җыючыгызны һәм көйләүләрегезне чистартып, беренче экранга кайтыгыз (сакланган җыюлар кала)",
         "reset_done": "Яңадан башланды",
@@ -205,6 +208,8 @@
         "type_placeholder": "Китап языгыз: prot 4, mending, x3",
         "type_label": "Сихерләрен язып бер китап өстәгез, арасына өтер куегыз; өч күчермә өчен x3 өстәгез",
         "type_add": "Өстәү",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Өстәп булмады: {names}",
         "type_conflict": "{name} ({other} белән каршылык)",
         "add_book": "Китап өстәү",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "“{name}” дип исемләү",
         "worker_failed": "Исәпләгеч йөкләнмәде. Тулырак мәгълүмат өчен браузер консолен тикшерегез.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Сихер мәгълүматлары йөкләнмәде. Файлны турыдан-туры ачу урынына бу папканы HTTP аша эшләтегез."
     },
 

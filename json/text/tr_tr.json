@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Baştan başla",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Seçimini ve ayarlarını temizle ve ilk ekranı yeniden göster (kayıtlı kurulumlar kalır)",
         "reset_done": "Baştan başlandı",
@@ -205,6 +208,8 @@
         "type_placeholder": "Bir kitap yaz: Koruma 4, Onarım, x3",
         "type_label": "Büyülerini virgülle ayırarak yazıp bir kitap ekle; üç kopya için x3 ekle",
         "type_add": "Ekle",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Eklenemedi: {names}",
         "type_conflict": "{name} ({other} ile çakışıyor)",
         "add_book": "Kitap ekle",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "„{name}“ olarak yeniden adlandır",
         "worker_failed": "Hesaplayıcı yüklenemedi. Ayrıntılar için tarayıcının konsoluna bak.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Büyü verileri yüklenemedi. Dosyayı doğrudan açmak yerine bu klasörü HTTP üzerinden sun."
     },
 

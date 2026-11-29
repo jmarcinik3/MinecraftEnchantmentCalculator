@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "ɹǝʌo ʇɹɐʇS",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "(ʎɐʇs sdnʇǝs pǝʌɐs) uᴉɐᵷɐ uǝǝɹɔs ʇsɹᴉɟ ǝɥʇ ǝǝs puɐ 'sᵷuᴉʇʇǝs puɐ dnʇǝs ɹnoʎ ɹɐǝꞁƆ",
         "reset_done": "ɹǝʌo pǝʇɹɐʇS",
@@ -253,6 +256,8 @@
         "type_placeholder": "Ɛx 'ᵷuᴉpuǝɯ 'ㄣ ʇoɹd :ʞooq ɐ ǝdʎ⟘",
         "type_label": "sǝᴉdoɔ ǝǝɹɥʇ ɹoɟ Ɛx ppɐ ;ɯǝɥʇ uǝǝʍʇǝq sɐɯɯoɔ ɥʇᴉʍ 'sʇuǝɯʇuɐɥɔuǝ sʇᴉ ᵷuᴉdʎʇ ʎq ʞooq ǝuo pp∀",
         "type_add": "pp∀",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "{names} :ppɐ ʇ,upꞁnoƆ",
         "type_conflict": "({other} ɥʇᴉʍ sʇɔᴉꞁɟuoɔ) {name}",
         "add_book": "ʞooq pp∀",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "„{name}„ oʇ ǝɯɐuǝɹ",
         "worker_failed": "˙sꞁᴉɐʇǝp ɹoɟ ǝꞁosuoɔ ɹǝsʍoɹq ǝɥʇ ʞɔǝɥƆ ˙pɐoꞁ oʇ pǝꞁᴉɐɟ ɹoʇɐꞁnɔꞁɐɔ ǝɥ⟘",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "˙ʎꞁʇɔǝɹᴉp ǝꞁᴉɟ ǝɥʇ ᵷuᴉuǝdo ɟo pɐǝʇsuᴉ Ԁ⟘⟘H ɹǝʌo ɹǝpꞁoɟ sᴉɥʇ ǝʌɹǝS ˙ɐʇɐp ʇuǝɯʇuɐɥɔuǝ ǝɥʇ pɐoꞁ ʇ,upꞁnoƆ"
     },
     "tour": {

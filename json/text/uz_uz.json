@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Qaytadan boshlash",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Sozlamalaringiz va parametrlaringizni tozalab, birinchi ekranga qayting (saqlangan sozlamalar qoladi)",
         "reset_done": "Qaytadan boshlandi",
@@ -205,6 +208,8 @@
         "type_placeholder": "Kitob yozing: prot 4, mending, x3",
         "type_label": "Sehrlarini yozib bitta kitob qo'shing, ular orasiga vergul qo'ying; uch nusxa uchun x3 qo'shing",
         "type_add": "Qo'shish",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Qo'shib bo'lmadi: {names}",
         "type_conflict": "{name} ({other} bilan ziddiyat)",
         "add_book": "Kitob qo'shish",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "“{name}” deb nomlash",
         "worker_failed": "Hisoblagich yuklanmadi. Batafsil ma'lumot uchun brauzer konsolini tekshiring.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Sehr ma'lumotlari yuklanmadi. Faylni to'g'ridan-to'g'ri ochish o'rniga bu jildni HTTP orqali ishga tushiring."
     },
 

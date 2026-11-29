@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Start forfra",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Ryd dit valg og dine indstillinger, og se den første skærm igen (gemte opsætninger bliver)",
         "reset_done": "Startede forfra",
@@ -205,6 +208,8 @@
         "type_placeholder": "Skriv en bog: prot 4, mending, x3",
         "type_label": "Tilføj én bog ved at skrive dens fortryllelser, med kommaer imellem; tilføj x3 for tre kopier",
         "type_add": "Tilføj",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kunne ikke tilføje: {names}",
         "type_conflict": "{name} (konflikt med {other})",
         "add_book": "Tilføj bog",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "omdøb til \"{name}\"",
         "worker_failed": "Beregneren kunne ikke indlæses. Se browserens konsol for detaljer.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Kunne ikke indlæse fortryllelsesdataene. Åbn denne mappe via HTTP i stedet for at åbne filen direkte."
     },
 

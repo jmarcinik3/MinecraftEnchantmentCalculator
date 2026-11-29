@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Kregiñ en-dro",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Diverkañ ho kefluniadur hag ho arventennoù, ha gwelet ar sking kentañ en-dro (ar c'hefluniadurioù enrollet a chom)",
         "reset_done": "Kroget en-dro",
@@ -205,6 +208,8 @@
         "type_placeholder": "Skrivit ul levr: prot 4, dresañ, x3",
         "type_label": "Ouzhpennit ul levr en ur skrivañ e enchantamantoù, gant virgulennoù etrezo; ouzhpennit x3 evit tri eilad",
         "type_add": "Ouzhpennañ",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ne c'haller ket ouzhpennañ: {names}",
         "type_conflict": "{name} (gant {other} a enebi)",
         "add_book": "Ouzhpennañ ul levr",
@@ -441,6 +446,8 @@
         },
         "text_rename_to": "adenvel e \"{name}\"",
         "worker_failed": "N'eo ket bet gallet kargañ ar c'hompezer. Gwelit konsolenn ar merdeer evit an munudoù.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ne c'haller ket kargañ roadennoù an enchantamantoù. Servijit ar teuliad-mañ dre HTTP en lec'h digeriñ ar restr war-eeun."
     },
 

@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Қайтадан бастау",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Баптауларыңыз бен параметрлеріңізді тазалап, бірінші экранға оралыңыз (сақталған баптаулар қалады)",
         "reset_done": "Қайтадан басталды",
@@ -205,6 +208,8 @@
         "type_placeholder": "Кітапты теріңіз: prot 4, mending, x3",
         "type_label": "Дуаларын жазу арқылы бір кітап қосыңыз, арасына үтір қойыңыз; үш дана үшін x3 қосыңыз",
         "type_add": "Қосу",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Қосылмады: {names}",
         "type_conflict": "{name} ({other} дуасымен қайшылық)",
         "add_book": "Кітап қосу",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "“{name}” деп атау",
         "worker_failed": "Есептегіш жүктелмеді. Толық мәлімет алу үшін браузердің консолін тексеріңіз.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Дуа деректері жүктелмеді. Файлды тікелей ашудың орнына осы қалтаны HTTP арқылы іске қосыңыз."
     },
 

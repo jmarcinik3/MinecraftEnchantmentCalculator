@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "nu co'a tavla",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "nu vimcu lo nu sinxa je lo nu sinxa cu jai cuxna lo pagbu ke ro pamoi (lo nu cuxna sinxa ca'e jai ka'e)",
         "reset_done": "ba'o krefu cfari",
@@ -253,6 +256,8 @@
         "type_placeholder": "nu tipu cukta: prot 4, mending, x3",
         "type_label": "nu cuxna pa cukta ke nu tipu lo sorcu, ce'u lo komi; nu cuxna x3 ke ci copi",
         "type_add": "nu cuxna",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "na'e kanci nu cuxna: {names}",
         "type_conflict": "{name} (cnemu ke {other})",
         "add_book": "nu cuxna cukta",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "co'a cmene \"{name}\"",
         "worker_failed": "lo nu sinxa na'e kanci nu jmina. viska lo konsol lo nu bangu ke detali.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "nu jmina lo sorcu datni na'e kanci. nu jai lo dosierujo ke HTTP kei, ku'i nai lo nu fonksi lo dosiero direkta."
     },
     "tour": {

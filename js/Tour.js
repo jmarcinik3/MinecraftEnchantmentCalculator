@@ -90,7 +90,7 @@ function keys(event) {
     if (!tour) return;
     if (event.key === "Tab") {
         // Tab and Shift+Tab go round the bubble's own buttons (it is the page's last element, so Tab left it for the browser).
-        const stops = [...tour.card.querySelectorAll("button")].filter(b => !b.hidden && b.offsetParent);
+        const stops = [...tour.card.querySelectorAll("button")].filter(b => !b.hidden && b.offsetParent && b.tabIndex >= 0 && !b.disabled);
         const at = stops.indexOf(document.activeElement);
         event.preventDefault();
         stops[(at + (event.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus({ preventScroll: true });
@@ -116,10 +116,16 @@ function go(by) {
 
 // A timeline number: straight to that step (leaving the welcome loads the example, as Next does).
 function jump(index) {
-    if (!tour || index === tour.index) return;
+    if (!tour || index === tour.index || unreachable(STEPS[index])) return;
     if (STEPS[tour.index].start && !document.querySelector(".layout.has-item")) { tryExample(); expandWanted(); }
     tour.came_back = index < tour.index;
     show(index);
+}
+
+// A step about the order (it waits for the search) whose part isn't there once the search is over: no order to show (nothing chosen,
+// nothing fits). Its timeline number is disabled, as Next and Back skip it.
+function unreachable(step) {
+    return Boolean(step.wait && step.target) && Boolean(document.querySelector(".layout.has-item")) && document.documentElement.dataset.search === "idle" && !findTarget(step);
 }
 
 function setLegend(open) {
@@ -154,6 +160,7 @@ async function show(index) {
         button.classList.toggle("on", i === index);
         if (i === index) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
         button.tabIndex = i === index ? 0 : -1; // (one tab stop: the current step; the arrow keys move between steps)
+        button.disabled = i !== index && unreachable(STEPS[i]);
         button.setAttribute("aria-label", TEXT.tour.step_label({ group: TEXT.tour["group_" + STEPS[i].group], step: i + 1, title: TEXT.tour[STEPS[i].key + "_title"] }));
         button.title = TEXT.tour[STEPS[i].key + "_title"];
     });

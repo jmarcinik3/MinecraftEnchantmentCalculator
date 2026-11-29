@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Byrja upp á nýtt",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Hreinsa uppsetninguna og stillingarnar og sjá fyrsta skjáinn aftur (vistaðar uppsetningar haldast)",
         "reset_done": "Byrjað upp á nýtt",
@@ -205,6 +208,8 @@
         "type_placeholder": "Skrifaðu bók: vörn 4, heilun, x3",
         "type_label": "Bættu einni bók við með því að skrifa galdrana, með kommu á milli; skrifaðu x3 fyrir þrjú eintök",
         "type_add": "Bæta við",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ekki hægt að bæta við: {names}",
         "type_conflict": "{name} (stríðir gegn {other})",
         "add_book": "Bæta við bók",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "endurnefna í „{name}“",
         "worker_failed": "Reiknivélin hlóðst ekki. Athugaðu vafratólið til að sjá nánari upplýsingar.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ekki hægt að hlaða gögnum um galdra. Keyrðu þessa möppu yfir HTTP í stað þess að opna skrána beint."
     },
 

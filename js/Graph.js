@@ -10,6 +10,9 @@ const WIDTH = 640;
 const HEIGHT = 420;
 const MARGIN = 22;
 const ITERATIONS = 300;
+const NODE_R = 7;           // a dot's radius (viewBox units)
+const NODE_GAP = 2 * NODE_R + 4; // the least distance between two dots' centres
+const HIT_MAX = 22;          // the largest tap area around a dot (a phone draws the graph at about half size)
 let graph_open = false;
 // The last layout, kept while the same enchantments and conflicts are drawn (a pick redraws section 1 but moves nothing).
 let layout = { key: "", points: new Map() };
@@ -56,12 +59,43 @@ function computeLayout(nodes, edges) {
     // Fit the result into the box.
     const [minX, maxX, minY, maxY] = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)];
     const scale = Math.min((WIDTH - 2 * MARGIN) / Math.max(1, maxX - minX), (HEIGHT - 2 * MARGIN) / Math.max(1, maxY - minY));
+    const px = x.map(v => WIDTH / 2 + (v - (minX + maxX) / 2) * scale);
+    const py = y.map(v => HEIGHT / 2 + (v - (minY + maxY) / 2) * scale);
+    // A dense graph (a sword with both mods: 68 nodes) still had nodes on top of each other, one hiding another's centre: pairs closer than
+    // two dots and a gap are pushed apart, a few rounds, inside the margins.
+    for (let round = 0; round < 60; round++) {
+        let moved = false;
+        for (let i = 0; i < px.length; i++) {
+            for (let j = i + 1; j < px.length; j++) {
+                const ex = px[i] - px[j], ey = py[i] - py[j];
+                const distance = Math.hypot(ex, ey);
+                if (distance >= NODE_GAP) continue;
+                const push = (NODE_GAP - distance) / 2;
+                const [ux, uy] = distance > 0.01 ? [ex / distance, ey / distance] : [Math.cos(i), Math.sin(i)];
+                px[i] += ux * push; py[i] += uy * push;
+                px[j] -= ux * push; py[j] -= uy * push;
+                moved = true;
+            }
+        }
+        for (let i = 0; i < px.length; i++) {
+            px[i] = Math.min(WIDTH - MARGIN, Math.max(MARGIN, px[i]));
+            py[i] = Math.min(HEIGHT - MARGIN, Math.max(MARGIN, py[i]));
+        }
+        if (!moved) break;
+    }
     const points = new Map();
-    nodes.forEach((ns, i) => points.set(ns, [
-        WIDTH / 2 + (x[i] - (minX + maxX) / 2) * scale,
-        HEIGHT / 2 + (y[i] - (minY + maxY) / 2) * scale
-    ]));
+    nodes.forEach((ns, i) => points.set(ns, [px[i], py[i]]));
     return points;
+}
+
+// Each node's tap area: up to half the way to its nearest neighbour (so areas never overlap), at least the dot, at most HIT_MAX.
+function hitRadii(points) {
+    const list = [...points.values()];
+    return new Map([...points.keys()].map((ns, i) => {
+        let nearest = Infinity;
+        list.forEach((other, j) => { if (j !== i) nearest = Math.min(nearest, Math.hypot(other[0] - list[i][0], other[1] - list[i][1])); });
+        return [ns, Math.max(NODE_R, Math.min(HIT_MAX, nearest / 2))];
+    }));
 }
 
 // With a search typed, the nodes that match it are ringed and the rest fade. `matches` is a function of the
@@ -115,6 +149,7 @@ export function conflictGraph(matches = null) {
             const [x2, y2] = layout.points.get(b);
             return svg("line", { x1, y1, x2, y2, class: "graph-edge", "data-a": a, "data-b": b });
         });
+        const hits = hitRadii(layout.points);
         const dots = nodes.map(ns => {
             const [cx, cy] = layout.points.get(ns);
             const chosen = Boolean(state.wanted[ns]);
@@ -130,7 +165,7 @@ export function conflictGraph(matches = null) {
                 onclick: toggle,
                 // (The redraw makes the graph anew: the focus goes back to this node's new copy.)
                 onkeydown: event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); document.querySelector(`#wanted .graph-node[data-ns="${CSS.escape(ns)}"]`)?.focus(); } }
-            }, svg("circle", { cx, cy, r: 7 }), svg("title", {}, text));
+            }, svg("circle", { cx, cy, r: hits.get(ns), class: "graph-hit" }), svg("circle", { cx, cy, r: NODE_R, class: "graph-dot" }), svg("title", {}, text));
         });
         canvas = svg("svg", { class: "graph-canvas", viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "group", "aria-label": TEXT.wanted.graph_title }, lines, dots);
         box.insertBefore(canvas, caption);

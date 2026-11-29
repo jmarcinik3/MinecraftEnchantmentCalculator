@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Začęti znova",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Izbrisati tvoj izbor i nastrojky i pokazati prvy ekran (sohranjene izbory ostanut)",
         "reset_done": "Začęto znova",
@@ -253,6 +256,8 @@
         "type_placeholder": "Napiši knigu: prot 4, mending, x3",
         "type_label": "Dodati jednu knigu, pisajųći jejo začarovanja, s zapetami mēždu nimi; dodaj x3 za tri kopije",
         "type_add": "Dodati",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ne mogųt dodati: {names}",
         "type_conflict": "{name} (konflikt z {other})",
         "add_book": "Dodati knigu",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "pereimenovati na \"{name}\"",
         "worker_failed": "Kalkulator ne mogl se nagruziti. Pogledaj konzolu brauzera za podrobnostmi.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Ne mogųt nagruziti podatkov o začarovanjah. Pustи tu papku preko HTTP, ne otvarjajųći fail napravo."
     },
     "tour": {

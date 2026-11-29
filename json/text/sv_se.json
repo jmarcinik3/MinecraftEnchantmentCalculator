@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Börja om",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Rensa dina val och inställningar, och visa första skärmen igen (sparade uppsättningar finns kvar)",
         "reset_done": "Börjat om",
@@ -205,6 +208,8 @@
         "type_placeholder": "Skriv en bok: prot 4, mending, x3",
         "type_label": "Lägg till en bok genom att skriva dess förtrollningar, med kommatecken emellan; lägg till x3 för tre kopior",
         "type_add": "Lägg till",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kunde inte lägga till: {names}",
         "type_conflict": "{name} (krockar med {other})",
         "add_book": "Lägg till bok",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "byt namn till \"{name}\"",
         "worker_failed": "Räknaren kunde inte laddas. Kontrollera webbläsarens konsol för detaljer.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Kunde inte läsa in förtrollningsdata. Öppna mappen via HTTP i stället för att öppna filen direkt."
     },
 

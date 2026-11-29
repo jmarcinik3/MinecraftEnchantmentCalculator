@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Začni znova",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Izbriše tvojo postavitev in nastavitve ter spet pokaže prvi zaslon (shranjene postavitve ostanejo)",
         "reset_done": "Začeto znova",
@@ -275,6 +278,8 @@
         "type_placeholder": "Vpiši knjigo: prot 4, popravilo, x3",
         "type_label": "Dodaj eno knjigo tako, da vpišeš njena začaranja, ločena z vejicami; dodaj x3 za tri kopije",
         "type_add": "Dodaj",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Ni bilo mogoče dodati: {names}",
         "type_conflict": "{name} (v sporu z {other})",
         "add_book": "Dodaj knjigo",
@@ -613,6 +618,8 @@
         },
         "text_rename_to": "preimenuj v \"{name}\"",
         "worker_failed": "Računalo se ni naložilo. Podrobnosti poišči v konzoli brskalnika.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Podatkov o začaranjih ni bilo mogoče naložiti. Namesto da odpreš datoteko neposredno, to mapo postavi na strežnik HTTP."
     },
     "tour": {

@@ -5,6 +5,10 @@ export const MAX_COPIES = 64;      // copies of one entry (a stack of books)
 // Highest prior work an entry may have (a link with more is cut to it): its penalty, 2^30 - 1
 // levels, is already far past any limit, and a bigger one would only overflow.
 export const MAX_PRIOR_WORK = 30;
+// Conflict trees already found (Logic conflictTree), shared by every createLogic.
+const TREE_CACHE = new Map();
+// The most entries a share link is read with (far past what a search can take: Engine MAXIMUM_GROUPS is 20 different entries).
+const MAX_LINK_BOOKS = 256;
 
 // The experience points a level costs from 0 (must match Engine.js experienceFromLevel).
 export function experienceFromLevel(level) {
@@ -58,9 +62,16 @@ export function movePriority(priority, index, offset) {
 export const priorWorkPenalty = prior_work => 2 ** (prior_work || 0) - 1;
 
 // A number of copies of one entry: a whole number from 1 to MAX_COPIES (a fraction is cut, anything else is 1).
+// A whole number from a number or numeric text (12.7 rounds to 13); null for anything else (true, [5], "abc", "").
+// Every count read from a link, the type box or a typed field goes through it.
+export function wholeNumber(value) {
+    const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+    return Number.isFinite(n) ? Math.round(n) : null;
+}
+
 export function clampCopies(value) {
-    const n = Math.floor(Number(value));
-    return Number.isFinite(n) ? Math.min(MAX_COPIES, Math.max(1, n)) : 1;
+    const n = wholeNumber(value);
+    return n == null ? 1 : Math.min(MAX_COPIES, Math.max(1, n));
 }
 
 // The mods in effect: they are Java only, so in Bedrock the ones chosen are kept for Java but count for nothing.
@@ -80,8 +91,8 @@ export function maxPriorWork(step_limit) {
 }
 
 export function clampStepLimit(value) {
-    const n = Number(value);
-    return Number.isInteger(n) ? Math.min(MAX_STEP_LEVELS, Math.max(1, n)) : MAX_STEP_LEVELS;
+    const n = wholeNumber(value);
+    return n == null ? MAX_STEP_LEVELS : Math.min(MAX_STEP_LEVELS, Math.max(1, n));
 }
 
 // Game editions with their own anvil rules (must match Engine.js).
@@ -139,6 +150,8 @@ export function editionMetadata(meta, edition) {
 // { id, label, note, source, enchantments: {ns: {incompatible, items, max_level, weight}} (as in metadata.json,
 // keyed by the mod's own ids), names: {en: {ns: name}, <language>: ...}, descriptions: likewise }. Java only.
 export const MOD_IDS = ["fancy_enchantments", "spellbound"];
+// Their names before their files load (a file holds its own `label`).
+export const MOD_LABELS = { fancy_enchantments: "Fancy Enchantments", spellbound: "Spellbound" };
 
 // The metadata with the given mods' enchantments added. They list after the game's own in a tooltip, and a
 // conflict naming an enchantment that is not there (one the app can't show) is dropped.
@@ -213,7 +226,7 @@ const ANVIL_DAMAGE_STAGES = 3;
 
 // The chance that a new anvil breaks somewhere in `uses` uses: 3 or more damages.
 export function anvilBreakChance(uses) {
-    if (uses < ANVIL_DAMAGE_STAGES) return 0;
+    if (!(uses >= ANVIL_DAMAGE_STAGES)) return 0; // (NaN too)
     const p = ANVIL_DAMAGE_CHANCE;
     let survive = 0; // chance of fewer than 3 damages
     let term = (1 - p) ** uses; // chance of exactly k damages, starting at k = 0
@@ -380,12 +393,14 @@ export function createLogic(meta, names = {}) {
     // bracket cannot be split as it is (a path of four, such as Pyromaniac joining a chestplate's protections to its shields), as few
     // strays as it takes (up to three, the ones with the fewest conflicts first) are set apart so the rest splits. Returns
     // { tree, strays }, or null for any bracket that still cannot be split.
-    const tree_cache = new Map();
     function conflictTree(members) {
-        const key = members.join();
-        if (tree_cache.has(key)) return tree_cache.get(key);
+        // (Keyed by the members and which pairs conflict, so it holds across helpers: a sword's 25 took 108 ms on every edition or mod switch.)
+        let key = members.join() + "|";
+        for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) key += conflicts(members[i], members[j]) ? "1" : "0";
+        if (TREE_CACHE.has(key)) return TREE_CACHE.get(key);
         const found = members.length > 32 ? null : findTree(members);
-        tree_cache.set(key, found);
+        if (TREE_CACHE.size > 400) TREE_CACHE.clear();
+        TREE_CACHE.set(key, found);
         return found;
     }
     function findTree(members) {
@@ -440,8 +455,8 @@ export function createLogic(meta, names = {}) {
         if (!raw || typeof raw !== "object") return clean;
         const allowed = new Set(applicable(item));
         for (const [ns, value] of Object.entries(raw)) {
-            const level = Number(value);
-            if (!allowed.has(ns) || !Number.isInteger(level) || level < 1 || level > maxLevel(ns)) continue;
+            const level = wholeNumber(value);
+            if (!allowed.has(ns) || level == null || level < 1 || level > maxLevel(ns)) continue;
             if (!allow_incompatible && [...taken, ...Object.keys(clean)].some(other => conflicts(other, ns))) continue;
             clean[ns] = level;
         }
@@ -461,8 +476,8 @@ export function createLogic(meta, names = {}) {
     }
 
     function clampPriorWork(value) {
-        const n = Number(value);
-        return Number.isInteger(n) && n >= 0 ? Math.min(MAX_PRIOR_WORK, n) : 0;
+        const n = wholeNumber(value);
+        return n != null && n >= 0 ? Math.min(MAX_PRIOR_WORK, n) : 0;
     }
 
     function maxAll(item, wanted, allow_incompatible = false) {
@@ -595,6 +610,7 @@ export function createLogic(meta, names = {}) {
         const position = new Map(books.map((book, index) => [book, index]));
         const same = books.find(book => plain(book) && only(book, ns) && book.enchantments[ns] === level);
         const added = same ? null : { id: null, type: "book", enchantments: { [ns]: level }, prior_work: 0, copies: 1 };
+        const copies_before = same ? same.copies || 1 : 0;
         if (same) same.copies = clampCopies((same.copies || 1) + 1);
         else books.push(added);
 
@@ -616,7 +632,8 @@ export function createLogic(meta, names = {}) {
             books = books.filter(book => book !== added);
             books.splice(books.filter(book => position.get(book) < first).length, 0, added);
         }
-        return { books, removed, dropped, merged: Boolean(same) };
+        // (`merged` only when the twin really gained a copy: at MAX_COPIES nothing was added.)
+        return { books, removed, dropped, merged: Boolean(same) && same.copies !== copies_before };
     }
 
     // Books typed in a box, e.g. "prot 4, mending, unb 3 + thorns": commas (or new lines)
@@ -753,6 +770,7 @@ export function createLogic(meta, names = {}) {
             }
         }
         const next = new Set(done);
+        if (!by_number.has(number)) return next; // (a step this order doesn't have)
         const spread = (start, neighbours) => {
             const queue = [start];
             while (queue.length) {
@@ -810,7 +828,8 @@ export function createLogic(meta, names = {}) {
         const item = typeof named === "string" && items.has(named) && named !== "book" ? named : null;
         if (!item) return null;
         // Entries that are not [enchantments, prior work, type, copies] are skipped.
-        const books = Array.isArray(data.b) ? data.b.filter(Array.isArray) : [];
+        // (At most MAX_LINK_BOOKS: a link can't make the page build a list it will only refuse, copies multiplying it.)
+        const books = Array.isArray(data.b) ? data.b.filter(Array.isArray).slice(0, MAX_LINK_BOOKS) : [];
         const allow_incompatible = data.x === 1;
         const edition = linkEditionOf(data.e);
         return {

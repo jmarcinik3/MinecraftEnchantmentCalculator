@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Dib u bilow",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Tirtir habaynta iyo dejintaada, oo dib u arag bogga ugu horreeya (dejinta la keydiyey way sii jiraan)",
         "reset_done": "Dib loo bilaabay",
@@ -253,6 +256,8 @@
         "type_placeholder": "Ku qor buug: prot 4, mending, x3",
         "type_label": "Ku dar hal buug adigoo qoraya sixirradiisa, iyadoo koomo u dhexeeya; ku dar x3 si aad u hesho saddex nuqul",
         "type_add": "Ku dar",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Lama dari karo: {names}",
         "type_conflict": "{name} (wuxuu colliyaa {other})",
         "add_book": "Ku dar buug",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "magac u beddel \"{name}\"",
         "worker_failed": "Xisaabiyuhu ma shaqayn. Hubi console-ka browserka si aad u aragto faahfaahinta.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Xogta sixirrada lama soo rari karo. Folderkan HTTP ku soo bandhig halkii aad faylka si toos ah u furi lahayd."
     },
     "tour": {

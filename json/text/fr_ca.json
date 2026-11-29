@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Recommencer",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Effacer votre configuration et vos réglages, et revoir le premier écran (les configurations enregistrées restent)",
         "reset_done": "Recommencé",
@@ -253,6 +256,8 @@
         "type_placeholder": "Tapez un livre : prot 4, raccommodage, x3",
         "type_label": "Ajoutez un livre en tapant ses enchantements, séparés par des virgules ; ajoutez x3 pour trois copies",
         "type_add": "Ajouter",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Impossible d'ajouter : {names}",
         "type_conflict": "{name} (en conflit avec {other})",
         "add_book": "Ajouter un livre",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "renommer en « {name} »",
         "worker_failed": "Le calculateur n'a pas pu se charger. Consultez la console du navigateur pour les détails.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Impossible de charger les données des enchantements. Servez ce dossier par HTTP au lieu d'ouvrir le fichier directement."
     },
     "tour": {

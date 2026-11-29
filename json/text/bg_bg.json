@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Начало отначало",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Изчисти набора и настройките и покажи първия екран отново (запазените набори остават)",
         "reset_done": "Започна отначало",
@@ -205,6 +208,8 @@
         "type_placeholder": "Напиши книга: Защита 4, Поправка, x3",
         "type_label": "Добавете една книга, като напишете магиите ѝ със запетаи; добавете x3 за три копия",
         "type_add": "Добави",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Не можа да се добави: {names}",
         "type_conflict": "{name} (конфликтува с {other})",
         "add_book": "Добави книга",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "преименувай на «{name}»",
         "worker_failed": "Калкулаторът не успя да се зареди. Вижте конзолата на браузъра за подробности.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Данните за магиите не можаха да се заредят. Отворете тази папка през HTTP, а не като файл."
     },
 

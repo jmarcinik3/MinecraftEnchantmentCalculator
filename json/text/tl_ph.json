@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Magsimulang muli",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Burahin ang iyong setup at mga setting, at ipakita muli ang unang screen (mananatili ang mga naka-save na setup)",
         "reset_done": "Nagsimulang muli",
@@ -205,6 +208,8 @@
         "type_placeholder": "I-type ang aklat: prot 4, mending, x3",
         "type_label": "Magdagdag ng isang aklat sa pag-type ng mga enchantment nito, may kuwit sa pagitan; idagdag ang x3 para sa tatlong kopya",
         "type_add": "Idagdag",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Hindi maidagdag: {names}",
         "type_conflict": "{name} (nagbabanggaan sa {other})",
         "add_book": "Magdagdag ng aklat",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "palitan ang pangalan sa \"{name}\"",
         "worker_failed": "Hindi na-load ang calculator. Tingnan ang console ng browser para sa mga detalye.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Hindi ma-load ang data ng enchantment. I-serve ang folder na ito sa HTTP sa halip na direktang buksan ang file."
     },
 

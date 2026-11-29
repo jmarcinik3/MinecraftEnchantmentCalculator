@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Byrja uppaftur",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Reinsa uppsetingina og stillingarnar, og sjá fyrsta skjámyndina aftur (goymd uppsetingar verða)",
         "reset_done": "Byrjað uppaftur",
@@ -205,6 +208,8 @@
         "type_placeholder": "Skriv eina bók: verja 4, grøðing, x3",
         "type_label": "Legg eina bók afturat við at skriva trylli hennara, við komma ímillum; skriv x3 fyri trý avrit",
         "type_add": "Legg afturat",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Kundi ikki leggjast afturat: {names}",
         "type_conflict": "{name} (ósamstøð við {other})",
         "add_book": "Legg bók afturat",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "gev nýtt navn «{name}»",
         "worker_failed": "Roknitólið kundi ikki leggjast inn. Kanna konsolluna hjá kagaranum fyri nágreiniligar upplýsingar.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Kundi ikki leggja trylligögnini inn. Keyr hesa mappu um HTTP heldur enn at opna fílu beinleiðis."
     },
 

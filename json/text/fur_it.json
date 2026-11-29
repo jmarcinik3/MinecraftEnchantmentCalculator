@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Torne a començâ",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Cancele la configurazion e lis impostazions, e torne a viodi la prime pagjine (lis configurazions salvadis a restin)",
         "reset_done": "Tornât a començâ",
@@ -205,6 +208,8 @@
         "type_placeholder": "Scrivi un libri: prot 4, riparazion, x3",
         "type_label": "Zonte un libri scrivint i siei incjantesims, separâts di virgulis; zonte x3 par tré copiis",
         "type_add": "Zonte",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "No puès zontâ: {names}",
         "type_conflict": "{name} (in conflit cun {other})",
         "add_book": "Zonte libri",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "cambie il non in \"{name}\"",
         "worker_failed": "Il calcolatôr nol è rivât a cjariâsi. Cjale la console dal browser par ducj i detais.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "No si rive a cjariâ i dâts dai incjantesims. Sierve cheste cartele par HTTP invezit di vierzi il file direte."
     },
 

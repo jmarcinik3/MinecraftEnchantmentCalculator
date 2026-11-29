@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Vun vir un ufänken",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Auswiel an Astellungen läschen an den éischten Ecran nach eng Kéier weisen (gespäichert Opstellunge bleiwen)",
         "reset_done": "Vun vir un ugefaang",
@@ -253,6 +256,8 @@
         "type_placeholder": "E Buch aginn: schutz 4, reparatur, x3",
         "type_label": "Ee Buch derbäisetzen, andeems Der seng Verzauberungen aginn, mat Komma tëschent; x3 derbäi fir dräi Exemplairen",
         "type_add": "Derbäi",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Konnt net derbäi gesat ginn: {names}",
         "type_conflict": "{name} (kollidéiert mat {other})",
         "add_book": "Buch derbäi",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "ëmbenennen op \"{name}\"",
         "worker_failed": "De Rechner konnt net gelueden ginn. Kuckt an der Browser-Konsole no fir d'Detailer.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "D'Verzauberungsdaten konnten net gelueden ginn. Stellt de Dossier iwwer HTTP zur Verfügung, amplaz d'Datei direkt opzemaachen."
     },
     "tour": {

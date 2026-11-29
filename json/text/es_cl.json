@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Empezar de nuevo",
+        "language_failed": "No se pudo cargar {name}. Revisa tu conexión y vuelve a intentarlo.",
+        "mods_failed": "No se pudo cargar {mods}, así que sus encantamientos se han quitado.",
+        "retry": "Reintentar",
         "reset_confirm": "Pulsa otra vez para empezar de nuevo",
         "reset_help": "Borra tu configuración y las opciones, y vuelve a la primera pantalla (las guardadas se conservan)",
         "reset_done": "Empezado de nuevo",
@@ -253,6 +256,8 @@
         "type_placeholder": "Escribe un libro: prot 4, reparación, x3",
         "type_label": "Añade un libro escribiendo sus encantamientos, separados por comas; añade x3 para tres copias",
         "type_add": "Añadir",
+        "type_copies_only": "Añade un encantamiento para esas copias",
+        "removed": "Entrada quitada",
         "type_skipped": "No se pudo añadir: {names}",
         "type_conflict": "{name} (incompatible con {other})",
         "add_book": "Añadir libro",
@@ -555,6 +560,8 @@
         },
         "text_rename_to": "renombrar a \"{name}\"",
         "worker_failed": "No se pudo cargar la calculadora. Mira la consola del navegador para más detalles.",
+        "load_failed": "No se pudieron cargar los datos de encantamientos. Revisa tu conexión y vuelve a cargar.",
+        "reload": "Volver a cargar",
         "metadata_failed": "No se pudieron cargar los datos de encantamientos. Sirve esta carpeta por HTTP en vez de abrir el archivo directamente."
     },
     "tour": {

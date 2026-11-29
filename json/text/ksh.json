@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Vun vörn aanfange",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Ömstellunge un Enstellunge lösche un der eetste Bildschirm wigger zeije (gespeicherte Opstellunge blieve)",
         "reset_done": "Vun vörn aanjefange",
@@ -264,6 +267,8 @@
         "type_placeholder": "Booch aanschrieve: schutz 4, reparatur, x3",
         "type_label": "E Booch dobeijevve, en dämm mer sing Verzauberunge enjitt, met Kommas dozwesche; x3 för dree Stöck dobeijevve",
         "type_add": "Dobei",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Nit dobeijedonn: {names}",
         "type_conflict": "{name} (kolliidert mem {other})",
         "add_book": "Booch dobei",
@@ -584,6 +589,8 @@
         },
         "text_rename_to": "ömnenne en \"{name}\"",
         "worker_failed": "Dä Renger koss et nit laade. Loor en de Browser-Konsull noh, för de Details.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "De Verzauberungsdate kunnte nit jelade wääde. Stell dä Odner övver HTTP zor Verfüjung, statt de Datei direk opzemaache."
     },
     "tour": {

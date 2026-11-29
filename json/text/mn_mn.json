@@ -16,6 +16,9 @@
         "theme_dark_label": "Dark",
         "theme_light_label": "Light",
         "reset": "Дахин эхлэх",
+        "language_failed": "Couldn't load {name}. Check your connection and try again.",
+        "mods_failed": "Couldn't load {mods}, so its enchantments were left out.",
+        "retry": "Retry",
         "reset_confirm": "Click again to start over",
         "reset_help": "Тохиргоо болон тохируулгаа цэвэрлээд, эхний дэлгэц рүү буцах (хадгалсан тохиргоонууд үлдэнэ)",
         "reset_done": "Дахин эхэлсэн",
@@ -205,6 +208,8 @@
         "type_placeholder": "Ном бичнэ үү: prot 4, mending, x3",
         "type_label": "Шидүүдээ таслалаар тусгаарлан бичиж нэг ном нэмнэ үү; гурван хуулбар бол x3 нэмнэ үү",
         "type_add": "Нэмэх",
+        "type_copies_only": "Add an enchantment to go with the copies",
+        "removed": "Entry removed",
         "type_skipped": "Нэмэх боломжгүй: {names}",
         "type_conflict": "{name} ({other}-тэй зөрчилдөнө)",
         "add_book": "Ном нэмэх",
@@ -433,6 +438,8 @@
         },
         "text_rename_to": "“{name}” гэж нэрлэх",
         "worker_failed": "Тооцоолуур ачаалагдсангүй. Дэлгэрэнгүй мэдээлэл авахын тулд хөтчийн консолыг шалгана уу.",
+        "load_failed": "Couldn't load the enchantment data. Check your connection, then reload.",
+        "reload": "Reload",
         "metadata_failed": "Шидийн мэдээлэл ачаалагдсангүй. Файлыг шууд нээхийн оронд энэ хавтсыг HTTP-ээр ажиллуулна уу."
     },
 
