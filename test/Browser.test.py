@@ -1247,6 +1247,7 @@ def part_sections_motion(browser, base):
         check("the %s section slides shut and open cleanly" % section, closed and opened, (closed, opened))
     # The glints share the page's clock: a redraw does not start a sheen over.
     phase = lambda: p9.evaluate("[...document.getAnimations()].filter(a => (a.animationName === 'glint' || a.animationName === 'row-glint') && a.playState !== 'paused').map(a => a.startTime)")
+    frames(p9, 4) # (a glint the redraw just started is still pending, its start time unset, for a frame or two)
     check("every glint starts at the timeline's zero", len(phase()) > 0 and set(phase()) == {0}, phase())
     p9.click('#wanted .level-bar:visible .level-seg >> nth=0')
     settle(p9)

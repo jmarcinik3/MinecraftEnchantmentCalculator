@@ -167,7 +167,7 @@ test("the parallel helpers and limits match the engine's", () => {
         assert.deepStrictEqual(normalizePriority(priority), engine_api.normalizePriority(priority), JSON.stringify(priority));
     }
     assert.strictEqual(MAX_STEP_LEVELS, engine_api.MAXIMUM_MERGE_LEVELS);
-    assert.strictEqual(clampCopies(2.7), 2);
+    assert.strictEqual(clampCopies(2.7), 3); // (counts round, Logic.js wholeNumber)
     assert.strictEqual(clampCopies(NaN), 1);
 });
 
