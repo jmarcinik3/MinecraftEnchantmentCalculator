@@ -867,6 +867,10 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 .entry-card.popover-open { border-color: var(--accent); }
 .entry-card.dragging { opacity: 0.55; }
 .entry-card.drop-target { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Reordering (Books.js liftToReorder): the dragged card's place is a blank space; its lifted copy follows the pointer. */
+.entry-card.drag-space { background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; }
+.entry-card.drag-space > * { visibility: hidden; }
+.entry-card.lift-ghost { position: absolute; z-index: 40; margin: 0; pointer-events: none; box-shadow: var(--shadow-lg, 0 10px 24px rgba(0, 0, 0, 0.35)); transform-origin: center; }
 .entry-head { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 24px; }
 .entry-tools { display: flex; align-items: center; margin-left: auto; }
 /* The grip, ⋯, ⧉ and ×: small to look at, but with room to hit (bigger on touch screens). */
