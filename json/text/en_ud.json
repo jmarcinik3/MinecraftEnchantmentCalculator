@@ -197,12 +197,12 @@
             "one": "ǝɯᴉʇ {count} pǝsn :ʞɹoʍ ɹoᴉɹԀ",
             "other": "sǝɯᴉʇ {count} pǝsn :ʞɹoʍ ɹoᴉɹԀ"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "˙uᴉ s,ʇᴉ ǝᵷɹǝɯ ɥɔɐǝ oʇ ꞁǝʌǝꞁ {levels} sppɐ ʞɹoʍ ɹoᴉɹd sʇI",
-            "other": "˙uᴉ s,ʇᴉ ǝᵷɹǝɯ ɥɔɐǝ oʇ sꞁǝʌǝꞁ {levels} sppɐ ʞɹoʍ ɹoᴉɹd sʇI"
-        },
-        "prior_work_none": "˙ʇsoɔ ɐɹʇxǝ ou os 'ꞁᴉʌuɐ uɐ uo pǝsn ɹǝʌǝN",
+        "edit_entry": "Edit",
+        "tab_enchantments": "sʇuǝɯʇuɐɥɔuƎ",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "ʞɹoʍ ɹoᴉɹԀ {count}",
         "edit_line": "ʇᴉ ǝʌoɯ oʇ ʎɹʇuǝ ɹǝɥʇouɐ oʇuo ᵷɐɹp ɹo 'sʇuǝɯʇuɐɥɔuǝ ǝᵷuɐɥƆ",
         "picker_label": "ʎɹʇuǝ sᴉɥʇ uo sʇuǝɯʇuɐɥɔuƎ",
         "picker_chosen": "uoᴉʇɔǝs sʇuǝɯʇuɐɥɔuƎ ǝɥʇ uᴉ uǝsoɥƆ",

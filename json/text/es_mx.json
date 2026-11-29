@@ -197,12 +197,12 @@
             "one": "Trabajo anterior: usado {count} vez",
             "other": "Trabajo anterior: usado {count} veces"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Su trabajo anterior añade {levels} nivel a cada combinación en la que entra.",
-            "other": "Su trabajo anterior añade {levels} niveles a cada combinación en la que entra."
-        },
-        "prior_work_none": "Nunca se ha usado en un yunque, así que no cuesta más.",
+        "edit_entry": "Editar",
+        "tab_enchantments": "Encantamientos",
+        "tab_details": "Detalles",
+        "kind": "Tipo",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Trabajo anterior {count}",
         "edit_line": "Cambia los encantamientos, o arrástralo a otra entrada para moverlo",
         "picker_label": "Encantamientos de esta entrada",
         "picker_chosen": "Elegidos en la sección Encantamientos",

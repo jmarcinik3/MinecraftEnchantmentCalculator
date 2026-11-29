@@ -197,12 +197,12 @@
             "one": "Vörarbeit: eenmal bruukt",
             "other": "Vörarbeit: {count}-mal bruukt"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "De Vörarbeit vun den Indrag geev elk Kombinatschoon, in de he is, {levels} Level dorto.",
-            "other": "De Vörarbeit vun den Indrag geev elk Kombinatschoon, in de he is, {levels} Level dorto."
-        },
-        "prior_work_none": "Noch nie an den Amboss bruukt, dorüm keen extra Kosten.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Verzauberungen",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Vörarbeit {count}",
         "edit_line": "Verzauberungen ännern oder op en anneren Indrag tehn, um se to verschuven",
         "picker_label": "Verzauberungen op disen Indrag",
         "picker_chosen": "Im Afscnitt Verzauberungen wählt",

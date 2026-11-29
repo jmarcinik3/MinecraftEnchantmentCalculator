@@ -197,12 +197,12 @@
             "one": "Prior-work: usa {count} vez",
             "other": "Prior-work: usa {count} vezi"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Ci prior-work aggia {levels} atai per kada meta.",
-            "other": "Ci prior-work aggia {levels} atai per kada meta."
-        },
-        "prior_work_none": "Nul usa sur bigorna, sen ekstra treng.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Taikai",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Prior-work {count}",
         "edit_line": "Ansia taikai, au tira sur altra entri per moka",
         "picker_label": "Taikai sur ci entri",
         "picker_chosen": "Sentaken en Taikai-sekcion",

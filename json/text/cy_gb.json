@@ -225,16 +225,12 @@
             "few": "Gwaith blaenorol: wedi'i ddefnyddio {count} gwaith",
             "many": "Gwaith blaenorol: wedi'i ddefnyddio {count} gwaith"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Mae ei waith blaenorol yn ychwanegu {levels} lefel at bob uno y mae ynddo.",
-            "two": "Mae ei waith blaenorol yn ychwanegu {levels} lefel at bob uno y mae ynddo.",
-            "other": "Mae ei waith blaenorol yn ychwanegu {levels} lefel at bob uno y mae ynddo.",
-            "zero": "Mae ei waith blaenorol yn ychwanegu {levels} lefel at bob uno y mae ynddo.",
-            "few": "Mae ei waith blaenorol yn ychwanegu {levels} lefel at bob uno y mae ynddo.",
-            "many": "Mae ei waith blaenorol yn ychwanegu {levels} lefel at bob uno y mae ynddo."
-        },
-        "prior_work_none": "Heb ei ddefnyddio ar einion erioed, felly dim cost ychwanegol.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Hudoliaethau",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Gwaith blaenorol {count}",
         "edit_line": "Newid hudoliaethau, neu lusgo i gofnod arall i'w symud",
         "picker_label": "Hudoliaethau ar y cofnod hwn",
         "picker_chosen": "Wedi'u dewis yn yr adran Hudoliaethau",

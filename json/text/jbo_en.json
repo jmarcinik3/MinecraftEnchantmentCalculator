@@ -197,12 +197,12 @@
             "one": "prior work: pa'u {count} kei",
             "other": "prior work: pa'u {count} kei"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "lo ka prior work cu sinxa {levels} nivelo ca ro sinxa.",
-            "other": "lo ka prior work cu sinxa {levels} nivelo ca ro sinxa."
-        },
-        "prior_work_none": "nai pa'u jdini ka'e anvil, do nai kosta sinxa.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "sorcu",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "prior work {count}",
         "edit_line": "nu basti lo sorcu, ja'o nu tirna ke'a ca ro nu jai ja'o nu movi",
         "picker_label": "lo sorcu ca lo nu jai ca'e",
         "picker_chosen": "cuxna ca lo nu sorcu ke jimda'izbe",

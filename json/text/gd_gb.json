@@ -211,14 +211,12 @@
             "few": "Obair roimhe: air a cleachdadh {count} uairean",
             "other": "Obair roimhe: air a cleachdadh {count} uair"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Cuiridh an obair roimhe aige {levels} ìre ris gach aonadh anns a bheil e.",
-            "two": "Cuiridh an obair roimhe aige {levels} ìre ris gach aonadh anns a bheil e.",
-            "few": "Cuiridh an obair roimhe aige {levels} ìrean ris gach aonadh anns a bheil e.",
-            "other": "Cuiridh an obair roimhe aige {levels} ìre ris gach aonadh anns a bheil e."
-        },
-        "prior_work_none": "Cha deach a chleachdadh air innealtair riamh, mar sin chan eil cosgais a bharrachd ann.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Geasan",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Obair roimhe {count}",
         "edit_line": "Atharraich na geasan, no slaod gu inntrigeadh eile gus a ghluasad",
         "picker_label": "Geasan air an inntrigeadh seo",
         "picker_chosen": "Air a thaghadh san earrann Geasan",

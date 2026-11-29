@@ -225,16 +225,12 @@
             "few": "Obar a-varr: usys {count} gwaith",
             "many": "Obar a-varr: usys {count} gwaith"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Y obar a-varr a ynwedh {levels} lefel dhe bub kevrenyans may fo.",
-            "two": "Y obar a-varr a ynwedh {levels} lefel dhe bub kevrenyans may fo.",
-            "other": "Y obar a-varr a ynwedh {levels} lefel dhe bub kevrenyans may fo.",
-            "zero": "Y obar a-varr a ynwedh {levels} lefel dhe bub kevrenyans may fo.",
-            "few": "Y obar a-varr a ynwedh {levels} lefel dhe bub kevrenyans may fo.",
-            "many": "Y obar a-varr a ynwedh {levels} lefel dhe bub kevrenyans may fo."
-        },
-        "prior_work_none": "Nyns yw bys vtu usys war anwan, indelma nyns eus kost ynwedhes.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Hussow",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Obar a-varr {count}",
         "edit_line": "Chanjya hussow, po tenna dhe enrolyans aral dhe'y ywedhe",
         "picker_label": "Hussow war an enrolyans ma",
         "picker_chosen": "Dewisys y'n rann Hussow",

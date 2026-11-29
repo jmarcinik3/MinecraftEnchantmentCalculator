@@ -197,12 +197,12 @@
             "one": "Ọrụ mbụ: ejirila ya {count} ugboro",
             "other": "Ọrụ mbụ: ejirila ya {count} ugboro"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Ọrụ mbụ ya na-agbakwunye {levels} ọkwa n'ime mgbakọ ọ bụla ọ nọ ya.",
-            "other": "Ọrụ mbụ ya na-agbakwunye {levels} ọkwa n'ime mgbakọ ọ bụla ọ nọ ya."
-        },
-        "prior_work_none": "Ejighị ya na anvil, ya mere enweghị ego ọzọ.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Enchantments",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Ọrụ mbụ {count}",
         "edit_line": "Gbanwee enchantments, ma ọ bụ dọpụta ya gaa n'ntinye ọzọ iji banye ya",
         "picker_label": "Enchantments n'ntinye a",
         "picker_chosen": "Ahọrọla n'akụkụ Enchantments",

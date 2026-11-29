@@ -197,12 +197,12 @@
             "one": "Eerder werk: {count} keer gebruikt",
             "other": "Eerder werk: {count} keer gebruikt"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Het eerdere werk voegt {levels} level toe aan elke combinatie waarin het zit.",
-            "other": "Het eerdere werk voegt {levels} levels toe aan elke combinatie waarin het zit."
-        },
-        "prior_work_none": "Nooit op een aambeeld gebruikt, dus geen extra kosten.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Betoveringen",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Eerder werk {count}",
         "edit_line": "Betoveringen wijzigen, of naar een andere invoer slepen om hem te verplaatsen",
         "picker_label": "Betoveringen op deze invoer",
         "picker_chosen": "Gekozen in het gedeelte Betoveringen",

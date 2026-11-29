@@ -197,12 +197,12 @@
             "one": "Travail antérieur : utilisé {count} fois",
             "other": "Travail antérieur : utilisé {count} fois"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Son travail antérieur ajoute {levels} niveau à chaque fusion où il figure.",
-            "other": "Son travail antérieur ajoute {levels} niveaux à chaque fusion où il figure."
-        },
-        "prior_work_none": "Jamais utilisé sur une enclume, donc aucun coût supplémentaire.",
+        "edit_entry": "Modifier",
+        "tab_enchantments": "Enchantements",
+        "tab_details": "Détails",
+        "kind": "Type",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Travail antérieur {count}",
         "edit_line": "Modifier les enchantements, ou glisser sur une autre entrée pour le déplacer",
         "picker_label": "Enchantements de cette entrée",
         "picker_chosen": "Choisis dans la section Enchantements",

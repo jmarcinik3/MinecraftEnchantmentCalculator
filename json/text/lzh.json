@@ -197,12 +197,12 @@
             "other": "前工：用{count}次",
             "one": "前工：用{count}次"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "other": "其前工於每次合併增{levels}階。",
-            "one": "其前工於每次合併增{levels}階。"
-        },
-        "prior_work_none": "未嘗用於鐵砧，故無加費。",
+        "edit_entry": "Edit",
+        "tab_enchantments": "淬靈",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "前工 {count}",
         "edit_line": "易淬靈，或曳至他項以移之",
         "picker_label": "此項之淬靈",
         "picker_chosen": "於淬靈中所擇者",

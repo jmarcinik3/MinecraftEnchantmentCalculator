@@ -197,12 +197,12 @@
             "one": "Prědnja robota: upotrěbjena {count} raz",
             "other": "Prědnja robota: upotrěbjena {count} razy"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Jego prědnja robota dodaje {levels} uroveń v každoe sliváńje, v kotorom je.",
-            "other": "Jego prědnja robota dodaje {levels} urovně v každoe sliváńje, v kotorom je."
-        },
-        "prior_work_none": "Nikogda ne upotrěbjena na kovadle, tako bez dodatnej cěny.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Začarovanja",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Prědnja robota {count}",
         "edit_line": "Promeniti začarovanja, ili potegnuti na drugi zapis, čtoby ga premesti",
         "picker_label": "Začarovanja na tom zapisu",
         "picker_chosen": "Izbrano v razdělu Začarovania",

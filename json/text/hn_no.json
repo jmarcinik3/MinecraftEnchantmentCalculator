@@ -197,12 +197,12 @@
             "one": "Ætlað arbeiði: brúkt {count} ferð",
             "other": "Ætlað arbeiði: brúkt {count} ferðir"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Ætlað arbeiði leggur {levels} nivå afturat hvørjari samanslá sum tað er í.",
-            "other": "Ætlað arbeiði leggur {levels} nivå afturat hvørjari samanslá sum tað er í."
-        },
-        "prior_work_none": "Eingin ambolt-brúk, so eingin ekstra kostnaður.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Galdrar",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Ætlað arbeiði {count}",
         "edit_line": "Broyt galdrar, ella drag yvir á eina aðra oppføring fyri at flyta hana",
         "picker_label": "Galdrar á hesi oppføringini",
         "picker_chosen": "Valt í Galdrar-partinum",

@@ -197,12 +197,12 @@
             "one": "Prior work: yoozd {count} taim",
             "other": "Prior work: yoozd {count} taimz"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Its prior work addz {levels} levul to eech merj it's in.",
-            "other": "Its prior work addz {levels} levulz to eech merj it's in."
-        },
-        "prior_work_none": "Nevr yoozd on an anvil, so no xtra kost.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Enchantmints",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Prior work {count}",
         "edit_line": "Chanj enchantmints, or drag onto anuther entree to muv it",
         "picker_label": "Enchantmints on dis entree",
         "picker_chosen": "Pikd in teh Enchantmints section",

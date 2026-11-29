@@ -211,14 +211,12 @@
             "few": "Xogħol ta' qabel: intuża {count} darbiet",
             "many": "Xogħol ta' qabel: intuża {count} darbiet"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Ix-xogħol ta' qabel tiegħu iżid {levels} livell ma' kull magħqud li jkun fih.",
-            "other": "Ix-xogħol ta' qabel tiegħu iżid {levels} livelli ma' kull magħqud li jkun fih.",
-            "few": "Ix-xogħol ta' qabel tiegħu iżid {levels} livelli ma' kull magħqud li jkun fih.",
-            "many": "Ix-xogħol ta' qabel tiegħu iżid {levels} livelli ma' kull magħqud li jkun fih."
-        },
-        "prior_work_none": "Qatt ma ntuża fuq inkwina, għalhekk l-ebda spiża żejda.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Tisħriet",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Xogħol ta' qabel {count}",
         "edit_line": "Ibdel it-tisħriet, jew iġbed fuq dħul ieħor biex timmovih",
         "picker_label": "Tisħriet fuq dan id-dħul",
         "picker_chosen": "Magħżula fit-taqsima Tisħriet",

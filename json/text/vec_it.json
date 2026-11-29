@@ -197,12 +197,12 @@
             "one": "Lavoro precedente: dopara {count} vołta",
             "other": "Lavoro precedente: dopara {count} vołte"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "El so lavoro precedente el zonta {levels} łivèło a ogni fusion inte la quale el xe.",
-            "other": "El so lavoro precedente el zonta {levels} łivełi a ogni fusion inte la quale el xe."
-        },
-        "prior_work_none": "Mai dopara so l'incudene, quindi nissun costo in pì.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Incantesimi",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Lavoro precedente {count}",
         "edit_line": "Cambia incantesimi, o tira so un'altra voce par spostarlo",
         "picker_label": "Incantesimi de sta voce",
         "picker_chosen": "Sèrnìi inte la sezion Incantesimi",

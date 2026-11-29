@@ -197,12 +197,12 @@
             "one": "Virarbecht: eemol benotzt",
             "other": "Virarbecht: {count}-mol benotzt"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "D'Virarbecht vun deem Eintrag gëtt all Kombinatioun, an där en ass, {levels} Niveau dobäi.",
-            "other": "D'Virarbecht vun deem Eintrag gëtt all Kombinatioun, an där en ass, {levels} Niveauen dobäi."
-        },
-        "prior_work_none": "Ni um Amboss benotzt, dofir keng extra Käschten.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Verzauberungen",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Virarbecht {count}",
         "edit_line": "Verzauberungen änneren oder op en anere Eintrag zéien, fir se ze réckelen",
         "picker_label": "Verzauberungen op dësem Eintrag",
         "picker_chosen": "Am Beräich Verzauberungen gewielt",

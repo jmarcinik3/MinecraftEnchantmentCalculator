@@ -227,7 +227,6 @@ function slotUnit(card) {
 }
 
 // A part of a card, by its first class (the tooltip, the head strip, the summary...).
-const COPIES_OFFSET = { right: 8, bottom: 10 }; // the - / + from its slot's bottom-right corner (Style.css .copies-control)
 function partName(part) {
     return part.classList[0] || part.tagName;
 }
@@ -253,7 +252,6 @@ function cardGhost(card, unit, box, hide_slot) {
     const clone = inertCopy(card);
     const index = [...card.children].indexOf(unit);
     if (hide_slot && index >= 0) clone.children[index].style.visibility = "hidden"; // its room stays, so the rest is laid out as it was
-    if (hide_slot) clone.querySelectorAll(":scope > .copies-control").forEach(part => part.remove());
     clone.querySelectorAll(":scope > .slot-tip, :scope > .card-frame, :scope > .card-ghost").forEach(part => part.remove());
     clone.classList.remove("fresh", "flash", "highlight", "popover-open", "dragging", "drop-target", "merge-target", "drag-source", "morphing");
     for (const name of ["data-key", "data-index"]) clone.removeAttribute(name);
@@ -375,7 +373,7 @@ function morphCard(card, old, now, timing, how) {
     // (Where the old contents are a copy laid over the card, the new ones are simply there under it: only what has nothing going away over it fades in.)
     // (Always, even with the old contents' copy over it: the new tooltip fades in while the old one fades out, so every switch both shows it going
     // and coming; it was skipped where a copy lay over it, and then whether a tooltip faded depended on which view it came from.)
-    const fading = [...card.children].filter(child => child !== unit && !child.matches(".slot-tip, .copies-control") && getComputedStyle(child).opacity === "1" && !(keep && old.parts.has(partName(child))));
+    const fading = [...card.children].filter(child => child !== unit && !child.matches(".slot-tip") && getComputedStyle(child).opacity === "1" && !(keep && old.parts.has(partName(child))));
     const looks = (box, chrome) => ({ width: box.width + "px", height: box.height + "px", backgroundColor: chrome.background, borderColor: chrome.border, borderRadius: chrome.radius });
     const frame = h("div", { class: "card-frame", "aria-hidden": "true" });
     frame.style.left = frame.style.top = -now.chrome.width + "px";
@@ -409,54 +407,6 @@ function morphCard(card, old, now, timing, how) {
             if (!was || !is || child === unit) continue;
             animations.push(slideFrom(child, was.left - is.left - dx, was.top - is.top - dy, timing));
         }
-    }
-    // The stack count's - / + (in every view; always shown on touch) rides its slot's bottom-right corner, unfaded, and above every slot: a copy of it
-    // flies in the grid itself (a card is a layer of its own, so the slots of the cards after it would pass over the real one) while the real one hides.
-    const copies_flyers = [];
-    const slot_of = card.querySelector(".mc-slot");
-    for (const control of card.querySelectorAll(".copies-control")) {
-        if (!old.slot || !now.slot || !slot_of) continue;
-        // (Hidden ones too, at any width: with a mouse it shows only while its card is hovered, and the copy shows exactly when it would.)
-        // (Measured whole: the control and its - and + shown for a moment, as on hover; a count of 1 is nothing but them.)
-        const parts = [control, ...control.querySelectorAll(".copies-step")];
-        const shown = parts.map(part => part.style.display);
-        parts.forEach((part, i) => { part.style.display = i ? "inline-flex" : "flex"; });
-        const r = control.getBoundingClientRect(), s0 = slot_of.getBoundingClientRect();
-        parts.forEach((part, i) => { part.style.display = shown[i]; });
-        if (r.width < 1) continue;
-        // Where it sits by its slot: its right edge 8px past the slot's and its bottom 10px below (Style.css .copies-control, the same in every view
-        // and whether its - and + show). Not measured here: mid-switch the card is laid out as neither view, and that put it off by up to 15px.
-        const off = COPIES_OFFSET;
-        const fly = inertCopy(control);
-        fly.classList.add("copies-flyer");
-        fly.dataset.for = card.dataset.key;
-        // (On the page, fixed, not in the grid: the grid clips while its height eases, and cut the copies off under the slots of a short new row.
-        // Under the item bar, z-index 25.)
-        Object.assign(fly.style, { position: "fixed", left: "auto", bottom: "auto", margin: "0", zIndex: "20", pointerEvents: "none" });
-        document.body.append(fly);
-        control.style.visibility = "hidden";
-        copies_flyers.push({ fly, control, off });
-    }
-    // Each frame every copy is put by its own slot as that slot is drawn now (wherever its glide has got to), held by its right edge and bottom
-    // as the real one is, so it never drifts from its icon; and it shows what its real one would show (the control, and its - and + by the count).
-    if (copies_flyers.length) {
-        const grid = card.parentElement;
-        const follow = () => {
-            if (!copies_flyers.every(({ fly }) => fly.isConnected)) return;
-            const s = slot_of.getBoundingClientRect();
-            for (const entry of copies_flyers) {
-                const { fly, control } = entry;
-                fly.style.display = getComputedStyle(control).display;
-                const real_parts = control.querySelectorAll("*"), fly_parts = fly.querySelectorAll("*");
-                real_parts.forEach((part, i) => { if (fly_parts[i]) fly_parts[i].style.display = getComputedStyle(part).display; });                const { off } = entry;
-                // (By its left edge, from its width now: a fixed box's `right` counts from the window's edge, past the scrollbar.)
-                fly.style.right = "auto";
-                fly.style.left = s.right + off.right - fly.offsetWidth + "px";
-                fly.style.top = s.bottom + off.bottom - fly.offsetHeight + "px";
-            }
-            requestAnimationFrame(follow);
-        };
-        queueMicrotask(follow); // (first once the slot's glide is set up below, before anything is drawn)
     }
     // A change of view: the copy and remove buttons travel from where they were to where they are (in the grid beside the card, in a bare card so the
     // card's button rules reach them, unfaded: the old ones are hidden in the copy of the old contents, the real new ones until the end).
@@ -493,7 +443,6 @@ function morphCard(card, old, now, timing, how) {
     afterAnimation(animations, () => {
         frame.remove();
         if (ghost) ghost.remove();
-        for (const { fly, control } of copies_flyers) { fly.remove(); control.style.visibility = ""; }
         for (const { wrap, button } of tool_flyers) { wrap.remove(); button.style.visibility = ""; }
         card.classList.remove("morphing");
         if (unit) unit.style.zIndex = "";

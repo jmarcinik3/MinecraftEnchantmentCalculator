@@ -204,13 +204,12 @@
             "one": "Vürarbeit: eimohl jebruch",
             "other": "Vürarbeit: {count}-mohl jebruch"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "zero": "De Vürarbeit vun dämm Eintrag jitt jeder Kombinatioon, wo hee drin es, {levels} Levels dobei.",
-            "one": "De Vürarbeit vun dämm Eintrag jitt jeder Kombinatioon, wo hee drin es, {levels} Level dobei.",
-            "other": "De Vürarbeit vun dämm Eintrag jitt jeder Kombinatioon, wo hee drin es, {levels} Levels dobei."
-        },
-        "prior_work_none": "Noch nie am Amboss jebruch, dröm kein extra Kostte.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Verzauberunge",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Vürarbeit {count}",
         "edit_line": "Verzauberunge ändere oder op ene angere Eintrag ziehe, öm se ze verschewe",
         "picker_label": "Verzauberunge op dämm Eintrag",
         "picker_chosen": "Em Bereich Verzauberunge ussjesöck",

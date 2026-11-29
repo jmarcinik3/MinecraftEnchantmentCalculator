@@ -204,13 +204,12 @@
             "few": "Prethodni rad: korišćeno {count} puta",
             "other": "Prethodni rad: korišćeno {count} puta"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Njegov prethodni rad dodaje {levels} nivo svakom spajanju u kojem je.",
-            "few": "Njegov prethodni rad dodaje {levels} nivoa svakom spajanju u kojem je.",
-            "other": "Njegov prethodni rad dodaje {levels} nivoa svakom spajanju u kojem je."
-        },
-        "prior_work_none": "Nikada korišćeno na nakovnju, pa nema dodatnog troška.",
+        "edit_entry": "Уреди",
+        "tab_enchantments": "Začaranja",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Prethodni rad {count}",
         "edit_line": "Promeni začaranja ili povuci na drugi unos da ga premestiš",
         "picker_label": "Začaranja na ovom unosu",
         "picker_chosen": "Izabrano u odeljku Začaranja",

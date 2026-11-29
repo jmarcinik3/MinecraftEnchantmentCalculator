@@ -3,7 +3,7 @@ import { MAX_COPIES, clampCopies, maxPriorWork, movePriority, priorWorkPenalty, 
 import { TEXT } from "./Text.js";
 import { logic, nextBookId, state } from "./Store.js";
 import { $, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
-import { animateCards, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines } from "./Motion.js";
+import { animateCards, easeHeight, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines } from "./Motion.js";
 import { levelBar } from "./Wanted.js";
 import { dragToReorder } from "./Ranking.js";
 import { stepLimit } from "./Options.js";
@@ -179,10 +179,12 @@ function modeSwitch() {
 
 // One entry as the game draws it: a slot (with the stack count when there are several
 // copies) and a tooltip (its name, then its enchantments; "!" on ones not chosen in
-// section 1). Editable cards also have: the grip (drag to reorder), the slot as a
-// book/item switch, the copies and prior work badges (they open a small popover), the
-// tooltip's lines (tap: the picker, at that enchantment; drag onto another card: move
-// it there) and "+ Add enchantment" (the picker), duplicate (⧉) and remove (×).
+// section 1). The card only shows the entry: every change is made in its one menu (the
+// picker: enchantments, prior work, copies, book/item, duplicate, remove), the same in
+// every view and on every device. Editable cards open it from the slot, the prior work
+// badge, a tooltip line (at that enchantment; dragging a line onto another card moves it
+// there) or "+ Add enchantment" on an empty one; they also have the grip (drag to reorder)
+// and duplicate (⧉) and remove (×) as shortcuts the menu also has.
 // Read-only cards (Automatic) show a badge only when it isn't the default. In the List
 // view each entry is one row: a small slot, its enchantments (tap: the picker), the
 // badges and the buttons. In the Slots view an entry is only its slot (slotCell).
@@ -203,37 +205,32 @@ function entryCard(book, index, count, editable, unwanted) {
         icon(is_item ? state.item : "book"),
         copies > 1 ? h("span", { class: "stack-count", "aria-hidden": "true" }, copies) : null
     );
-    const switch_label = is_item ? TEXT.books.switch_to_book : TEXT.books.switch_to_item({ item: item_name });
-    const slot_button = editable ? h("button", {
-        type: "button", class: "entry-slot", "data-focus": "slot-" + key, title: switch_label, "aria-label": switch_label,
-        onclick: () => { book.type = is_item ? "book" : "item"; commit(); },
+    const menu_open = open === "enchant";
+    // The slot opens the entry's menu (and drags to preview a merge).
+    const slot_part = editable ? h("button", {
+        type: "button", class: "entry-slot popover-toggle", "data-focus": "slot-" + key, title: TEXT.books.edit_entry, "aria-label": name + ": " + TEXT.books.edit_entry,
+        "aria-expanded": String(menu_open),
+        onclick: () => togglePopover(book.id, "enchant", "slot-" + key),
         onpointerdown: event => mergeDrag(event, book)
-    }, slot, h("span", { class: "swap-glyph", "aria-hidden": "true" }, svgIcon("0 0 12 12", [
-        ["path", { d: "M1.5 4h8.5M8 2l2 2-2 2" }], ["path", { d: "M10.5 8H2M4 6l-2 2 2 2" }]
-    ], { fill: "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round", "stroke-linejoin": "round" }))) : slot;
-    // The corner of the slot edits the number of copies (− and +, the wheel changes it too).
+    }, slot) : slot;
     if (!editable) slot.addEventListener("pointerdown", event => mergeDrag(event, book));
-    const slot_part = editable ? h("div", { class: "entry-slot-wrap" }, slot_button, copiesControl(book, key, copies)) : slot;
 
-    // Copies show as the stack count on the slot (its corner edits them); prior work is an
-    // anvil badge only when it isn't 0. Without that badge an editable entry has a quiet ⋯
-    // that opens the prior work track, shown while the entry is hovered or focused (always on touch).
-    const work_open = open === "work";
-    const badge = (content, label) => {
-        if (!editable) return h("span", { class: "entry-badge", title: label, "aria-label": label }, content);
-        return h("button", {
-            type: "button", class: "entry-badge popover-toggle" + (work_open ? " open" : ""),
-            "data-focus": "work-" + key, "aria-label": label, title: TEXT.books.count_help,
-            "aria-expanded": String(work_open), onclick: () => togglePopover(book.id, "work", "work-" + key)
-        }, content);
-    };
-    const work_badge = prior_work ? badge([h("img", { class: "badge-anvil", src: "img/anvil.svg", alt: "" }), prior_work], TEXT.books.work_badge({ count: prior_work })) : null;
-    const more = editable && !work_badge ? h("button", {
-        type: "button", class: "entry-more popover-toggle" + (work_open ? " open" : ""), "data-focus": "more-" + key,
-        title: TEXT.books.count_help, "aria-label": TEXT.books.count_help, "aria-expanded": String(work_open),
-        onclick: () => togglePopover(book.id, "work", "more-" + key)
-    }, "⋯") : null;
-    const badges = work_badge || more ? h("div", { class: "entry-badges" }, work_badge, more) : null;
+    // Copies show as the stack count on the slot; prior work, when it isn't 0, as the tooltip's last line (in the List view, after the
+    // enchantments), in the game's gray. On an editable card that line opens the menu on its Details tab.
+    const work_label = TEXT.books.work_line({ count: prior_work });
+    const work_line = tag => !prior_work ? null : editable ? h("button", {
+        type: "button", class: tag + " work-line popover-toggle", "data-focus": "work-" + key, title: TEXT.books.prior_work_help,
+        onclick: () => togglePopover(book.id, "enchant", "work-" + key, null, "details")
+    }, work_label) : h(tag === "mc-ench" ? "div" : "span", { class: tag + " work-line" }, work_label);
+    const badges = null;
+    // A click anywhere on an editable card opens (or closes) its menu, like the slot; its own buttons (the grip, ⧉, ×, and
+    // the slot, badge and lines, which open it themselves) keep their clicks. A click that ends a line drag doesn't count.
+    const card_attrs = editable ? {
+        onclick: event => {
+            if (event.target.closest("button, input, a") || Date.now() - line_drag_ended < 400) return;
+            togglePopover(book.id, "enchant", "slot-" + key);
+        }
+    } : {};
     const tools = editable ? [
         h("button", {
             // popover-toggle: it opens the copy's picker, so its click isn't one "outside" it.
@@ -253,14 +250,15 @@ function entryCard(book, index, count, editable, unwanted) {
         // The slot already says book or item, so the row shows only the enchantments.
         const content = [
             text ? h("span", { class: "entry-summary-list" + (enchanted ? "" : " no-enchantments") },
-                flagged ? h("span", { class: "tag-flag", "aria-label": TEXT.books.unwanted_label, title: TEXT.books.unwanted_help }, "!") : null, text) : null
+                flagged ? h("span", { class: "tag-flag", "aria-label": TEXT.books.unwanted_label, title: TEXT.books.unwanted_help }, "!") : null, text) : null,
+            prior_work ? h("span", { class: "entry-summary-work work-line" }, work_label) : null
         ];
         const summary = editable ? h("button", {
             type: "button", class: "entry-summary popover-toggle" + (open === "enchant" ? " open" : ""), "data-focus": "add-" + key,
             title: TEXT.books.edit_list, "aria-label": name + ": " + (text || TEXT.books.add_enchantment), "aria-expanded": String(open === "enchant"),
             onclick: () => togglePopover(book.id, "enchant", "add-" + key)
         }, content) : h("span", { class: "entry-summary" }, content);
-        return h("div", { class: "entry-card compact" + (open ? " popover-open" : "") + (pointer_in === key ? " pointer-in" : ""), "data-index": index, "data-key": key, ...pointerIn(key) },
+        return h("div", { class: "entry-card compact" + (editable ? " opens-menu popover-toggle" : "") + (open ? " popover-open" : "") + (pointer_in === key ? " pointer-in" : ""), "data-index": index, "data-key": key, ...pointerIn(key), ...card_attrs },
             editable ? entryHandle(index, count) : null, slot_part, summary, badges, tools);
     }
 
@@ -285,12 +283,9 @@ function entryCard(book, index, count, editable, unwanted) {
         type: "button", "data-focus": "add-" + key, "aria-expanded": String(adding),
         onclick: () => togglePopover(book.id, "enchant", "add-" + key)
     };
-    // An entry with enchantments adds one from a small "+" in its name row (no line of its
-    // own on every card); an empty one spells it out.
-    let plus = null;
-    if (editable && enchanted) {
-        plus = h("button", { ...add_attrs, class: "entry-add-plus popover-toggle" + (adding ? " open" : ""), title: TEXT.books.add_enchantment_label, "aria-label": TEXT.books.add_enchantment_label }, "+");
-    } else if (editable) {
+    // An empty entry says "+ Add enchantment" (it opens the menu like the slot does).
+    const plus = null;
+    if (editable && !enchanted) {
         lines.push(h("button", { ...add_attrs, class: "mc-ench entry-add popover-toggle" + (adding ? " open" : "") }, TEXT.books.add_enchantment));
     }
 
@@ -301,16 +296,17 @@ function entryCard(book, index, count, editable, unwanted) {
         badges,
         editable ? h("div", { class: "entry-tools" }, tools) : null
     ) : null;
-    // The strip's buttons (grip, prior work, copy, remove) are one tab stop; Left and Right move along them (Up and Down on the grip reorder).
+    // The strip's buttons (grip, copy, remove) are one tab stop; Left and Right move along them (Up and Down on the grip reorder).
     if (head && editable) roving([...head.querySelectorAll("button")], 0, { prev: ["ArrowLeft"], next: ["ArrowRight"] });
-    return h("div", { class: "entry-card" + (head ? "" : " bare") + (open ? " popover-open" : "") + (pointer_in === key ? " pointer-in" : ""), "data-index": index, "data-key": key, ...pointerIn(key) },
+    return h("div", { class: "entry-card" + (head ? "" : " bare") + (editable ? " opens-menu popover-toggle" : "") + (open ? " popover-open" : "") + (pointer_in === key ? " pointer-in" : ""), "data-index": index, "data-key": key, ...pointerIn(key), ...card_attrs },
         slot_part,
         head,
         h("div", { class: "mc-tooltip entry-tooltip" },
             h("div", { class: "entry-title" },
                 h("div", { class: nameClass(logic.rarity(is_item ? state.item : "book", enchanted)) }, name),
                 plus),
-            lines
+            lines,
+            work_line("mc-ench")
         )
     );
 }
@@ -463,15 +459,6 @@ function shownView() {
 }
 
 // A shelf slot's tooltip hangs under it; shifted left (--tip-shift) just far enough to stay inside the section.
-// A card the keyboard is on shows its − / + (CSS `.keyboard-in`), until the focus leaves the card.
-document.addEventListener("focusin", event => {
-    const card = event.target.closest?.("#books .entry-card");
-    if (card && event.target.matches(":focus-visible")) card.classList.add("keyboard-in");
-});
-document.addEventListener("focusout", event => {
-    const card = event.target.closest?.("#books .entry-card");
-    if (card && !card.contains(event.relatedTarget)) card.classList.remove("keyboard-in");
-});
 
 function placeShelfTip(cell) {
     const tip = cell.parentElement.querySelector(".slot-tip");
@@ -840,7 +827,7 @@ function chipDrag(event, ns, level) {
     });
 }
 
-// The open popover in section 2: { id: the entry's id, kind: "work" | "enchant",
+// The open menu in section 2 (an entry's one menu, the picker): { id: the entry's id, kind: "enchant",
 // toggle: the data-focus of the button that opened it, ns: an enchantment to show and
 // highlight in the picker (once) }, or null. `picker_all`: the picker also lists the
 // enchantments not chosen in section 1.
@@ -849,14 +836,16 @@ let picker_all = false;
 let picker_query = "";              // what is typed in the picker's search box
 const picker_mods_open = new Set(); // the mods whose group is open in the picker
 
-function togglePopover(id, kind, toggle, ns = null) {
+function togglePopover(id, kind, toggle, ns = null, tab = null) {
     const here = entry_popover && entry_popover.id === id && entry_popover.kind === kind;
     const previous = entry_popover && entry_popover.id;
     if (here && !ns) {
         entry_popover = null;
     } else {
         if (!here) { picker_all = false; picker_query = ""; }
-        entry_popover = { id, kind, toggle, ns };
+        // (A line tapped while it is open keeps its place and its tab line's spot; a line opens the Enchantments tab, the prior work badge Details.)
+        entry_popover = { id, kind, toggle, ns, place: here ? entry_popover.place : null, line: here ? entry_popover.line : null,
+            tab: tab || (ns ? "ench" : here ? entry_popover.tab : "ench") };
     }
     // Leaving a book that got no enchantments drops it, as closing its picker does.
     const left = previous != null && (!entry_popover || entry_popover.id !== previous)
@@ -867,13 +856,8 @@ function togglePopover(id, kind, toggle, ns = null) {
     } else renderBooks();
     // The picker goes after the whole grid, so the focus moves into it (the keys then work
     // there at once); Escape brings it back to the button that opened it.
-    if (entry_popover && entry_popover.kind === "enchant") focusPicker(entry_popover.ns);
-    else if (entry_popover) {
-        const first = document.querySelector("#books .entry-popover.count button:not(:disabled)");
-        if (first) first.focus({ preventScroll: true });
-        const pop = document.querySelector("#books .entry-popover.count");
-        if (pop) scrollToView(pop); // (as the picker does: opened from a card near the window's foot, it was below it, unseen)
-    }
+    // The page doesn't scroll to it: the popover lengthens the page, so it is there to scroll down to.
+    if (entry_popover) focusPicker(entry_popover.ns, false);
     if (entry_popover && entry_popover.ns) entry_popover.ns = null; // highlighted once, not on every redraw
 }
 
@@ -883,81 +867,104 @@ export function openPicker(book) {
     if (open && isPlainBook(open)) dropBook(open);
     picker_all = false;
     picker_query = "";
-    entry_popover = { id: book.id, kind: "enchant", toggle: "add-" + book.id, ns: null };
+    entry_popover = { id: book.id, kind: "enchant", toggle: "add-" + book.id, ns: null, tab: "ench" };
 }
 
-// Brings the picker into view and puts the focus on a level bar: `ns`'s, or the first.
-export function focusPicker(ns = null) {
+// Puts the focus on a level bar of the picker (`ns`'s, or the first) and, with `reveal`, brings it into view (a new entry's: Add book, ⧉).
+export function focusPicker(ns = null, reveal = true) {
     const picker = document.querySelector("#books .entry-popover.enchant");
     if (!picker) return;
     const row = ns && picker.querySelector(`.picker-row[data-ns="${ns}"]`);
-    const bar = (row || picker).querySelector(".level-bar");
+    // (On the Details tab, which has no level bars, the focus goes to its tab.)
+    const bar = (row || picker).querySelector(".level-bar") || picker.querySelector('.entry-tab[aria-selected="true"]');
     if (bar) bar.focus({ preventScroll: true });
-    scrollToView(row || picker);
+    if (reveal) scrollToView(row || picker);
 }
 
-// The popover goes in the grid (so it can be as wide as the grid) just under its card.
-// "count" is the copies and prior work steppers, lined up with its card; "enchant" is
-// the enchantment picker, the grid's full width.
+// The menu goes in the grid (so it can be as wide as the grid) just under its card.
 function placePopover(grid) {
     const book = state.books.find(other => other.id === entry_popover.id);
     const card = grid.querySelector(`.entry-card[data-key="${book.id}"]`);
-    const popover = entry_popover.kind === "enchant" ? enchantPicker(book) : countPopover(book);
+    const popover = enchantPicker(book);
     grid.append(popover);
-    popover.style.top = card.offsetTop + card.offsetHeight + 6 + "px";
-    // The copies and prior work popovers line up with their card (kept inside the grid).
-    if (entry_popover.kind !== "enchant") popover.style.left = Math.max(0, Math.min(card.offsetLeft, grid.clientWidth - popover.offsetWidth)) + "px";
-}
-
-// "work": the anvil track, one icon per use.
-function countPopover(book) {
-    return h("div", { class: "entry-popover count", role: "group", "aria-label": TEXT.books.prior_work_help }, workRow(book, book.id));
+    // Placed under its card when it opens, then kept there while it stays open in the same view: adding or taking off an
+    // enchantment changes the card's height, and the menu must not move under the pointer.
+    const view = shownView();
+    if (!entry_popover.place || entry_popover.place.view !== view) entry_popover.place = { view, top: card.offsetTop + card.offsetHeight + 6 };
+    popover.style.top = entry_popover.place.top + "px";
 }
 
 function setCopies(book, value) {
     book.copies = clampCopies(value);
 }
 
-// Prior work as anvils, like a level bar: tap the nth for n uses (the last one again takes one
-// off, the 0 clears) or press and drag across them (the choice is made on release), with what
-// it costs under them. The keyboard presses them one by one.
+// Prior work as a level bar of game slots, 0 then I, II, III… (the numerals in the same slots, size and columns as an
+// enchantment's level bar, the 0 in a column of its own to their left, so in the picker they line up with the levels above), each with the extra levels it adds to every merge
+// (2^n - 1) in green under its numeral. The slots up to the count are lit; 0 is lit only when there is none.
+// Tap one (the lit top one again takes one off) or press and drag across them (the choice is made on release);
+// one tab stop (role slider), arrows step it.
 function workRow(book, key) {
     const prior_work = book.prior_work || 0;
     const max = Math.max(prior_work, Math.min(8, maxPriorWork(stepLimit())));
-    const penalty = priorWorkPenalty(prior_work);
-    const set = value => { book.prior_work = value; commit(); };
-    const pips = [h("button", {
-        type: "button", class: "anvil-pip zero", "data-focus": "pop-work-" + key + "-0", "aria-label": TEXT.books.work_badge({ count: 0 }),
-        "aria-pressed": String(prior_work === 0), onclick: event => { if (event.detail === 0) set(0); }
-    }, "0")];
-    for (let uses = 1; uses <= max; uses++) {
-        pips.push(h("button", {
-            type: "button", class: "anvil-pip" + (uses <= prior_work ? " on" : ""), "data-focus": "pop-work-" + key + "-" + uses,
-            "aria-label": TEXT.books.work_badge({ count: uses }), "aria-pressed": String(uses <= prior_work),
-            onclick: event => { if (event.detail === 0) set(prior_work === uses ? uses - 1 : uses); }
-        }, h("img", { src: "img/anvil.svg", alt: "", draggable: "false" })));
-    }
-    const show = value => pips.forEach((pip, index) => {
-        pip.classList.toggle("on", index > 0 && index <= value);
-        pip.setAttribute("aria-pressed", String(index === 0 ? value === 0 : index <= value));
-    });
-    // The count under the pointer, by position, so a drag also works over the gaps.
-    const at = x => {
-        let value = 0;
-        pips.forEach((pip, index) => { if (x >= pip.getBoundingClientRect().left) value = index; });
-        return value;
+    const set = value => { book.prior_work = Math.max(0, Math.min(max, value)); commit(); };
+    const cells = [];
+    for (let uses = 0; uses <= max; uses++) cells.push(h("span", { class: "level-seg work-seg" + (uses === 0 ? " zero" : ""), "aria-hidden": "true" },
+        uses === 0 ? "0" : roman(uses), uses ? h("small", { class: "work-cost" }, "+" + priorWorkPenalty(uses)) : null));
+    const show = value => cells.forEach((cell, index) => cell.classList.toggle("filled", index === 0 ? value === 0 : index <= value));
+    show(prior_work);
+    // The slot under the pointer, or the nearest (the bar wraps past V, as a long level bar does).
+    const at = (x, y) => {
+        let best = 0, far = Infinity;
+        cells.forEach((cell, index) => {
+            const r = cell.getBoundingClientRect();
+            const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+            if (d < far) { far = d; best = index; }
+        });
+        return best;
     };
-    const track = h("div", { class: "anvil-pips" }, pips);
+    const track = h("div", {
+        class: "work-bar", role: "slider", tabindex: "0", "data-focus": "pop-work-" + key,
+        "aria-label": TEXT.books.prior_work, "aria-valuemin": "0", "aria-valuemax": String(max), "aria-valuenow": String(prior_work),
+        "aria-valuetext": TEXT.books.work_badge({ count: prior_work }),
+        onkeydown: event => {
+            const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+            const to = step ? prior_work + step : event.key === "Home" ? 0 : event.key === "End" ? max : null;
+            if (to == null) return;
+            event.preventDefault();
+            set(to);
+        }
+    }, cells[0], h("span", { class: "work-levels" }, cells.slice(1),
+        // The prior work the level limit rules out shows as the level bar's faint empty track, so the row is always whole fives.
+        Array.from({ length: Math.max(5, Math.ceil(max / 5) * 5) - max }, () => h("span", { class: "level-gap", "aria-hidden": "true" }))));
     scrubber(track, {
-        at: event => at(event.clientX), show, prevent: true,
+        at: event => at(event.clientX, event.clientY), show, prevent: true,
         done: (start, value, moved) => set(moved ? value : start > 0 && start === prior_work ? start - 1 : start),
         cancel: () => show(prior_work)
     });
     return h("div", { class: "work-row" },
         h("span", { class: "stepper-label", title: TEXT.books.prior_work_help }, TEXT.books.prior_work),
-        track,
-        h("p", { class: "popover-note" }, penalty ? TEXT.books.prior_work_cost({ levels: penalty }) : TEXT.books.prior_work_none)
+        track
     );
+}
+
+// Copies in the entry's menu.
+function copiesRow(book, key) {
+    const copies = book.copies || 1;
+    const step = (delta, label, disabled, text) => h("button", {
+        type: "button", class: "btn small copies-row-step", "aria-label": label, title: label, "data-focus": "pick-copies-" + key + (delta < 0 ? "-minus" : "-plus"), disabled,
+        onpointerdown: event => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            holdRepeat(event, () => { setCopies(book, (book.copies || 1) + delta); renderBooks(); }, { done: commit });
+        },
+        onclick: event => { if (event.detail === 0) { setCopies(book, copies + delta); commit(); } }
+    }, text);
+    return h("div", { class: "copies-row", role: "group", "aria-label": TEXT.books.copies },
+        h("span", { class: "stepper-label", title: TEXT.books.copies_help }, TEXT.books.copies),
+        h("span", { class: "copies-controls" },
+            step(-1, TEXT.books.decrease_label({ label: TEXT.books.copies }), copies <= 1, "−"),
+            h("span", { class: "copies-row-count", "aria-live": "polite" }, "×" + copies),
+            step(1, TEXT.books.increase_label({ label: TEXT.books.copies }), copies >= MAX_COPIES, "+")));
 }
 
 // The card under the pointer, kept across redraws: a card drawn anew under a still pointer isn't
@@ -971,33 +978,8 @@ function pointerIn(key) {
     };
 }
 
-// The slot's bottom-right corner: − and + under the stack count (which is inside the slot, as in the game), (shown on hover or
-// focus, always on touch). Holding a button repeats (the cards redraw on each step, the
-// results once when it is let go); scrolling over the corner adds or takes one off.
-function copiesControl(book, key, copies) {
-    const step = (delta, label, disabled, text) => h("button", {
-        type: "button", class: "copies-step", "aria-label": label, "data-focus": "copies-" + key + (delta < 0 ? "-minus" : "-plus"), disabled,
-        onpointerdown: event => {
-            if (event.button !== 0) return;
-            event.preventDefault();
-            event.stopPropagation();
-            holdRepeat(event, () => { setCopies(book, (book.copies || 1) + delta); renderBooks(); }, { done: commit });
-        },
-        // A keyboard press (no pointer) steps once.
-        onclick: event => { if (event.detail === 0) { setCopies(book, copies + delta); commit(); } }
-    }, text);
-    return h("span", {
-        class: "copies-control" + (copies > 1 ? " has" : ""), role: "group", title: TEXT.books.copies_edit({ count: copies }),
-        "aria-label": TEXT.books.copies_edit({ count: copies }),
-        onwheel: event => { event.preventDefault(); setCopies(book, copies + (event.deltaY < 0 ? 1 : -1)); commit(); }
-    },
-        step(-1, TEXT.books.decrease_label({ label: TEXT.books.copies }), copies <= 1, "−"),
-        step(1, TEXT.books.increase_label({ label: TEXT.books.copies }), copies >= MAX_COPIES, "+"));
-}
-
 // The slots view: an entry is only its slot (glint, stack count); its tooltip shows on hover
-// or focus and a click opens the picker. Copies are on the slot's corner; Duplicate, Remove and
-// prior work are in the picker.
+// or focus and a click opens its menu (the picker), as every view's slot does.
 function slotCell(book, index, count, editable, unwanted) {
     const key = String(book.id);
     const is_item = book.type === "item";
@@ -1017,7 +999,7 @@ function slotCell(book, index, count, editable, unwanted) {
     const tip = h("div", { class: "slot-tip mc-tooltip", "aria-hidden": "true" },
         h("div", { class: nameClass(logic.rarity(is_item ? state.item : "book", enchanted)) }, name),
         logic.tooltipSort(list).map(e => enchLine(logic.displayName(e.namespace, e.level), logic.isCurse(e.namespace))),
-        prior_work ? h("div", { class: "mc-ench" }, TEXT.books.work_badge({ count: prior_work })) : null
+        prior_work ? h("div", { class: "mc-ench work-line" }, TEXT.books.work_line({ count: prior_work })) : null
     );
     const main = editable ? h("button", {
         type: "button", class: "slot-cell-button popover-toggle", "data-focus": "add-" + key, "aria-label": label,
@@ -1026,7 +1008,7 @@ function slotCell(book, index, count, editable, unwanted) {
         onpointerdown: event => mergeDrag(event, book)
     }, slot) : h("div", { class: "slot-cell-button", role: "img", tabindex: "0", "aria-label": label, onpointerdown: event => mergeDrag(event, book) }, slot);
     return h("div", { class: "entry-card slotcell" + (open ? " popover-open" : "") + (pointer_in === key ? " pointer-in" : ""), "data-index": index, "data-key": key, ...pointerIn(key) },
-        main, tip, editable ? copiesControl(book, key, copies) : null,
+        main, tip,
         // The grip in the corner reorders (drag it onto another slot, or use the arrow keys); the slot itself drags to preview a merge.
         editable ? entryHandle(index, count) : null);
 }
@@ -1060,13 +1042,23 @@ function enchantPicker(book) {
         },
             h("span", { class: "picker-name" }, logic.enchName(ns),
                 elsewhere ? h("span", { class: "note" }, TEXT.books.on_other_entry({ name: logic.enchName(elsewhere) })) : null),
+            // What this enchantment adds to the book's cost, as in the Enchantments section's rows ("+4": level × book multiplier).
+            level ? h("span", { class: "anvil-cost ench-cost", title: TEXT.wanted.cost_help({ levels: logic.bookCost(ns, level) }) }, TEXT.wanted.cost({ levels: logic.bookCost(ns, level) })) : null,
             elsewhere ? null : levelBar(ns, level, here ? [here] : [], value => setEntryLevel(book, ns, value), "pick-" + key + "-")
         );
     };
+    // Show all / Show fewer: the page's fold chevron (right while folded, down while open) with the count it would add, easing the picker's height as every fold does.
+    const more_label = picker_all ? TEXT.books.show_fewer : TEXT.books.show_all({ count: hidden });
     const more = wanted.length && (rest.length || modded.length) && (picker_all || hidden) ? h("button", {
-        type: "button", class: "picker-more", "data-focus": "pick-more-" + key,
-        onclick: () => { picker_all = !picker_all; renderBooks(); }
-    }, picker_all ? TEXT.books.show_fewer : TEXT.books.show_all({ count: hidden })) : h("span");
+        type: "button", class: "picker-more", "data-focus": "pick-more-" + key, "aria-expanded": String(picker_all),
+        onclick: () => {
+            const from = document.querySelector("#books .entry-popover.enchant")?.getBoundingClientRect().height;
+            picker_all = !picker_all;
+            renderBooks();
+            const pop = document.querySelector("#books .entry-popover.enchant");
+            if (pop && from != null) easeHeight(pop, from);
+        }
+    }, h("span", { class: "fold-chevron", "aria-hidden": "true" }), more_label) : null;
     const search = h("input", {
         type: "search", class: "picker-search", value: picker_query, "data-focus": "pick-search", placeholder: TEXT.books.picker_search,
         "aria-label": TEXT.books.picker_search,
@@ -1077,18 +1069,20 @@ function enchantPicker(book) {
             if (again) again.setSelectionRange(picker_query.length, picker_query.length);
         }
     });
+    const menu = content => h("div", { class: "entry-popover enchant", role: "group", "aria-label": TEXT.books.picker_label },
+        entryTabs(book), content, h("div", { class: "popover-foot" }, pickerButtons(book, key)));
+    if (entry_popover.tab === "details") return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-details-" + key }, detailsRows(book, key)));
     if (query) {
         const found = options.filter(ns => plain(logic.enchName(ns) + " " + logic.describe(ns)).includes(query));
-        return h("div", { class: "entry-popover enchant", role: "group", "aria-label": TEXT.books.picker_label },
-            search, found.length ? found.map(row) : h("p", { class: "hint" }, TEXT.books.picker_no_match),
-            h("div", { class: "popover-foot" }, h("span"), pickerButtons(book, key)));
+        return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-ench-" + key },
+            search, found.length ? found.map(row) : h("p", { class: "hint" }, TEXT.books.picker_no_match)));
     }
     const mod_rows = new Map();
     for (const ns of modded_shown) {
         if (!mod_rows.has(logic.modOf(ns))) mod_rows.set(logic.modOf(ns), []);
         mod_rows.get(logic.modOf(ns)).push(ns);
     }
-    return h("div", { class: "entry-popover enchant", role: "group", "aria-label": TEXT.books.picker_label },
+    return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-ench-" + key },
         search,
         wanted.length && (rest_shown.length || modded_shown.length) ? h("div", { class: "picker-head" }, TEXT.books.picker_chosen) : null,
         wanted.map(row),
@@ -1098,22 +1092,88 @@ function enchantPicker(book) {
             class: "mod-section", open: list.some(ns => book.enchantments[ns]) || picker_mods_open.has(mod),
             ontoggle: event => { if (event.target.open) picker_mods_open.add(mod); else picker_mods_open.delete(mod); }
         }, h("summary", {}, TEXT.wanted.mod_group({ name: mod, count: list.length })), list.map(row))),
-        books_view === "slots" ? workRow(book, key) : null,
-        h("div", { class: "popover-foot" }, more, pickerButtons(book, key))
-    );
+        more));
 }
 
-// The picker's foot buttons: (in the Slots view) switch kind, duplicate and remove, then Done.
+// The menu's two tabs, Enchantments | Details (the Details label ends with a summary: kind, copies, prior work). The purple line slides
+// from the old tab to the new one, and only the tab names above it are purple: a purple copy of the names lies over the plain labels,
+// clipped to the line's span, and moves with it (the plain labels and the summaries never change colour).
+function entryTabs(book) {
+    const key = book.id;
+    if (entry_popover.tab !== "details") entry_popover.tab = "ench";
+    const kind = book.type === "item" ? logic.itemName(state.item) : TEXT.books.book;
+    const items = [
+        ["ench", TEXT.books.tab_enchantments, String(Object.keys(book.enchantments).length)],
+        ["details", TEXT.books.tab_details, TEXT.books.details_summary({ kind, copies: book.copies || 1, work: book.prior_work || 0 })]
+    ];
+    const label = ([, name, note]) => [h("span", { class: "tab-name" }, name), h("span", { class: "tab-note" }, note)];
+    const choose = tab => {
+        if (entry_popover.tab === tab) return;
+        entry_popover.tab = tab;
+        renderBooks();
+        document.querySelector(`#books [data-focus="pick-tab-${tab}"]`)?.focus({ preventScroll: true });
+    };
+    const buttons = items.map(item => h("button", {
+        type: "button", role: "tab", class: "entry-tab", "data-focus": "pick-tab-" + item[0], "aria-selected": String(entry_popover.tab === item[0]),
+        "aria-controls": "entry-" + item[0] + "-" + key, tabindex: entry_popover.tab === item[0] ? "0" : "-1",
+        onclick: () => choose(item[0]),
+        onkeydown: event => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); choose(item[0] === "ench" ? "details" : "ench"); } }
+    }, label(item)));
+    const overlay = h("div", { class: "entry-tabs-overlay", "aria-hidden": "true" }, items.map(item => h("span", { class: "entry-tab" }, label(item))));
+    const line = h("div", { class: "entry-tab-line" });
+    const bar = h("div", { class: "entry-tabs", role: "tablist" }, buttons, overlay, line);
+    requestAnimationFrame(() => {
+        if (!bar.isConnected || !entry_popover) return;
+        const box = bar.getBoundingClientRect();
+        const chosen = bar.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+        if (!chosen) return;
+        const to = { left: chosen.left - box.left, width: chosen.width };
+        const from = entry_popover.line || to;
+        const room = box.width;
+        const place = p => ({ left: p.left + "px", width: p.width + "px" });
+        const clip = p => ({ clipPath: `inset(0px ${room - p.left - p.width}px 0px ${p.left}px)` });
+        const timing = { duration: motionOk() ? 280 : 0, easing: "cubic-bezier(0.25, 0.8, 0.25, 1)", fill: "both" };
+        line.animate([place(from), place(to)], timing);
+        overlay.animate([clip(from), clip(to)], timing);
+        entry_popover.line = to;
+    });
+    return bar;
+}
+
+// The Details tab: Kind (book or the item), Copies, Prior work.
+function detailsRows(book, key) {
+    const is_item = book.type === "item";
+    const set = type => { if (book.type !== type) { book.type = type; commit(); } };
+    const option = (type, name, icon_ns) => h("button", { type: "button", class: "kind-option", "data-focus": "pick-kind-" + type + "-" + key, "aria-pressed": String(is_item === (type === "item")), onclick: () => set(type) },
+        icon(icon_ns, true), name);
+    return [
+        h("div", { class: "kind-row" }, h("span", { class: "stepper-label" }, TEXT.books.kind),
+            h("span", { class: "kind-switch", role: "group", "aria-label": TEXT.books.kind },
+                option("book", TEXT.books.book, "book"), option("item", logic.itemName(state.item), state.item))),
+        copiesRow(book, key),
+        workRow(book, key)
+    ];
+}
+
+// The menu's foot buttons, icons with their names as labels, in two groups: duplicate, then remove and Done.
+const LINE = { fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" };
+const FOOT_ICONS = {
+    duplicate: () => svgIcon("0 0 16 16", [["rect", { x: "5.5", y: "5.5", width: "8", height: "8", rx: "1.5" }], ["path", { d: "M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" }]], LINE),
+    remove: () => svgIcon("0 0 16 16", [["path", { d: "M4 4l8 8M12 4l-8 8" }]], LINE),
+    done: () => svgIcon("0 0 16 16", [["path", { d: "M3 8.5l3.2 3.2L13 5" }]], { ...LINE, "stroke-width": "1.9" })
+};
+function footButton(label, focus, onclick, ...contents) {
+    return h("button", { type: "button", class: "btn small foot-icon", "data-focus": focus, title: label, "aria-label": label, onclick }, ...contents);
+}
 function pickerButtons(book, key) {
     return [
-        books_view === "slots" ? h("span", { class: "foot-actions" },
-            h("button", { type: "button", class: "btn small", "data-focus": "pick-type-" + key,
-                onclick: () => { book.type = book.type === "item" ? "book" : "item"; commit(); } },
-                book.type === "item" ? TEXT.books.switch_to_book : TEXT.books.switch_to_item({ item: logic.itemName(state.item) })),
-            h("button", { type: "button", class: "btn small", "data-focus": "pick-dup-" + key, onclick: () => duplicateEntry(book) }, TEXT.books.duplicate_short),
-            h("button", { type: "button", class: "btn small", "data-focus": "pick-remove-" + key,
-                onclick: () => removeEntry(book, document.querySelector(`#books .entry-card[data-key="${key}"]`)) }, TEXT.books.remove_short)) : null,
-        h("button", { type: "button", class: "btn small", "data-focus": "pick-done-" + key, onclick: () => closePopover(true) }, TEXT.books.done)
+        h("span", { class: "foot-actions" },
+            footButton(TEXT.books.duplicate_short, "pick-dup-" + key, () => duplicateEntry(book), FOOT_ICONS.duplicate())),
+        // Remove and Done, a group of their own (the gap before it is the one between groups).
+        h("span", { class: "foot-actions foot-end" },
+            footButton(TEXT.books.remove_short, "pick-remove-" + key,
+                () => removeEntry(book, document.querySelector(`#books .entry-card[data-key="${key}"]`)), FOOT_ICONS.remove()),
+            footButton(TEXT.books.done, "pick-done-" + key, () => closePopover(true), FOOT_ICONS.done()))
     ];
 }
 

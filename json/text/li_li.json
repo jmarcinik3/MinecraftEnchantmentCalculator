@@ -197,12 +197,12 @@
             "one": "Vreuger wirk: {count} keer gebroek",
             "other": "Vreuger wirk: {count} keer gebroek"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Zien vreuger wirk veug {levels} nivo toe aan elke sjamelsjmeltinge doe 't inzit.",
-            "other": "Zien vreuger wirk veug {levels} nivo's toe aan elke sjamelsjmeltinge doe 't inzit."
-        },
-        "prior_work_none": "Nooit op e aambeeld gebroek, dus gein extra kosete.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Betoverkes",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Vreuger wirk {count}",
         "edit_line": "Betoverkes verangere, of sleep nao e angere inveur óm 't te verplaatse",
         "picker_label": "Betoverkes op dees inveur",
         "picker_chosen": "Gekoze in 't deil Betoverkes",

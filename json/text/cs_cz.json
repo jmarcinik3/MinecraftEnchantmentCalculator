@@ -211,14 +211,12 @@
             "many": "Předchozí práce: použito {count}krát",
             "other": "Předchozí práce: použito {count}krát"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Jeho předchozí práce přidá {levels} úroveň ke každému spojení, ve kterém je.",
-            "few": "Jeho předchozí práce přidá {levels} úrovně ke každému spojení, ve kterém je.",
-            "many": "Jeho předchozí práce přidá {levels} úrovní ke každému spojení, ve kterém je.",
-            "other": "Jeho předchozí práce přidá {levels} úrovní ke každému spojení, ve kterém je."
-        },
-        "prior_work_none": "Nikdy nepoužito na kovadlině, takže bez příplatku.",
+        "edit_entry": "Upravit",
+        "tab_enchantments": "Očarování",
+        "tab_details": "Podrobnosti",
+        "kind": "Druh",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Předchozí práce {count}",
         "edit_line": "Změň očarování, nebo řádek přetáhni na jinou položku a přesuň ho",
         "picker_label": "Očarování na této položce",
         "picker_chosen": "Vybráno v sekci Očarování",

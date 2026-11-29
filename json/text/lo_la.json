@@ -190,11 +190,12 @@
             "plural": "count",
             "other": "ງານກ່ອນໜ້າ: ໃຊ້ແລ້ວ {count} ຄັ້ງ"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "other": "ງານກ່ອນໜ້າຂອງມັນເພີ່ມ {levels} ລະດັບໃຫ້ແຕ່ລະການລວມທີ່ມັນຢູ່."
-        },
-        "prior_work_none": "ບໍ່ເຄີຍໃຊ້ໃນໂຕະເຫຼັກ, ດັ່ງນັ້ນບໍ່ມີຄ່າເພີ່ມ.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "ການຮວາຍມົນ",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "ງານກ່ອນໜ້າ {count}",
         "edit_line": "ປ່ຽນການຮວາຍມົນ, ຫຼື ລາກໄປອີກລາຍການເພື່ອຍ້າຍມັນ",
         "picker_label": "ການຮວາຍມົນໃນລາຍການນີ້",
         "picker_chosen": "ເລືອກໄວ້ໃນສ່ວນການຮວາຍມົນ",

@@ -197,12 +197,12 @@
             "one": "Iṣẹ́ àtijọ́: a ti lò ó ní ìgbà {count}",
             "other": "Iṣẹ́ àtijọ́: a ti lò ó ní ìgbà {count}"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Iṣẹ́ àtijọ́ rẹ̀ fi ipele {levels} kún ìdàpọ̀ kọ̀ọ̀kan tí ó wà nínú rẹ̀.",
-            "other": "Iṣẹ́ àtijọ́ rẹ̀ fi ipele {levels} kún ìdàpọ̀ kọ̀ọ̀kan tí ó wà nínú rẹ̀."
-        },
-        "prior_work_none": "A kò lò ó lórí anvil rí, nítorí náà kò sí owó afikún.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Enchantments",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Iṣẹ́ àtijọ́ {count}",
         "edit_line": "Yí àwọn enchantment pada, tàbí fà á sí ìwọlé mìíràn láti sí i",
         "picker_label": "Àwọn enchantment lórí ìwọlé yìí",
         "picker_chosen": "Ti yàn ní apá Enchantments",

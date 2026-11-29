@@ -197,12 +197,12 @@
             "one": "Prior work: {count} lo'lu'pu'",
             "other": "Prior work: {count} lo'lu'pu'"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "prior work Daj {levels} patlh chel mIw Hoch.",
-            "other": "prior work Daj {levels} patlh chel mIw Hoch."
-        },
-        "prior_work_none": "'achme' lo'lu'be'pu', vaj Huch chel pagh.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "tlheHmey",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "prior work {count}",
         "edit_line": "enchantments yIchenmoH, pagh 'e' yIqoy",
         "picker_label": "Doch vetlh tlheHmey",
         "picker_chosen": "tlheHmey Daq wIvlu'pu'",

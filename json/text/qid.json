@@ -197,12 +197,12 @@
             "one": "Prior work: soedah dipakai {count} kali",
             "other": "Prior work: soedah dipakai {count} kali"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Prior work-nja menambah {levels} level pada tiap penggaboengan jang melibatkannja.",
-            "other": "Prior work-nja menambah {levels} level pada tiap penggaboengan jang melibatkannja."
-        },
-        "prior_work_none": "Belum pernah dipakai di landasan, djadi tidak ada biaja tambahan.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Pesona",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Prior work {count}",
         "edit_line": "Oebah pesona, atau seret ke entri lain oentoek memindahkannja",
         "picker_label": "Pesona pada entri ini",
         "picker_chosen": "Dipilih di bagian Pesona",

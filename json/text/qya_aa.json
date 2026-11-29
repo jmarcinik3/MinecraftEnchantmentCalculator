@@ -197,12 +197,12 @@
             "one": "Prior-work: úsina {count} lúmë",
             "other": "Prior-work: úsina {count} lúmi"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Priorë-hyarmë tanga {levels} tarmë ilya ilyë.",
-            "other": "Priorë-hyarmë tanga {levels} tarmë ilya ilyë."
-        },
-        "prior_work_none": "Ú-úsina anvil, ar ú-ëa tarmë enya.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Enchantments",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Prior-work {count}",
         "edit_line": "Ána anwë, or nasta ar hya ómë ar ána.",
         "picker_label": "Anwë ar ómë sina",
         "picker_chosen": "Cárina ar Anwë-hyarmë",

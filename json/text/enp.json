@@ -197,12 +197,12 @@
             "one": "Earlier work: used {count} time",
             "other": "Earlier work: used {count} times"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Its earlier work adds {levels} rank to each merge it is in.",
-            "other": "Its earlier work adds {levels} ranks to each merge it is in."
-        },
-        "prior_work_none": "Never used on an anvil, so no extra cost.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Galements",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Earlier work {count}",
         "edit_line": "Change galements, or drag onto another entry to move it",
         "picker_label": "Galements on this entry",
         "picker_chosen": "Chosen in the Galements section",

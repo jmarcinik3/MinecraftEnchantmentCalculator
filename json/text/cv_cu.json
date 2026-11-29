@@ -197,12 +197,12 @@
             "one": "Малтанхи ĕç: {count} хутчен усă курнă",
             "other": "Малтанхи ĕç: {count} хутчен усă курнă"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Унăн малтанхи ĕçĕ унта кĕрекен ҳăр кушăва {levels} кĕтес хушать.",
-            "other": "Унăн малтанхи ĕçĕ унта кĕрекен ҳăр кушăва {levels} кĕтес хушать."
-        },
-        "prior_work_none": "Сунталта ҫук хыпар усă курман, унăн тата хакĕ çук.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Ӑрӑмсем",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Малтанхи ĕç {count}",
         "edit_line": "Ӑрӑмсене улăштарăр е тепĕр ҫырăва сĕрсе илсе кайăр",
         "picker_label": "Ку ҫырăвра ӑрӑмсем",
         "picker_chosen": "Ӑрӑмсем вырăнĕнче суйласа илнĕ",

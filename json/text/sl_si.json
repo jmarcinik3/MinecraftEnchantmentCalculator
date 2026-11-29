@@ -211,14 +211,12 @@
             "few": "Prejšnje delo: uporabljeno {count}-krat",
             "other": "Prejšnje delo: uporabljeno {count}-krat"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Njegovo prejšnje delo doda {levels} raven vsaki združitvi, v kateri je.",
-            "two": "Njegovo prejšnje delo doda {levels} ravni vsaki združitvi, v kateri je.",
-            "few": "Njegovo prejšnje delo doda {levels} ravni vsaki združitvi, v kateri je.",
-            "other": "Njegovo prejšnje delo doda {levels} ravni vsaki združitvi, v kateri je."
-        },
-        "prior_work_none": "Nikoli uporabljeno na nakovalu, zato brez dodatnega stroška.",
+        "edit_entry": "Uredi",
+        "tab_enchantments": "Začaranja",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Prejšnje delo {count}",
         "edit_line": "Spremeni začaranja ali povleci na drug vnos, da ga premakneš",
         "picker_label": "Začaranja na tem vnosu",
         "picker_chosen": "Izbrano v razdelku Začaranja",

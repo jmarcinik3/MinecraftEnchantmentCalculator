@@ -197,12 +197,12 @@
             "one": "Prioritaria laboro: uzita {count} foyo",
             "other": "Prioritaria laboro: uzita {count} foyi"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Su prioritaria laboro adjuntas {levels} nivelo a cadun fuzo en qua it esas.",
-            "other": "Su prioritaria laboro adjuntas {levels} nivelii a cadun fuzo en qua it esas."
-        },
-        "prior_work_none": "Nikaze uzita sur anvil, do nula extra kosto.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Enchantementi",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Prioritaria laboro {count}",
         "edit_line": "Chanjar enchantementi, o trenar sur altra eniro por movar it",
         "picker_label": "Enchantementi sur ca eniro",
         "picker_chosen": "Elektita en la sekco Enchantementi",

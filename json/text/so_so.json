@@ -197,12 +197,12 @@
             "one": "Shaqada hore: waa la isticmaalay {count} jeer",
             "other": "Shaqada hore: waa la isticmaalay {count} jeer"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Shaqadeeda hore waxay ku daraysaa {levels} heer isku-dhafid kasta oo ay ku jirto.",
-            "other": "Shaqadeeda hore waxay ku daraysaa {levels} heer isku-dhafid kasta oo ay ku jirto."
-        },
-        "prior_work_none": "Anvil lama isticmaalin, sidaas darteed ma jiro kharash dheeri ah.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Sixirro",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Shaqada hore {count}",
         "edit_line": "Beddel sixirrada, ama jiid oo u gudub galitaan kale si aad u dhaqdho",
         "picker_label": "Sixirrada galitaankan",
         "picker_chosen": "Lagu doortay qaybta Sixirrada",

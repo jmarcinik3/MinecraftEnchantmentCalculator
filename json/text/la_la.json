@@ -197,12 +197,12 @@
             "one": "Opus prius: usus {count} tempore",
             "other": "Opus prius: usus {count} temporibus"
         },
-        "prior_work_cost": {
-            "plural": "levels",
-            "one": "Opus eius prius {levels} gradum adicit cuilibet coniunctioni in qua est.",
-            "other": "Opus eius prius {levels} gradus adicit cuilibet coniunctioni in qua est."
-        },
-        "prior_work_none": "Numquam in incude usus, itaque nullus sumptus additur.",
+        "edit_entry": "Edit",
+        "tab_enchantments": "Incantationes",
+        "tab_details": "Details",
+        "kind": "Kind",
+        "details_summary": "{kind} · ×{copies} · PW {work}",
+        "work_line": "Opus prius {count}",
         "edit_line": "Incantationes muta, vel in aliam partem trahe ut eam moveas",
         "picker_label": "Incantationes in hac parte",
         "picker_chosen": "Electae in parte Incantationum",
