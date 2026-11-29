@@ -1,7 +1,7 @@
 // The guided tour: a spotlight on each part of the real page, in turn, with a bubble that says what it is for (TEXT.tour).
 // Started from the header's Tour button. The page is not usable while it runs (only scrolled; no hover tooltips), so nothing changes under the spotlight.
 // Escape ends it; the arrow keys move between steps.
-import { h, motionOk } from "./Dom.js";
+import { h, motionOk, scrollBehavior } from "./Dom.js";
 import { openSection, tryExample } from "./App.js";
 import { TEXT } from "./Text.js";
 import { showStepCards } from "./Results.js";
@@ -27,8 +27,11 @@ const GROUPS = [...new Set(STEPS.map(step => step.group))].map(key => ({ key, st
 
 let tour = null;
 const HOLE_MS = 320;
+// The page's presses and clicks the tour stops while it runs (block).
+const BLOCKED = ["pointerdown", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "dragstart"];
+const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2); // (ease-in-out, quadratic)
 
-export function startTour() {
+function startTour() {
     if (tour) return;
     const hole = h("div", { class: "tour-hole", "aria-hidden": "true" });
     const title = h("h2", { class: "tour-title", id: "tour-title" });
@@ -61,7 +64,7 @@ export function startTour() {
     // The page can't be used while the tour runs, so nothing changes size under the spotlight; it still scrolls. The tour's layer takes the
     // pointer, so the page's hover tooltips stay hidden (CSS), and presses and clicks outside the bubble are stopped before the page sees them
     // (capture), so they neither act nor count as a click outside an open bubble (the step's "?" legend stays open), and the focus stays in it.
-    for (const type of ["pointerdown", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "dragstart"]) addEventListener(type, block, true);
+    for (const type of BLOCKED) addEventListener(type, block, true);
     addEventListener("focusin", keepFocus, true);
     const returnFocus = document.activeElement;
     tour = { root, hole, card, title, body, count, timeline, steps, back, next, index: 0, target: null, frame: 0, returnFocus };
@@ -123,7 +126,7 @@ function setLegend(open) {
 }
 
 function findTarget(step) {
-    return find(step.target) || (step.fallback ? find(step.fallback) : null);
+    return find(step.target);
 }
 function find(selectors) {
     for (const selector of selectors.split(/,\s*/)) {
@@ -181,13 +184,13 @@ function reveal(with_extra) {
         // (A phone where the part and a sheet at the bottom don't both fit: the sheet goes to the top, over the item bar, and the part under it.)
         const at_top = Boolean(sheet) && !step.header && r.height + sheet + 90 > innerHeight && r.height + sheet <= innerHeight;
         tour.card.classList.toggle("at-top", at_top);
-        if (at_top) { tour.scroll_goal = Math.max(0, Math.min(scrollY + r.top - sheet, document.documentElement.scrollHeight - innerHeight)); scrollTo({ top: tour.scroll_goal, behavior: motionOk() ? "smooth" : "auto" }); follow(); return; }
+        if (at_top) { tour.scroll_goal = Math.max(0, Math.min(scrollY + r.top - sheet, document.documentElement.scrollHeight - innerHeight)); scrollTo({ top: tour.scroll_goal, behavior: scrollBehavior() }); follow(); return; }
         // (Just under the sticky item bar, the screen's top otherwise: on a short phone every pixel counts.)
         const dock = document.querySelector("#item-dock:not([hidden])")?.getBoundingClientRect();
         const below = dock && dock.top <= 20 && dock.height < innerHeight / 2 ? dock.top + Math.min(dock.height, 90) + 8 : 12;
         const top = step.header ? 0 : scrollY + r.top - Math.max(below, Math.min(room - r.height - 8, (room - r.height) / 2));
         tour.scroll_goal = Math.max(0, Math.min(top, document.documentElement.scrollHeight - innerHeight));
-        scrollTo({ top: tour.scroll_goal, behavior: motionOk() ? "smooth" : "auto" });
+        scrollTo({ top: tour.scroll_goal, behavior: scrollBehavior() });
     }
     follow();
 }
@@ -261,7 +264,7 @@ function place() {
         tour.hole_t0 = performance.now();
     }
     const t = motionOk() ? Math.min(1, (performance.now() - tour.hole_t0) / HOLE_MS) : 1;
-    const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    const e = easeInOut(t);
     // (Once there, it is the part's own place at this frame's scroll, so it never drifts from the part.)
     // (...but only once the page's scroll has arrived too: a scroll slower than the ease jumped it to the part mid-scroll.)
     const now = t >= 1 && end_y === scrollY ? { left: r.left - pad, top: r.top - pad, right: r.right + pad, bottom: r.bottom + pad } : t >= 1 ? goal
@@ -300,7 +303,7 @@ function eased(goal) {
     let spot = goal;
     if (from && motionOk()) {
         const t = Math.min(1, (performance.now() - tour.card_t0) / HOLE_MS);
-        const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+        const e = easeInOut(t);
         if (t >= 1) tour.card_from = null;
         else spot = { left: from.left + (goal.left - from.left) * e, top: from.top + (goal.top - from.top) * e };
     }
@@ -316,7 +319,7 @@ function end() {
     removeEventListener("resize", resized);
     removeEventListener("scroll", place);
     const { root, returnFocus } = tour;
-    for (const type of ["pointerdown", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "dragstart"]) removeEventListener(type, block, true);
+    for (const type of BLOCKED) removeEventListener(type, block, true);
     removeEventListener("focusin", keepFocus, true);
     tour = null;
     if (motionOk()) root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-in" }).finished.then(() => root.remove(), () => root.remove());

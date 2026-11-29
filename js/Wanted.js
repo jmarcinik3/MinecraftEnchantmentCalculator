@@ -1,10 +1,10 @@
 // Section 1: the item and the enchantments it should end up with.
-import { EDITIONS, roman } from "./Logic.js";
+import { EDITIONS, roman, sameLevels, enchantmentList } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { conflicts_toggled, item_menu_open, language, logic, setConflictsToggled, setItemMenuOpen, setWantedReshaped, state, wanted_reshaped } from "./Store.js";
-import { $, afterAnimation, closeOnOutside, enchLine, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, writeStorage } from "./Dom.js";
+import { $, afterAnimation, closeDetails, closeOnOutside, enchLine, focusState, onViewportChange, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
 import { hoverProgress, last_result, running, searchShare, searchShown } from "./Calc.js";
-import { changeLines, closeRow, easeHeight, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, growSmoothly, inertCopy, openRow, rollLevelBar, slideWidth, snapshotLines } from "./Motion.js";
+import { changeLines, closeRow, easeHeight, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, growSmoothly, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
 import { anvilCell, foldIcon } from "./Results.js";
 import { nameField } from "./Options.js";
 import { floatBubble, infoTip } from "./Tips.js";
@@ -131,11 +131,7 @@ function sectionHeading() {
 
 // The restart arrow (Start over).
 function restartIcon() {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("class", "reset-icon"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
-    for (const d of ["M3 12a9 9 0 1 0 3-6.7", "M3 4v5h5"]) { const path = document.createElementNS(ns, "path"); path.setAttribute("d", d); svg.append(path); }
-    return svg;
+    return svgIcon("0 0 24 24", ["M3 12a9 9 0 1 0 3-6.7", "M3 4v5h5"].map(d => ["path", { d }]), { class: "reset-icon", "aria-hidden": "true" });
 }
 
 // Down to the steps (Anvil uses), opening the section if it is closed: the card's foot and the condensed bar both have the button.
@@ -148,9 +144,9 @@ function goToSteps() {
 // The one-line form of the item shown in the sticky bar once the page has scrolled (narrow windows): its slot, name and enchantments, and the cost;
 // clicking it goes back to the top.
 function itemMini() {
-    const chosen = Object.entries(state.wanted).map(([namespace, level]) => ({ namespace, level }));
+    const chosen = enchantmentList(state.wanted);
     // A tap (or Enter/Space) on the bar scrolls back to the top of the page.
-    const top = () => window.scrollTo({ top: 0, behavior: motionOk() ? "smooth" : "auto" });
+    const top = () => window.scrollTo({ top: 0, behavior: scrollBehavior() });
     const restart = h("button", {
         type: "button", class: "mini-reset", title: TEXT.page.reset_help, "aria-label": TEXT.page.reset,
         onclick: event => { event.stopPropagation(); resetEverything(); },
@@ -354,10 +350,10 @@ export function setupItemDock() {
             const r = el.getBoundingClientRect(), b = base();
             return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
         };
-        const full = { dock_h: dock.offsetHeight, item_h: P.item.offsetHeight, slot: rel(P.slot), name: rel(P.name), cost: rel(P.cost), reset: rel(P.reset), reset_icon: rel(P.reset && P.reset.querySelector(".reset-icon")), steps: rel(P.steps) };
+        const full = { dock_h: dock.offsetHeight, item_h: P.item.offsetHeight, slot: rel(P.slot), reset: rel(P.reset), steps: rel(P.steps) };
         dock.classList.add("condensed");
         const row = rel(P.row);
-        const cond = { item_h: P.item.offsetHeight, slot: rel(P.mini_slot), name: rel(P.mini_name), cost: rel(P.mini_cost), reset: rel(P.mini_reset), reset_icon: rel(P.mini_reset && P.mini_reset.querySelector(".reset-icon")), steps: rel(P.mini_steps), row, row_w: P.row.offsetWidth };
+        const cond = { item_h: P.item.offsetHeight, slot: rel(P.mini_slot), reset: rel(P.mini_reset), steps: rel(P.mini_steps), row, row_w: P.row.offsetWidth };
         dock.classList.remove("condensed");
         dock.style.height = full.dock_h + "px";
         geo = { full, cond, border: P.item.clientLeft };
@@ -628,23 +624,11 @@ function animatePick(group, old) {
     const now = group.querySelector(".switch-option.selected"); // None is an option too, so there always is one
     if (now && now.dataset.focus !== old.selected) {
         const look = getComputedStyle(now);
-        const was = old.selected && group.querySelector(`[data-focus="${old.selected}"]`);
+        const was = old.selected && group.querySelector(`[data-focus="${CSS.escape(old.selected)}"]`);
         if (was) fadeOption(was, selectedLook(look));
         fadeOption(now, QUIET_OPTION);
     }
     if (getComputedStyle(group).borderColor !== old.border) group.animate([{ borderColor: old.border }, {}], { duration: 300, easing: "ease-out" });
-}
-
-// The element with focus inside `box` (by its data-focus), so a redraw can put the
-// focus back where it was (the level bars and switches are rebuilt on every change).
-export function focusState(box) {
-    const active = document.activeElement;
-    return active && box.contains(active) && active.dataset.focus ? active.dataset.focus : null;
-}
-
-export function restoreFocus(box, key) {
-    const again = key && box.querySelector(`[data-focus="${key}"]`);
-    if (again) again.focus({ preventScroll: true });
 }
 
 // What a whole group is, by the first level of its conflict tree: "one" (every pair conflicts), "side" (the first level is a Pick a side: its
@@ -885,13 +869,7 @@ function wantedSearch() {
 
 // A small × in a circle: Remove all.
 function clearIcon() {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "clear-icon");
-    for (const d of ["M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13", "M5.5 5.5l5 5M10.5 5.5l-5 5"]) {
-        const path = document.createElementNS(ns, "path"); path.setAttribute("d", d); svg.append(path);
-    }
-    return svg;
+    return svgIcon("0 0 16 16", ["M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13", "M5.5 5.5l5 5M10.5 5.5l-5 5"].map(d => ["path", { d }]), { class: "clear-icon", "aria-hidden": "true" });
 }
 
 function searchInput() {
@@ -961,11 +939,7 @@ function showConflicts(chip, ns) {
 
 // Under the chip, kept on screen (above it near the window's foot).
 function placeConflictTip(chip) {
-    const rect = chip.getBoundingClientRect();
-    const tip = conflict_tip.getBoundingClientRect();
-    const below = rect.bottom + 6 + tip.height <= innerHeight;
-    conflict_tip.style.left = Math.max(8, Math.min(rect.left, innerWidth - tip.width - 8)) + "px";
-    conflict_tip.style.top = (below ? rect.bottom + 6 : rect.top - 6 - tip.height) + "px";
+    placeFloating(conflict_tip, chip.getBoundingClientRect());
 }
 
 function hideConflicts() {
@@ -999,8 +973,7 @@ export function setupConflictTips() {
         const chip = conflict_shown && chipOf(conflict_shown);
         if (chip && conflict_tip) placeConflictTip(chip); else if (conflict_tip) hideConflicts();
     };
-    document.addEventListener("scroll", follow, { capture: true, passive: true });
-    addEventListener("resize", follow);
+    onViewportChange(follow);
 }
 
 // The conflict brackets the user folded (by their first enchantment), in this visit.
@@ -1037,7 +1010,7 @@ function wantedHead(...controls) {
 // the button for the item menu: the item grid in a panel under it (in the card's flow
 // on phones), closed by picking, a click outside, or Escape.
 function wantedPreview() {
-    const chosen = Object.entries(state.wanted).map(([namespace, level]) => ({ namespace, level }));
+    const chosen = enchantmentList(state.wanted);
     const node = { item_namespace: state.item, enchantments: chosen, renamed: true };
     const cell = anvilCell(node, null, "preview");
     // Enchantments just added fade in (not on a new item, which redraws it all).
@@ -1116,8 +1089,6 @@ function fillCostMeter(line) {
 function flipWords(line, text, old_words, words, old_box) {
     const number = value => Number((value.match(/\d+/) || [])[0]);
     const up = !(number(words) < number(old_words)); // "No valid order" and the like flip up
-    const sign = up ? 1 : -1;
-    const options = { duration: 240, easing: "ease-in-out" };
     const line_box = line.getBoundingClientRect();
     const ghost = text.cloneNode(false);
     ghost.textContent = old_words;
@@ -1125,10 +1096,8 @@ function flipWords(line, text, old_words, words, old_box) {
     Object.assign(ghost.style, { position: "absolute", left: old_box.left - line_box.left + "px", top: old_box.top - line_box.top + "px", margin: "0", pointerEvents: "none" });
     line.style.position = "relative";
     line.append(ghost);
-    text.animate([{ transform: `translateY(${100 * sign}%)`, clipPath: up ? "inset(0 0 100% 0)" : "inset(100% 0 0 0)" }, { transform: "translateY(0)", clipPath: "inset(0 0 0 0)" }],
-        { ...options, fill: "backwards" });
-    ghost.animate([{ transform: "translateY(0)", clipPath: "inset(0 0 0 0)" }, { transform: `translateY(${-100 * sign}%)`, clipPath: up ? "inset(100% 0 0 0)" : "inset(0 0 100% 0)" }],
-        { ...options, fill: "forwards" }).finished.then(() => { ghost.remove(); line.style.position = ""; }, () => ghost.remove());
+    rollIn(text, up);
+    afterAnimation(rollOut(ghost, up), () => { ghost.remove(); line.style.position = ""; }, 450);
 }
 
 // The preview's name follows Rename as the results' tooltips do (renderResults calls updateCostMeter): typing a name redraws the results, not the item card.
@@ -1169,13 +1138,9 @@ export function setupItemMenu() {
     const close = () => { setItemMenuOpen(false); renderItem(); };
     closeOnOutside({
         open: () => item_menu_open,
-        inside: event => event.composedPath().some(el => el.classList && (el.classList.contains("item-menu") || el.classList.contains("item-menu-button"))),
+        inside: ".item-menu, .item-menu-button",
         close,
-        escape() {
-            close();
-            const button = document.querySelector(".item-menu-button");
-            if (button) button.focus();
-        }
+        refocus: () => $(".item-menu-button")
     });
 }
 
@@ -1186,7 +1151,6 @@ export function setupItemMenu() {
 function presetChips() {
     // An item this edition gives nothing has no presets (section 1 says so), but a saved setup that left everything out still says what.
     if (!logic.applicable(state.item).length) return savedWarning();
-    const same = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(ns => a[ns] === b[ns]);
     // Hovering (or focusing) a preset shows what it would change, as a game tooltip: + for
     // what it adds or raises, - for what it takes away.
     let compare = null;
@@ -1195,7 +1159,7 @@ function presetChips() {
         hideCompare();
         if (matchMedia("(hover: none)").matches) return;
         const lines = [];
-        for (const { namespace: ns, level } of logic.tooltipSort(Object.entries(wanted).map(([namespace, level]) => ({ namespace, level })))) {
+        for (const { namespace: ns, level } of logic.tooltipSort(enchantmentList(wanted))) {
             const changed = state.wanted[ns] !== level;
             lines.push(enchLine(logic.displayName(ns, level), logic.isCurse(ns), changed ? " changed" : ""));
         }
@@ -1209,9 +1173,7 @@ function presetChips() {
         // On the page itself, fixed under the chip: inside the card it would sit under the item's tooltip and be clipped while the card morphs into the
         // sticky bar (Wanted.js setupItemDock). The chip moves when the page scrolls, so the tooltip goes then.
         document.body.append(compare);
-        const at = chip.getBoundingClientRect();
-        compare.style.top = at.bottom + 4 + "px";
-        compare.style.left = Math.max(8, Math.min(at.left, innerWidth - compare.offsetWidth - 8)) + "px";
+        placeFloating(compare, chip.getBoundingClientRect(), { gap: 4, flip: false });
         addEventListener("scroll", hideCompare, { passive: true });
     };
     const hover = (wanted, warning = null) => ({
@@ -1225,10 +1187,10 @@ function presetChips() {
     const mine = saved.filter(setup => setup.item === state.item).map(setup => ({ setup, fit: setupFit(setup) })).filter(entry => entry.fit);
     // The header's Presets star is solid while one of these is the setup on screen (its chip lit), outlined otherwise.
     const button = $("#presets-menu > summary");
-    if (button) button.classList.toggle("active", mine.some(({ fit }) => Object.keys(fit.wanted).length > 0 && same(fit.wanted, state.wanted)));
+    if (button) button.classList.toggle("active", mine.some(({ fit }) => Object.keys(fit.wanted).length > 0 && sameLevels(fit.wanted, state.wanted)));
     const savedChip = ({ setup, fit }) => {
         const also = fit.changes.length ? TEXT.wanted.saved_also({ list: fit.changes }) : null;
-        const selected = Object.keys(fit.wanted).length > 0 && same(fit.wanted, state.wanted);
+        const selected = Object.keys(fit.wanted).length > 0 && sameLevels(fit.wanted, state.wanted);
         return h("span", { class: "saved-chip" + (selected ? " selected" : "") },
             h("button", {
                 type: "button", class: "preset mine" + (selected ? " selected" : ""), "aria-pressed": String(selected), "data-focus": "saved-" + setup.name,
@@ -1292,7 +1254,7 @@ export function renderPresetsMenu() {
     // A redraw (a group opening or closing, a preset removed) keeps the list where it was scrolled and the focus on the control that had it.
     const old_list = panel.querySelector(".presets-menu-groups");
     const scroll = old_list ? old_list.scrollTop : 0;
-    const focused = panel.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+    const focused = focusState(panel);
     const saved = readSaved();
     if (saved.length) askSavedMods();
     panel.replaceChildren(...h("div", {},
@@ -1304,8 +1266,7 @@ export function renderPresetsMenu() {
     ).childNodes);
     const list = panel.querySelector(".presets-menu-groups");
     if (list) list.scrollTop = scroll;
-    const again = focused && panel.querySelector(`[data-focus="${CSS.escape(focused)}"]`);
-    if (again) again.focus({ preventScroll: true });
+    restoreFocus(panel, focused);
 }
 let menu_saving = false; // the Presets menu's name box is open
 
@@ -1321,12 +1282,8 @@ function toggleMenuGroup(item, open, old_group) {
     const head = document.querySelector(`#presets-panel [data-focus="menu-item-${CSS.escape(item)}"]`);
     const group = head && head.closest(".presets-menu-group");
     if (!group || !motionOk()) return;
-    if (!open) { easeHeight(group, from, { fade: false }); return; }
-    const to = group.getBoundingClientRect().height;
-    if (copy) group.append(copy);
-    group.style.overflow = "hidden";
-    const done = () => { copy?.remove(); group.style.overflow = ""; };
-    afterAnimation(group.animate([{ height: from + "px" }, { height: to + "px" }], { duration: FOLD_MS, easing: FOLD_EASING }), done, FOLD_MS + 150);
+    // Opening, a copy of the old list stays in it while it grows (laid in after the new height is measured).
+    easeHeight(group, from, copy ? { during: () => { group.append(copy); return () => copy.remove(); } } : {});
 }
 
 function revealMenuGroup(item) {
@@ -1337,7 +1294,7 @@ function revealMenuGroup(item) {
     const box = list.getBoundingClientRect(), at = group.getBoundingClientRect();
     if (at.bottom <= box.bottom + 0.5) return; // (all of it shows already)
     const top = list.scrollTop + (at.height > list.clientHeight ? at.top - box.top : at.bottom - box.bottom);
-    list.scrollTo({ top, behavior: motionOk() ? "smooth" : "auto" });
+    list.scrollTo({ top, behavior: scrollBehavior() });
 }
 
 // The menu's saved presets, one group per item under its icon and name, the items in alphabetical order (in the page's language). Each group folds from its
@@ -1371,7 +1328,7 @@ async function loadSaved(setup) {
     saving_setup = false;
     const menu = $("#presets-menu");
     // (Chosen from the header's menu, which closes: the focus goes back to its button, not the page's top.)
-    if (menu && menu.open) { const inside = menu.contains(document.activeElement); menu.open = false; if (inside) menu.querySelector(":scope > summary")?.focus(); }
+    if (menu && menu.open) closeDetails(menu);
     saved_warning = fit.changes.length ? { item: fit.item, name: setup.name, changes: fit.changes } : null;
     if (!(await applySetup(setup))) { saved_warning = null; renderItem(); }
 }
@@ -1466,7 +1423,6 @@ function pickGroupsSection(members, found, short, label) {
             onclick: () => setWanted(ns, chosen(ns) ? 0 : logic.maxLevel(ns)) // (a pick that conflicts drops the ones it replaces)
         }, logic.enchName(ns), stray ? [h("span", { class: "bridge-mark", "aria-hidden": "true" }, "⇄"), h("span", { class: "sr-only" }, " (" + TEXT.wanted.group_stray_also + ")")] : null);
     };
-    const list = ids => names(ids).slice(0, 3).join(", ") + (ids.length > 3 ? "\u2026" : "");
     // The chips of a lane, then the strays that conflict with something in it.
     // `one`: exactly one of them can be taken (a Pick one), so they are radios; the strays beside them are toggles.
     const chips = (ids, title, one = false) => {

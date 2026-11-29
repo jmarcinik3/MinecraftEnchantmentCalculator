@@ -14,7 +14,7 @@ const TIERS = [3, 2, 1];
 const TIER_KEYS = { 3: "language_reviewed", 2: "language_moderate", 1: "language_draft" };
 
 // "EN", or "EN-GB" where a language has several.
-export const shortCode = code => FAMILIES[familyOf(code)].length > 1 ? code.toUpperCase().replace("_", "-") : familyOf(code).toUpperCase();
+const shortCode = code => FAMILIES[familyOf(code)].length > 1 ? code.toUpperCase().replace("_", "-") : familyOf(code).toUpperCase();
 
 // A family is named by its own language ("en" -> English): the code's own entry if there is one (fra_de, ksh...), else the first variant without its region.
 const familyName = family => {
@@ -106,7 +106,7 @@ export function setupLanguagePicker(container, { suggested, current, choose }) {
         open: () => open,
         inside: event => event.composedPath().includes(panel) || event.composedPath().includes(button),
         close: () => toggle(false),
-        escape: () => { toggle(false); button.focus(); }
+        refocus: () => button
     });
 
     // Redraws the labels (the page's language changed): the button, and the panel's text if it is open.

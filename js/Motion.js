@@ -50,20 +50,15 @@ export function growSmoothly(element, from, timing = null) {
     const animation = element.animate([{ height: from + "px" }, { height: to + "px" }], { duration, easing: timing ? timing.easing : "ease-out" });
     animation.id = "grow";
     // Back to its natural height once done. The timer covers a slide that never ends (a hidden tab), so it can never stay stuck.
-    let done = false;
-    const finish = () => {
-        if (done) return;
-        done = true;
+    afterAnimation(animation, () => {
         if (!element.getAnimations().some(a => a.id === "grow" && a !== animation)) element.classList.remove("resizing");
-    };
-    animation.finished.then(finish, finish);
-    setTimeout(finish, duration + 150);
+    }, duration + 150);
 }
 
 // New tooltip lines open from no height in their own place (and fade in), so the lines
 // below them slide down with the box, wherever in the list they were added. Same
 // duration and easing as growSmoothly, so the lines and the box move together.
-export function openLines(lines) {
+function openLines(lines) {
     if (!motionOk()) return;
     for (const line of lines) {
         const height = line.getBoundingClientRect().height;
@@ -94,7 +89,7 @@ function retireLine(node) {
 // (Frost Walker for Depth Strider: the new text rises from below, towards where it will
 // live), down if higher. A change of level alone rolls up for a higher level and down for a
 // lower one; anything else rolls up.
-export function rollLines(preview, old_lines) {
+function rollLines(preview, old_lines) {
     if (!motionOk()) return;
     const tooltip = preview.querySelector(".mc-tooltip");
     if (!tooltip) return;
@@ -121,8 +116,6 @@ export function rollLines(preview, old_lines) {
         const changes = now.map((line, index) => Number(line.dataset.level) - Number(old_lines[index] && old_lines[index].node.dataset.level)).filter(Number.isFinite);
         up = changes.length ? mean(changes) >= 0 : true;
     }
-    const sign = up ? 1 : -1;
-    const options = { duration: 240, easing: "ease-in-out" };
     for (let index = 0; index < Math.max(now.length, old_lines.length); index++) {
         const line = now[index];
         const old = old_lines[index];
@@ -130,17 +123,32 @@ export function rollLines(preview, old_lines) {
         if (line) {
             // Clipped to its own row while it rolls, so it never draws over the rows beside it.
             line.style.overflow = "clip";
-            afterAnimation(line.animate([{ transform: `translateY(${100 * sign}%)`, clipPath: up ? "inset(0 0 100% 0)" : "inset(100% 0 0 0)" }, { transform: "translateY(0)", clipPath: "inset(0 0 0 0)" }],
-                { ...options, fill: "backwards" }), () => { line.style.overflow = ""; }, 450);
+            afterAnimation(rollIn(line, up), () => { line.style.overflow = ""; }, 450);
         }
         if (old && old.box) {
             const ghost = retireLine(old.node);
             Object.assign(ghost.style, { position: "absolute", left: old.box.left + "px", top: old.box.top + "px", width: old.box.width + "px", height: old.box.height + "px", margin: "0", pointerEvents: "none", overflow: "clip" });
             tooltip.append(ghost);
-            afterAnimation(ghost.animate([{ transform: "translateY(0)", clipPath: "inset(0 0 0 0)" }, { transform: `translateY(${-100 * sign}%)`, clipPath: up ? "inset(100% 0 0 0)" : "inset(0 0 100% 0)" }],
-                { ...options, fill: "forwards" }), () => ghost.remove(), 450);
+            afterAnimation(rollOut(ghost, up), () => ghost.remove(), 450);
         }
     }
+}
+
+// FLIP: `el` slides from `dx`, `dy` px away (where it was drawn before a redraw) to where it is now.
+export function slideFrom(el, dx, dy, timing) {
+    return el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], timing);
+}
+
+// A counter's roll (rollLines, the cost line's words): the new text comes in from one edge of its row and the old one's copy leaves by the other,
+// each clipped to the row as it goes; `up` = the new one rises from below.
+const ROLL = { duration: 240, easing: "ease-in-out" };
+export function rollIn(el, up) {
+    return el.animate([{ transform: `translateY(${up ? 100 : -100}%)`, clipPath: up ? "inset(0 0 100% 0)" : "inset(100% 0 0 0)" }, { transform: "translateY(0)", clipPath: "inset(0 0 0 0)" }],
+        { ...ROLL, fill: "backwards" });
+}
+export function rollOut(ghost, up) {
+    return ghost.animate([{ transform: "translateY(0)", clipPath: "inset(0 0 0 0)" }, { transform: `translateY(${up ? -100 : 100}%)`, clipPath: up ? "inset(100% 0 0 0)" : "inset(0 0 100% 0)" }],
+        { ...ROLL, fill: "forwards" });
 }
 
 // The tooltip is as wide as its longest line; when that changes, its width slides from the
@@ -172,9 +180,7 @@ export function snapshotLines(tip) {
     const rect = tip.getBoundingClientRect();
     const lines = [...tip.querySelectorAll(".mc-ench[data-ns]")].map(line => {
         const line_rect = line.getBoundingClientRect();
-        const copy = line.cloneNode(true);
-        copy.removeAttribute("data-focus");
-        copy.setAttribute("tabindex", "-1");
+        const copy = inertCopy(line);
         copy.classList.remove("popover-toggle");
         return { ns: line.dataset.ns, node: copy, box: { left: line_rect.left - rect.left - tip.clientLeft, top: line_rect.top - rect.top - tip.clientTop, width: line_rect.width, height: line_rect.height } };
     });
@@ -194,7 +200,7 @@ export function changeLines(container, old_lines, fresh, same_size) {
 
 // Removed tooltip lines close the way new ones open: a copy stays in its place and folds
 // away (shrinking and fading), so the lines below slide up with the box instead of jumping.
-export function closeLines(preview, old_lines) {
+function closeLines(preview, old_lines) {
     if (!motionOk()) return;
     const tooltip = preview.querySelector(".mc-tooltip");
     if (!tooltip) return;
@@ -279,8 +285,6 @@ export function cardRects(box, ghosts = false) {
         rects.set(card.dataset.key, {
             ...relative(outline),
             slot: unit ? relative((card.querySelector(".mc-slot") || unit).getBoundingClientRect()) : null, // the slot itself: its wrapper can be wider (the slots view's button)
-            // The stack count's - / +, where it was (or where a flyer of it is, caught mid-switch): it flies from there (morphCard).
-            control: (() => { const c = document.querySelector(`body > .copies-flyer[data-for="${CSS.escape(card.dataset.key)}"]`) || card.querySelector(".copies-control"); const r = c && c.getBoundingClientRect(); return r && r.width >= 1 && getComputedStyle(c).visibility !== "hidden" ? relative(r) : null; })(),
             // The copy and remove buttons (⧉ and ×), where they were: they travel to their new places on a view change (morphCard).
             tools: Object.fromEntries(TOOLS.map(name => { const b = card.querySelector("." + name); const r = b && b.getBoundingClientRect(); return [name, r && r.width >= 1 && getComputedStyle(b).visibility !== "hidden" ? relative(r) : null]; })),
             parts: new Map([...card.children].filter(part => part !== unit).map(part => [partName(part), relative(part.getBoundingClientRect())])),
@@ -333,7 +337,7 @@ export function animateCards(box, old_rects, old_height, morph = false, leaving 
         const dx = old.left - now.left;
         const dy = old.top - now.top;
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-        card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], timing);
+        slideFrom(card, dx, dy, timing);
     }
     for (const spec of leaving) leaveInGrid(grid, spec, timing);
     const add = grid.querySelector(":scope > .entry-add-card");
@@ -391,7 +395,7 @@ function morphCard(card, old, now, timing, how) {
         ghost.style.left = now.left + "px";
         ghost.style.top = now.top + "px";
         card.parentElement.append(ghost);
-        animations.push(ghost.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], timing));
+        animations.push(slideFrom(ghost, dx, dy, timing));
         // (Exactly the card's box, so the card's edge is what cuts it.)
         animations.push(ghost.animate([{ width: old.width + "px", height: old.height + "px" }, { width: now.width + "px", height: now.height + "px" }], timing));
         // Its tooltip fades from the first frame (ease-out: most of the fade early, while the card's box is still closing over it), so it is seen
@@ -403,7 +407,7 @@ function morphCard(card, old, now, timing, how) {
             const was = old.parts.get(partName(child));
             const is = now.parts.get(partName(child));
             if (!was || !is || child === unit) continue;
-            animations.push(child.animate([{ transform: `translate(${was.left - is.left - dx}px, ${was.top - is.top - dy}px)` }, { transform: "none" }], timing));
+            animations.push(slideFrom(child, was.left - is.left - dx, was.top - is.top - dy, timing));
         }
     }
     // The stack count's - / + (in every view; always shown on touch) rides its slot's bottom-right corner, unfaded, and above every slot: a copy of it
@@ -423,10 +427,9 @@ function morphCard(card, old, now, timing, how) {
         // Where it sits by its slot: its right edge 8px past the slot's and its bottom 10px below (Style.css .copies-control, the same in every view
         // and whether its - and + show). Not measured here: mid-switch the card is laid out as neither view, and that put it off by up to 15px.
         const off = COPIES_OFFSET;
-        const fly = control.cloneNode(true);
+        const fly = inertCopy(control);
         fly.classList.add("copies-flyer");
         fly.dataset.for = card.dataset.key;
-        fly.setAttribute("aria-hidden", "true");
         // (On the page, fixed, not in the grid: the grid clips while its height eases, and cut the copies off under the slots of a short new row.
         // Under the item bar, z-index 25.)
         Object.assign(fly.style, { position: "fixed", left: "auto", bottom: "auto", margin: "0", zIndex: "20", pointerEvents: "none" });
@@ -462,9 +465,7 @@ function morphCard(card, old, now, timing, how) {
         for (const name of TOOLS) {
             const button = card.querySelector("." + name), was = old.tools?.[name], is = now.tools?.[name];
             if (!button || !was || !is) continue;
-            const fly = button.cloneNode(true);
-            fly.removeAttribute("data-focus");
-            fly.tabIndex = -1;
+            const fly = inertCopy(button);
             const wrap = h("div", { class: "entry-card tool-fly", "aria-hidden": "true" }, fly);
             wrap.inert = true;
             wrap.style.left = is.left + "px";
@@ -472,7 +473,7 @@ function morphCard(card, old, now, timing, how) {
             card.parentElement.append(wrap);
             const size = box => ({ width: box.width + "px", height: box.height + "px" });
             fly.style.boxSizing = "border-box";
-            animations.push(wrap.animate([{ transform: `translate(${was.left - is.left}px, ${was.top - is.top}px)` }, { transform: "none" }], timing));
+            animations.push(slideFrom(wrap, was.left - is.left, was.top - is.top, timing));
             animations.push(fly.animate([size(was), size(is)], timing));
             const in_copy = old.ghost?.querySelector("." + name);
             if (in_copy) in_copy.style.visibility = "hidden";
@@ -489,19 +490,14 @@ function morphCard(card, old, now, timing, how) {
         animations.push(child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: timing.duration * 0.55, delay: timing.duration * 0.15, easing: "ease-out", fill: "backwards" }));
     }
     // Back to the plain card once everything has played; the timer covers a hidden tab.
-    let done = false;
-    const finish = () => {
-        if (done) return;
-        done = true;
+    afterAnimation(animations, () => {
         frame.remove();
         if (ghost) ghost.remove();
         for (const { fly, control } of copies_flyers) { fly.remove(); control.style.visibility = ""; }
         for (const { wrap, button } of tool_flyers) { wrap.remove(); button.style.visibility = ""; }
         card.classList.remove("morphing");
         if (unit) unit.style.zIndex = "";
-    };
-    Promise.allSettled(animations.map(animation => animation.finished)).then(finish);
-    setTimeout(finish, timing.duration + 150);
+    }, timing.duration + 150);
 }
 
 // An element's box as keyframe values (its height, margins, paddings and borders), and the same all
@@ -543,20 +539,14 @@ export function slideSection(card, closing, apply) {
         body.animate([{ height: frame(from).height, opacity: closing ? 1 : 0 }, { height: frame(to).height, opacity: closing ? 0 : 1 }], { duration: MORPH_MS, easing: MORPH_EASING }),
         head.animate([{ marginBottom: frame(from).marginBottom }, { marginBottom: frame(to).marginBottom }], { duration: MORPH_MS, easing: MORPH_EASING })
     ];
-    let done = false;
-    const finish = () => {
-        if (done) return;
-        done = true;
+    card.finishSlide = afterAnimation(animations, () => {
         card.finishSlide = null;
         for (const animation of animations) animation.cancel();
         for (const element of fixed) element.style.flex = "";
         body.style.overflow = "";
         card.classList.remove("closing");
         if (closing) apply();
-    };
-    card.finishSlide = finish;
-    Promise.allSettled(animations.map(animation => animation.finished)).then(finish);
-    setTimeout(finish, MORPH_MS + 150);
+    }, MORPH_MS + 150);
 }
 
 // A box that has just appeared opens from no height and fades in; one that has gone (a copy of it,
@@ -599,23 +589,12 @@ export function leaveBar(anchor, old) {
     closeBox(wrap, MORPH_MS, MORPH_EASING);
 }
 
-// The coverage chips of a folded "All n reached" menu roll out of its chip one row at a
-// time (rollChipsIn, after the redraw that shows them; `old_height` is the strip's height
-// before) and back into it, the last row first (rollChipsOut, then `done` redraws).
-
+// The coverage chips of a folded "All n reached" menu roll out of its chip (rollChipsIn, after the redraw that shows them; `old_height` is the
+// strip's height before) and back into it (rollChipsOut, then `done` redraws), all at once.
 function chipRows(strip) {
     const summary = strip.querySelector(".cover-chip.summary");
-    const elements = [...strip.querySelectorAll(".cover-chip.ok:not(.summary)")];
-    const tops = [...new Set(elements.map(chip => Math.round(chip.getBoundingClientRect().top)))].sort((a, b) => a - b);
-    const filled = new Map(); // chips counted so far in each row
-    // Each chip with its row (0 = the first) and its place in that row.
-    const chips = elements.map(chip => {
-        const row = tops.indexOf(Math.round(chip.getBoundingClientRect().top));
-        const column = filled.get(row) || 0;
-        filled.set(row, column + 1);
-        return { chip, row, column };
-    });
-    return { summary, chips, rows: tops.length };
+    const chips = [...strip.querySelectorAll(".cover-chip.ok:not(.summary)")].map(chip => ({ chip }));
+    return { summary, chips };
 }
 
 // How far a chip sits from the summary chip: the ones on its row slide out from under it,
@@ -630,7 +609,7 @@ function fromSummary(summary, chip) {
 
 export function rollChipsIn(strip, old_height) {
     if (!motionOk()) return;
-    const { summary, chips, rows } = chipRows(strip);
+    const { summary, chips } = chipRows(strip);
     if (!summary || !chips.length) return;
     // All at once and at an even pace: each chip travels in a straight line out of the summary while the strip grows with them.
     growSmoothly(strip, old_height, { duration: CHIP_ROLL_MS, easing: "linear" });
@@ -641,7 +620,7 @@ export function rollChipsIn(strip, old_height) {
 }
 
 export function rollChipsOut(strip, done) {
-    const { summary, chips, rows } = chipRows(strip);
+    const { summary, chips } = chipRows(strip);
     if (!motionOk() || !summary || !chips.length) return done();
     const open = strip.getBoundingClientRect().height;
     for (const { chip } of chips) chip.style.display = "none";
@@ -721,7 +700,7 @@ export function animateChips(strip, old) {
         const dy = was.top - (box.top - base.top);
         const changed = was.short !== chip.classList.contains("short");
         if (!changed) {
-            if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) chip.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], timing);
+            if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) slideFrom(chip, dx, dy, timing);
             continue;
         }
         // A chip that changed state crosses over: a copy of the old one travels to the new place and fades
@@ -884,9 +863,7 @@ export function rollLevelBar(bar, old_levels, old_segments) {
         afterAnimation(out, remove, 900);
         animations.push(out);
     }
-    const settle = () => { bar.style.overflow = ""; };
-    Promise.allSettled(animations.map(animation => animation.finished)).then(settle);
-    setTimeout(settle, 1000);
+    afterAnimation(animations, () => { bar.style.overflow = ""; }, 1000);
 }
 
 // Eases `element` from the height it had (`from`) to its new one, like a section folding (FOLD_MS, FOLD_EASING); it clips while it
@@ -898,7 +875,7 @@ export function easeHeight(element, from, { duration = FOLD_MS, easing = FOLD_EA
     const to = element.getBoundingClientRect().height;
     if (Math.abs(to - from) < 1 || !motionOk()) return;
     if (overhang) element.style.clipPath = `inset(-${overhang}px -${overhang}px 0 -${overhang}px)`;
-    else element.style.overflow = "hidden";
+    else element.style.overflow = "clip"; // (clip, not hidden: a hidden box can be scrolled, and focusing inside it scrolled it)
     const restore = during && during();
     const clear = () => { element.style.overflow = ""; element.style.clipPath = ""; if (restore) restore(); };
     const frame = height => ({ height: height + "px", ...(fade ? { opacity: height ? 1 : 0 } : {}) });
@@ -958,18 +935,13 @@ export function foldDetails(details, open, inside = []) {
     if (Math.abs(to - from) < 1) return settle();
     details.style.overflow = "hidden";
     const animation = details.animate([{ height: from + "px" }, { height: to + "px" }], { duration: FOLD_MS, easing: FOLD_EASING });
-    let done = false;
-    const finish = () => {
-        if (done) return;
-        done = true;
+    details.finishFold = afterAnimation(animation, () => {
         details.finishFold = null;
         details.wantOpen = undefined;
         animation.cancel();
         details.style.overflow = "";
         settle();
-    };
-    details.finishFold = finish;
-    afterAnimation(animation, finish, FOLD_MS + 150);
+    }, FOLD_MS + 150);
 }
 
 // Section 4 switching between Steps, Slots and Tree (or Compact): each step travels from where it was to where it is
@@ -1151,7 +1123,7 @@ export function viewSnapshot(scroller) {
         const all_held = real(scroller, held);
         const parts = [...box.querySelectorAll(held)].map((part, i) => ({ el: kept[all_held.indexOf(part)], rect: rel(part), under: twin_held[i], icon: all_icons.indexOf((part.closest(".anvil-cell") || document.body).querySelector("[data-node]")) })).filter(part => part.rect.width >= 1 && part.rect.height >= 1);
         for (const part of parts) { part.under.style.visibility = "hidden"; part.el.style.visibility = "visible"; }
-        items.set(box.dataset.stepCard, { ...outline, parts, twin_bits, restoreRow: () => { if (twin_row) Object.assign(twin_row.style, { background: "", borderColor: "", outlineColor: "" }); }, classes: (scroller.querySelector(".rounds.timeline") || {}).className || "", chrome: chromeOf(getComputedStyle(box)), slots, twin, panel: panel && panel.width >= 1 ? { ...panel, chrome: chromeOf(getComputedStyle(row)) } : null });
+        items.set(box.dataset.stepCard, { ...outline, parts, twin_bits, restoreRow: () => { if (twin_row) Object.assign(twin_row.style, { background: "", borderColor: "", outlineColor: "" }); }, chrome: chromeOf(getComputedStyle(box)), slots, twin, panel: panel && panel.width >= 1 ? { ...panel, chrome: chromeOf(getComputedStyle(row)) } : null });
     });
     for (const part of [...copy.querySelectorAll("[data-step], [data-step-card], [data-entry-link], [data-view]"), ...held_copy.querySelectorAll("[data-step], [data-step-card], [data-entry-link], [data-view]")]) {
         for (const name of ["data-step", "data-step-card", "data-entry-link", "data-view"]) part.removeAttribute(name);
@@ -1169,7 +1141,6 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
     const dy = was.top - now.top;
     // The box (and the anvil panel's) is a frame in the overlay layer, not in the card: the card's transform and clip make a layer of their own, and
     // the old copy has to sit between the frames (layers -3 and -1) to be covered by the panel and not the card. Positions are in the scroller's visible box.
-    const scroller = box.closest(".steps-scroll");
     const frameOf = z => { const el = h("div", { class: "card-frame view-overlay", "aria-hidden": "true" }); el.style.cssText = `z-index: ${z}; left: 0; top: 0; width: 0; height: 0`; layer.append(el); return el; };
     const frame = frameOf("-3");
     const looks = (rect, chrome) => ({
@@ -1374,7 +1345,7 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
         // (At the start the card is still at its old place, so the part is too: shifted by the card's move, and by the icon's.)
         const start = { ...rect, left: rect.left + dx + follows.dx, top: rect.top + dy + follows.dy };
         animations.push(el.animate([{ clipPath: insetAround(was.panel, start) }, { clipPath: insetAround(now_panel, rect) }], timing));
-        animations.push(el.animate([{ transform: `translate(${follows.dx}px, ${follows.dy}px)` }, { transform: "none" }], timing));
+        animations.push(slideFrom(el, follows.dx, follows.dy, timing));
         animations.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, easing: "ease-out" }));
     }
     for (const { el, top, height } of reveals) {
@@ -1421,18 +1392,12 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
         animations.push(panel_frame.animate([looks(was.panel, was.panel.chrome), looks(now_panel, now_panel.chrome)], { ...timing, fill: "forwards" }));
     }
     // The old contents (the copy) stay exactly where they were while they fade out.
-    let done = false;
-    const finish = () => {
-        if (done) return;
-        done = true;
+    return afterAnimation(animations, () => {
         frame.remove();
         box.classList.remove("morphing");
         if (panel_frame) { panel_frame.remove(); row.classList.remove("morphing"); }
         for (const slot of moving.keys()) slot.style.zIndex = "";
-    };
-    Promise.allSettled(animations.map(animation => animation.finished)).then(finish);
-    setTimeout(finish, timing.duration + 150);
-    return finish;
+    }, timing.duration + 150);
 }
 
 // Called after the redraw with what viewSnapshot took. `container` holds the copy (position: relative).
@@ -1538,15 +1503,13 @@ export function morphView(scroller, container, old) {
                 if (k < 0) continue;
                 const [o] = unused.splice(k, 1);
                 const to = { left: r.left - origin.left, top: r.top - origin.top, width: r.width, height: r.height };
-                const fly = el.cloneNode(true);
+                const fly = inertCopy(el);
                 fly.removeAttribute("id");
                 fly.dataset.flyFold = step;
-                fly.setAttribute("aria-hidden", "true");
-                fly.tabIndex = -1;
                 Object.assign(fly.style, { position: "absolute", left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px", margin: "0", zIndex: "3", pointerEvents: "none", visibility: "visible", flex: "none" });
                 layer.append(fly);
                 flyers.push(fly);
-                animations.push(fly.animate([{ transform: `translate(${o.rect.left - to.left}px, ${o.rect.top - to.top}px)` }, { transform: "none" }], timing));
+                animations.push(slideFrom(fly, o.rect.left - to.left, o.rect.top - to.top, timing));
                 hidden.add(el);
                 if (o.twin) o.twin.style.visibility = "hidden";
             }
@@ -1784,7 +1747,7 @@ export function morphView(scroller, container, old) {
                 fly.dataset.flyCaption = el.parentElement.querySelector("[data-node]")?.dataset.node || "";
                 fly.style.zIndex = "1"; // (under the full Tree's tooltips: they uncover it as they close)
                 // (Moving at the icon's own pace, so it keeps its place by the icon all the way; not faded: the tooltips cover or uncover it.)
-                animations.push(fly.animate([{ transform: `translate(${moved.dx}px, ${moved.dy}px)` }, { transform: "none" }], timing));
+                animations.push(slideFrom(fly, moved.dx, moved.dy, timing));
                 if (to_other_view) animations.push(fly.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, easing: "ease-out" })); // (out of Steps: it fades in)
                 else if (narrow_tree) animations.push(fly.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { ...timing, easing: "linear" })); // (wiped in from the left, at an even pace)
                 hidden.add(el);
@@ -1830,17 +1793,11 @@ export function morphView(scroller, container, old) {
             queueMicrotask(follow_lines);
         }
         for (const el of hidden) el.style.visibility = "hidden";
-        let landed = false;
-        const land = () => {
-            if (landed) return;
-            landed = true;
+        finishers.push(afterAnimation(animations, () => {
             layer.remove();
             for (const el of hidden) el.style.visibility = "";
             scroller.classList.remove("lines-flying");
-        };
-        finishers.push(land);
-        Promise.allSettled(animations.map(animation => animation.finished)).then(land);
-        setTimeout(land, MORPH_MS + 150);
+        }, MORPH_MS + 150));
     }
     for (const box of real(scroller, "[data-step-card]")) {
         const r = box.getBoundingClientRect();
@@ -1855,7 +1812,7 @@ export function morphView(scroller, container, old) {
         const was = old.shared[index];
         const now = label.getBoundingClientRect();
         if (!was || Math.abs(was.top - (now.top - origin.top)) < 1 && Math.abs(was.left - (now.left - origin.left)) < 1) return;
-        label.animate([{ transform: `translate(${was.left - (now.left - origin.left)}px, ${was.top - (now.top - origin.top)}px)` }, { transform: "none" }], timing);
+        slideFrom(label, was.left - (now.left - origin.left), was.top - (now.top - origin.top), timing);
     });
     // The old view's copy goes inside the scroller. Between Steps and Slots it is on the layer between the cards' boxes (-3) and the anvil panels (-1), so a
     // panel covers the old text it passes over, and it lays out as the old view did (the old width, bar excluded); between other views it is above

@@ -4,7 +4,7 @@ import { linkEdition, linkMods } from "./Logic.js";
 import { syncRename } from "./Options.js";
 import { loadChecklist, orderKey, saveChecklist } from "./Results.js";
 import { last_result } from "./Calc.js";
-import { useEdition } from "./App.js";
+import { logicFor } from "./App.js";
 
 // The address keeps a link's progress (see carried_progress) until the first result has used it,
 // so a reload before then still has it; after that, the ticks live in this browser, and a
@@ -73,9 +73,12 @@ export function currentLink() {
 // switches to them.
 // A saved setup as it was saved: its item and enchantments read with its own edition and mods, and each enchantment's name and mod (its label)
 // from those, so one this page can't offer now (a mod that is off, the other edition's) can still be named. Null if the link can't be read.
+// The helpers of a link's own edition and mods (only those loaded), leaving the page's as they are.
+const linkLogic = text => logicFor(linkEdition(text), linkMods(text).filter(id => mod_data[id]));
+
 export function readSetup(text) {
     try {
-        useEdition(linkEdition(text), linkMods(text).filter(id => mod_data[id]));
+        const logic = linkLogic(text);
         const loaded = logic.deserialize(text, () => 0);
         if (!loaded) return null;
         const names = {}, mods = {};
@@ -86,19 +89,14 @@ export function readSetup(text) {
         return { item: loaded.item, wanted: loaded.wanted, names, mods, edition: loaded.edition, allow_incompatible: loaded.allow_incompatible, mods_on: loaded.mods };
     } catch {
         return null;
-    } finally {
-        useEdition(state.edition);
     }
 }
 
 export function readLink(text) {
     try {
-        useEdition(linkEdition(text), linkMods(text).filter(id => mod_data[id]));
-        return logic.deserialize(text, () => nextBookId());
+        return linkLogic(text).deserialize(text, () => nextBookId());
     } catch (error) {
         console.warn("Ignoring invalid link", error);
         return null;
-    } finally {
-        useEdition(state.edition);
     }
 }

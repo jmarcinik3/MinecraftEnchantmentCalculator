@@ -48,6 +48,11 @@ export function svg(tag, attrs = {}, ...children) {
     return el;
 }
 
+// A small inline SVG icon (the page has no icon font) from [tag, attributes] shapes; it takes its color from the text.
+export function svgIcon(view_box, shapes, attrs = {}) {
+    return svg("svg", { viewBox: view_box, ...attrs }, shapes.map(([tag, shape]) => svg(tag, shape)));
+}
+
 // The class of a tooltip's name line (`mc-name`, coloured by `rarity`: "common", "uncommon"...), and a tooltip line with an
 // enchantment's text (`extra`: more classes with a leading space, e.g. " changed").
 export const nameClass = (rarity, extra = "") => "mc-name rarity-" + rarity + extra;
@@ -65,7 +70,7 @@ export function flash(el) {
 
 // Scrolls `el` into view (smoothly unless animations are off).
 export function scrollToView(el, block = "nearest") {
-    el.scrollIntoView({ block, behavior: motionOk() ? "smooth" : "auto" });
+    el.scrollIntoView({ block, behavior: scrollBehavior() });
 }
 
 export const $ = selector => document.querySelector(selector);
@@ -113,17 +118,68 @@ export function segmented(extra_class, label, options) {
 // Something open (a menu, popover or tip) closes on a click outside it and on Escape. `open()`: whether anything is open;
 // `inside(event)`: whether a click belongs to it (it stays open); `close(event)` closes it (`event` is the click, or undefined for
 // Escape); `escape()` can differ (to put the focus back).
-export function closeOnOutside({ open, inside = () => false, close, escape = close }) {
-    document.addEventListener("click", event => { if (open() && !inside(event)) close(event); });
-    document.addEventListener("keydown", event => { if (event.key === "Escape" && open()) escape(); });
+// The control with focus inside `box`, by its data-focus, so a redraw can put the focus back on its new copy (restoreFocus). Keys can hold
+// free text (a saved setup's name), so the lookup escapes them.
+export function focusState(box) {
+    const active = document.activeElement;
+    return active && box.contains(active) && active.dataset.focus ? active.dataset.focus : null;
+}
+
+export function restoreFocus(box, key) {
+    const again = key && box.querySelector(`[data-focus="${CSS.escape(key)}"]`);
+    if (again) again.focus({ preventScroll: true });
+}
+
+// Places a fixed popup (tooltip, bubble, popover) by its anchor's rect: `gap` px under it, lined up with its left edge, centre or right edge
+// (`align`), moved sideways to stay `margin` px inside the window (`room`: the window's width; the page's, clientWidth, to keep clear of the
+// scrollbar), and above the anchor when it would pass `floor` (the window's foot by default) and there is room above (`flip`).
+// Sizes are layout sizes (offsetWidth), so an entrance animation's transform doesn't change them. Returns the left and top it set.
+export function placeFloating(el, anchor, { align = "start", gap = 6, margin = 8, room = innerWidth, floor = innerHeight - 8, flip = true } = {}) {
+    const width = el.offsetWidth, height = el.offsetHeight;
+    const x = align === "center" ? anchor.left + anchor.width / 2 - width / 2 : align === "end" ? anchor.right - width : anchor.left;
+    const left = Math.max(margin, Math.min(x, room - width - margin));
+    const below = anchor.bottom + gap, above = anchor.top - gap - height;
+    const top = flip && below + height > floor && above >= 8 ? above : below;
+    el.style.left = left + "px";
+    el.style.top = top + "px";
+    return { left, top };
+}
+
+// A popup closes on a click outside it and on Escape. `inside`: a test of the click, or a selector of what counts as inside (checked along the
+// event's path, not by contains(): a click on a button the popup then redraws is still inside). `refocus`: what takes the focus after Escape
+// (the button that opened it; the focus was in what closed, and fell to the page's top).
+export function closeOnOutside({ open, inside = () => false, close, escape = close, refocus = null }) {
+    const isInside = typeof inside === "string" ? event => event.composedPath().some(el => el.matches?.(inside)) : inside;
+    document.addEventListener("click", event => { if (open() && !isInside(event)) close(event); });
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape" || !open()) return;
+        escape();
+        refocus?.()?.focus();
+    });
+}
+
+// Runs `fn` whenever anything on the page scrolls (capture: the page or any box inside it) or the window resizes, so a fixed popup can follow
+// its anchor.
+export function onViewportChange(fn) {
+    document.addEventListener("scroll", fn, { capture: true, passive: true });
+    addEventListener("resize", fn);
+}
+
+// Closes a <details> menu, handing the focus back to its summary when it was inside.
+export function closeDetails(menu) {
+    const inside = menu.contains(document.activeElement);
+    menu.open = false;
+    if (inside) menu.querySelector(":scope > summary")?.focus();
 }
 
 // Runs `fn` once when `animation` finishes or is cancelled; with `fallback_ms`, also after that long (a hidden tab never finishes animations).
 export function afterAnimation(animation, fn, fallback_ms) {
+    // One animation or several (once all have ended); returns the finish itself, so a caller can end it early (it still runs once).
     let done = false;
     const once = () => { if (!done) { done = true; fn(); } };
-    animation.finished.then(once, once);
+    Promise.allSettled([animation].flat().map(a => a.finished)).then(once);
     if (fallback_ms != null) setTimeout(once, fallback_ms);
+    return once;
 }
 
 // Storage can be unavailable (private windows, blocked site data), so every access is
@@ -147,6 +203,8 @@ export function writeStorage(key, value) {
 
 // Copies `text`, showing "Copied" in `target` for a moment, then `label` again.
 // `button` gets the class "copied" meanwhile (an icon-only button shows its text then).
+// A second copy before the first resets starts the time again.
+const copy_timers = new WeakMap();
 export async function copyText(target, text, label, button = target) {
     try {
         await navigator.clipboard.writeText(text);
@@ -155,17 +213,20 @@ export async function copyText(target, text, label, button = target) {
         target.textContent = TEXT.results.copy_failed;
     }
     button.classList.add("copied");
-    setTimeout(() => { target.textContent = label; button.classList.remove("copied"); }, COPIED_MS);
+    clearTimeout(copy_timers.get(target));
+    copy_timers.set(target, setTimeout(() => { target.textContent = label; button.classList.remove("copied"); }, COPIED_MS));
 }
 
 // Whether animations may run: not when the device asks for reduced motion, nor when "Show animations" (Settings) is off.
 // That setting is kept in this browser; <html data-motion="off"> (also set early by index.html) turns the CSS ones off too.
-const MOTION_STORAGE_KEY = "enchantment-calculator-no-motion";
+export const MOTION_STORAGE_KEY = "enchantment-calculator-no-motion";
 let motion_ignored = readStorage(MOTION_STORAGE_KEY, false) === true;
 export const motionOk = () => !motion_ignored && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const motionIgnored = () => motion_ignored;
+// A scroll the page makes: smooth, or at once without animations.
+export const scrollBehavior = () => (motionOk() ? "smooth" : "auto");
 // Glints (the enchantment sheen on slots and chosen rows) are their own setting, on by default and independent of the one above.
-const GLINT_STORAGE_KEY = "enchantment-calculator-glints";
+export const GLINT_STORAGE_KEY = "enchantment-calculator-glints";
 let glints_on = readStorage(GLINT_STORAGE_KEY, true) !== false;
 export const glintsOn = () => glints_on;
 export function setGlintsOn(on) {
@@ -175,7 +236,7 @@ export function setGlintsOn(on) {
     else document.documentElement.dataset.glint = "off";
 }
 // Section 2's enchantment descriptions: shown on hover (the default) or always, kept in this browser (`<html data-descriptions="always">`, set early by index.html).
-const DESCRIPTIONS_STORAGE_KEY = "enchantment-calculator-descriptions";
+export const DESCRIPTIONS_STORAGE_KEY = "enchantment-calculator-descriptions";
 let descriptions_always = readStorage(DESCRIPTIONS_STORAGE_KEY, "hover") === "always";
 export const descriptionsAlways = () => descriptions_always;
 export function setDescriptionsAlways(always) {

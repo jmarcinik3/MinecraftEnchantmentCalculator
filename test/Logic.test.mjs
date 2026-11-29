@@ -10,7 +10,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 // data: URLs too (a data: URL has no folder to resolve "./" against).
 const moduleUrl = path => "data:text/javascript," + encodeURIComponent(read(path)
     .replace(/from "\.\/([A-Za-z]+\.js)"/g, (_, file) => `from "${moduleUrl("../js/" + file)}"`));
-const { createLogic, editionMetadata, levelTrack, anvilBreakChance, cleanName, MAX_NAME_LENGTH, MAX_COPIES, normalizePriority, movePriority, clampStepLimit, maxPriorWork, searchSize, MAX_GROUPS, CRITERIA, EDITIONS, MOD_IDS, withMods, modNames, linkMods, linkEdition, roman, MAX_PRIOR_WORK, applyRename, experienceFromLevel, LINK_RENAMES } = await import(moduleUrl("../js/Logic.js"));
+const { createLogic, clampCopies, priorWorkPenalty, MAX_STEP_LEVELS, editionMetadata, levelTrack, anvilBreakChance, cleanName, MAX_NAME_LENGTH, MAX_COPIES, normalizePriority, movePriority, clampStepLimit, maxPriorWork, searchSize, MAX_GROUPS, CRITERIA, EDITIONS, MOD_IDS, withMods, modNames, linkMods, linkEdition, roman, MAX_PRIOR_WORK, applyRename, experienceFromLevel, LINK_RENAMES } = await import(moduleUrl("../js/Logic.js"));
 const meta = JSON.parse(read("../json/metadata.json"));
 const { TEXT, LANGUAGES, SEARCH_NAMES, compileText, setText } = await import(moduleUrl("../js/Text.js"));
 const TEXTS = Object.fromEntries(Object.keys(LANGUAGES).map(code => [code, JSON.parse(read(`../json/text/${code}.json`))]));
@@ -158,6 +158,17 @@ test("applyRename adds 1 level to the last step of a found order, as the engine'
 test("ranking criteria match the engine's", () => {
     const engine_api = createRequire(import.meta.url)("../js/Engine.js");
     assert.deepStrictEqual(CRITERIA, engine_api.CRITERIA);
+});
+
+test("the parallel helpers and limits match the engine's", () => {
+    const engine_api = createRequire(import.meta.url)("../js/Engine.js");
+    for (let work = 0; work <= 10; work++) assert.strictEqual(priorWorkPenalty(work), engine_api.priorWorkPenalty(work), "prior work " + work);
+    for (const priority of [undefined, [], ["xp"], ["max_step", "levels"], ["bogus", "xp", "xp"], CRITERIA.slice().reverse()]) {
+        assert.deepStrictEqual(normalizePriority(priority), engine_api.normalizePriority(priority), JSON.stringify(priority));
+    }
+    assert.strictEqual(MAX_STEP_LEVELS, engine_api.MAXIMUM_MERGE_LEVELS);
+    assert.strictEqual(clampCopies(2.7), 2);
+    assert.strictEqual(clampCopies(NaN), 1);
 });
 
 test("Text.js has every ranking criterion and every page string", () => {

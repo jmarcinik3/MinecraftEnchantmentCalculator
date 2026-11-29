@@ -1,5 +1,5 @@
 // The "?" bubbles.
-import { $, closeOnOutside, h } from "./Dom.js";
+import { $, closeOnOutside, h, onViewportChange, placeFloating } from "./Dom.js";
 
 // The "?" in the ranking panel under Section 4's receipt: shows how the tiles rank on hover or keyboard focus (CSS),
 // and on tap for touch screens, where hover tooltips never appear. Tapping elsewhere or
@@ -36,12 +36,8 @@ export function floatBubble(tip) {
     // Only while it shows: a hidden bubble has no width to keep on screen.
     const place = () => {
         if (!bubble.offsetWidth) return;
-        const anchor = tip.querySelector("button").getBoundingClientRect();
-        // Under the "?"; above it when it would run off the bottom of the window and there is more room above.
-        const below = anchor.bottom + 6;
-        const above = anchor.top - 6 - bubble.offsetHeight;
-        bubble.style.top = (below + bubble.offsetHeight > innerHeight - 8 && above > 8 ? above : below) + "px";
-        bubble.style.left = Math.max(8, Math.min(anchor.left, innerWidth - bubble.offsetWidth - 8)) + "px";
+        // Under the "?"; above it when it would run off the bottom of the window and there is room above.
+        placeFloating(bubble, tip.querySelector("button").getBoundingClientRect());
     };
     tip.classList.add("floating");
     tip.place = place; // setTipOpen calls it once the bubble is open
@@ -51,8 +47,7 @@ export function floatBubble(tip) {
         floating_listeners = true;
         // (a copy of a tip, laid over the page for a fade-out, has no place())
         const placeAll = () => { for (const other of document.querySelectorAll(".info-tip.floating")) if (other.place) other.place(); };
-        document.addEventListener("scroll", placeAll, { capture: true, passive: true });
-        addEventListener("resize", placeAll);
+        onViewportChange(placeAll);
     }
 }
 let floating_listeners = false;

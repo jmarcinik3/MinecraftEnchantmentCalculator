@@ -247,10 +247,8 @@
             return buildNode(left, right, merge_levels, previewTotals(left, right, merge_levels, {}));
         }
 
-        // `objective` ("levels" | "xp") is the older single-choice option.
         function priorityFromOptions(options) {
-            if (options.priority) return normalizePriority(options.priority);
-            return normalizePriority(options.objective === "xp" ? ["xp", "levels"] : ["levels", "xp"]);
+            return normalizePriority(options.priority);
         }
 
         // Within one memo bucket (same prior work and enchantments) a node can be dropped

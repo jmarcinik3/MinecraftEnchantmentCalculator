@@ -1,20 +1,15 @@
 // Section 2: books and items to start from (automatic or custom entries, cards and list, pickers, dragging).
-import { MAX_COPIES, maxPriorWork, movePriority, roman } from "./Logic.js";
+import { MAX_COPIES, clampCopies, maxPriorWork, movePriority, priorWorkPenalty, roman, enchantmentList } from "./Logic.js";
 import { TEXT } from "./Text.js";
 import { logic, nextBookId, state } from "./Store.js";
-import { $, afterAnimation, closeOnOutside, enchLine, flash, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, segmented, svg, writeStorage } from "./Dom.js";
+import { $, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
 import { animateCards, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines } from "./Motion.js";
-import { focusState, levelBar, restoreFocus } from "./Wanted.js";
+import { levelBar } from "./Wanted.js";
 import { dragToReorder } from "./Ranking.js";
 import { stepLimit } from "./Options.js";
 import { previewMerge } from "./Calc.js";
 import { infoTip, open_tips } from "./Tips.js";
 import { addBook, clashes, commit, customizeBooks } from "./App.js";
-
-// A small inline SVG (the page has no icon font); it takes its color from the text.
-export function svgIcon(view_box, shapes, attrs = {}) {
-    return svg("svg", { viewBox: view_box, ...attrs }, shapes.map(([tag, shape]) => svg(tag, shape)));
-}
 
 const BOOKS_VIEW_STORAGE_KEY = "enchantment-calculator-books-view";
 // Section 2: an Automatic | Custom switch, then one card per entry, drawn like the game
@@ -132,7 +127,7 @@ function revealEntry(id) {
     let move = 0;
     if (top < margin) move = top - margin;
     else if (bottom > innerHeight - margin) move = Math.min(bottom - innerHeight + margin, top - margin);
-    if (Math.abs(move) > 1) scrollBy({ top: move, behavior: motionOk() ? "smooth" : "auto" });
+    if (Math.abs(move) > 1) scrollBy({ top: move, behavior: scrollBehavior() });
 }
 
 // What each entry held at the last draw (by id), to find it again after a change of mode, when
@@ -196,7 +191,7 @@ function entryCard(book, index, count, editable, unwanted) {
     const key = String(book.id);
     const is_item = book.type === "item";
     const item_name = logic.itemName(state.item);
-    const list = Object.entries(book.enchantments).map(([namespace, level]) => ({ namespace, level }));
+    const list = enchantmentList(book.enchantments);
     const enchanted = list.length > 0;
     const copies = book.copies || 1;
     const prior_work = book.prior_work || 0;
@@ -419,7 +414,7 @@ function toggleCoverage(summary) {
 }
 
 function coverageStrip() {
-    const chosen = Object.entries(state.wanted).map(([namespace, level]) => ({ namespace, level }));
+    const chosen = enchantmentList(state.wanted);
     if (!chosen.length) return null;
     const best = logic.bestLevels(state);
     const sorted = logic.tooltipSort(chosen);
@@ -519,11 +514,6 @@ function viewSwitch() {
 // with a note saying why.
 let typed_text = "";
 let typed_note = "";
-// The copies a field holds: a whole number from 1 to MAX_COPIES (anything else is 1).
-function copiesOf(value) {
-    const number = Math.floor(Number(value));
-    return Number.isFinite(number) ? Math.max(1, Math.min(MAX_COPIES, number)) : 1;
-}
 
 function addCard() {
     const item_name = logic.itemName(state.item);
@@ -559,13 +549,13 @@ function addTyped(text) {
         let piece = original;
         const alone = piece.match(/^(?:[x×]\s*(\d+)|(\d+)\s*[x×])$/i);
         if (alone) {
-            copies = copiesOf(alone[1] || alone[2]);
+            copies = clampCopies(alone[1] || alone[2]);
             continue;
         }
         const times = piece.match(/^(\d+)\s*[x×]\s*(.+)$/i) || piece.match(/^(.+?)(?:\s+|(?<=\d))[x×]\s*(\d+)$/i);
         if (times) {
             const prefix = /^\d+$/.test(times[1]);
-            copies = copiesOf(prefix ? times[1] : times[2]);
+            copies = clampCopies(prefix ? times[1] : times[2]);
             piece = prefix ? times[2] : times[1];
         }
         const result = logic.parseBooks(piece, state.item);
@@ -595,7 +585,7 @@ function addTyped(text) {
 // A new book joins the list, or, when an identical one is there, its copies join that one's; the entry shows.
 function addOrStack(book) {
     const twin = logic.twinOf(state.books, book);
-    if (twin) twin.copies = Math.min(MAX_COPIES, (twin.copies || 1) + (book.copies || 1));
+    if (twin) twin.copies = clampCopies((twin.copies || 1) + (book.copies || 1));
     else state.books.push(book);
     markFresh(twin || book);
 }
@@ -925,7 +915,7 @@ function countPopover(book) {
 }
 
 function setCopies(book, value) {
-    book.copies = Math.max(1, Math.min(MAX_COPIES, value));
+    book.copies = clampCopies(value);
 }
 
 // Prior work as anvils, like a level bar: tap the nth for n uses (the last one again takes one
@@ -934,7 +924,7 @@ function setCopies(book, value) {
 function workRow(book, key) {
     const prior_work = book.prior_work || 0;
     const max = Math.max(prior_work, Math.min(8, maxPriorWork(stepLimit())));
-    const penalty = 2 ** prior_work - 1;
+    const penalty = priorWorkPenalty(prior_work);
     const set = value => { book.prior_work = value; commit(); };
     const pips = [h("button", {
         type: "button", class: "anvil-pip zero", "data-focus": "pop-work-" + key + "-0", "aria-label": TEXT.books.work_badge({ count: 0 }),
@@ -1011,7 +1001,7 @@ function copiesControl(book, key, copies) {
 function slotCell(book, index, count, editable, unwanted) {
     const key = String(book.id);
     const is_item = book.type === "item";
-    const list = Object.entries(book.enchantments).map(([namespace, level]) => ({ namespace, level }));
+    const list = enchantmentList(book.enchantments);
     const enchanted = list.length > 0;
     const copies = book.copies || 1;
     const prior_work = book.prior_work || 0;
@@ -1138,7 +1128,7 @@ function setEntryLevel(book, ns, level) {
         book.enchantments[ns] = level;
         const twin = was_empty ? logic.twinOf(state.books, book) : null;
         if (twin) {
-            twin.copies = Math.min(MAX_COPIES, (twin.copies || 1) + (book.copies || 1));
+            twin.copies = clampCopies((twin.copies || 1) + (book.copies || 1));
             dropBook(book);
             entry_popover = null;
         }
@@ -1163,7 +1153,7 @@ function closePopover(refocus) {
         return;
     }
     renderBooks();
-    const again = refocus && toggle && document.querySelector(`#books [data-focus="${toggle}"]`);
+    const again = refocus && toggle && document.querySelector(`#books [data-focus="${CSS.escape(toggle)}"]`);
     if (again) again.focus();
 }
 
@@ -1175,7 +1165,7 @@ function isPlainBook(book) {
 export function setupEntryPopover() {
     closeOnOutside({
         open: () => entry_popover,
-        inside: event => event.composedPath().some(el => el.classList && (el.classList.contains("entry-popover") || el.classList.contains("popover-toggle"))),
+        inside: ".entry-popover, .popover-toggle",
         close: () => closePopover(false),
         escape: () => closePopover(true)
     });

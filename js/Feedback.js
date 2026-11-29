@@ -2,7 +2,7 @@
 // The report ends with what the page is set to (language, edition, item, enchantments...) as plain text, shown under the description and never editable.
 // Nothing is sent from the page: GitHub's own form is where the user presses Submit. A translation correction goes straight to the language's file in GitHub's editor.
 import { CONFIDENCE, LANGUAGES, TEXT } from "./Text.js";
-import { h } from "./Dom.js";
+import { copyText, h } from "./Dom.js";
 import { language, state } from "./Store.js";
 import { roman } from "./Logic.js";
 
@@ -18,8 +18,8 @@ const TYPES = {
 const VERSION = (new URL(import.meta.url).searchParams.get("v") || "dev").slice(0, 7);
 const CRITERIA_NAMES = { levels: "Levels", xp: "XP", max_step: "Max level", prior_work: "Prior work" };
 
-let type = "suggestion", about = "";
-let dialog, typeButtons, titleInput, message, added, ack, open_link, copy_button, language_select, edit_link, tier_note, copy_timer;
+let type = "suggestion";
+let dialog, typeButtons, titleInput, message, added, ack, open_link, copy_button, language_select, edit_link, tier_note;
 
 // "depth_strider" or "fancyenchantments:air_attack" -> "Depth Strider", "Air Attack": the reports are in English whatever the page's language.
 const words = key => key.split(":").pop().split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
@@ -44,9 +44,9 @@ function setupLines() {
 
 function report() {
     const description = message.value.trim();
-    const extra = [...(about ? ["About: " + about] : []), ...setupLines()];
+    const extra = setupLines();
     return {
-        title: ("[" + TYPES[type].name + "] " + (titleInput.value.trim() || about)).trim(),
+        title: ("[" + TYPES[type].name + "] " + titleInput.value.trim()).trim(),
         body: [...(description ? [description, ""] : []), ...extra].join("\n"),
         extra: extra.join("\n")
     };
@@ -76,19 +76,15 @@ function correctionLink() {
     tier_note.textContent = TEXT.page["feedback_tier_" + CONFIDENCE[code]];
 }
 
-async function copyReport() {
+function copyReport() {
     if (!ack.checked) return;
     const r = report();
-    let said = TEXT.results.copied;
-    try { await navigator.clipboard.writeText(r.title + "\n\n" + r.body); } catch { said = TEXT.results.copy_failed; }
-    copy_button.textContent = said;
-    clearTimeout(copy_timer);
-    copy_timer = setTimeout(() => { copy_button.textContent = TEXT.page.feedback_copy; }, 1500);
+    copyText(copy_button, r.title + "\n\n" + r.body, TEXT.page.feedback_copy);
 }
 
-// Opens the dialog on a type (and, from a place that knows it, what the feedback is about: a line in the report).
-export function openFeedback(kind = "suggestion", subject = "") {
-    type = kind; about = subject;
+// Opens the dialog on a type (a suggestion, from the header button).
+function openFeedback(kind = "suggestion") {
+    type = kind;
     titleInput.value = ""; message.value = ""; ack.checked = true;
     language_select.value = language;
     correctionLink();

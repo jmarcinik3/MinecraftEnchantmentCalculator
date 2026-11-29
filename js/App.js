@@ -1,10 +1,10 @@
 // The page: state changes, rendering, collapsing sections, language, saved setups, theme, and start-up.
-import { clampStepLimit, cleanName, createLogic, editionMetadata, EDITIONS, linkMods, modNames, withMods, MOD_IDS } from "./Logic.js";
+import { clampStepLimit, cleanName, createLogic, editionMetadata, EDITIONS, linkMods, modNames, modsInEffect, sameLevels, withMods, MOD_IDS, enchantmentList } from "./Logic.js";
 import { DEFAULT_LANGUAGE, LANGUAGES, TEXT, loadLanguage, localeOf } from "./Text.js";
 import { setupLanguagePicker } from "./Languages.js";
 import { setupFeedback } from "./Feedback.js";
 import { language, logic, meta, mod_data, nextBookId, setConflictsToggled, setWantedReshaped, setItemMenuOpen, setLanguage, setLogic, setMeta, setModData, state } from "./Store.js";
-import { $, closeOnOutside, copyText, h, icon, keepGlintsInStep, mcMark, readStorage, scrollToView, writeStorage } from "./Dom.js";
+import { $, closeDetails, closeOnOutside, copyText, DESCRIPTIONS_STORAGE_KEY, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, readStorage, scrollToView, writeStorage } from "./Dom.js";
 import { slideSection } from "./Motion.js";
 import { renderItem, renderPresetsMenu, renderWanted, setupConflictTips, setupItemDock, setupItemMenu } from "./Wanted.js";
 import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } from "./Books.js";
@@ -86,7 +86,12 @@ export function setAllowIncompatible(allowed) {
 // turned off or of Bedrock, and its names must still be there until the next search replaces it.
 // Their names come from their own data files.
 export function useEdition(edition, mods = state.mods) {
-    const offered = new Set(edition === "java" ? mods : []);
+    setLogic(logicFor(edition, mods));
+}
+
+// The helpers for an edition and set of mods, without switching to them (a link or saved setup is read with its own).
+export function logicFor(edition, mods = state.mods) {
+    const offered = new Set(modsInEffect(edition, mods));
     const active = Object.values(mod_data).map(mod => offered.has(mod.id) ? mod : {
         ...mod,
         enchantments: Object.fromEntries(Object.entries(mod.enchantments).map(([ns, data]) => [ns, { ...data, items: [] }]))
@@ -97,7 +102,7 @@ export function useEdition(edition, mods = state.mods) {
         enchantments: { ...TEXT.names.enchantments, ...mod_text.enchantments },
         descriptions: { ...TEXT.names.descriptions, ...mod_text.descriptions }
     };
-    setLogic(createLogic(editionMetadata(withMods(meta, active), edition), names));
+    return createLogic(editionMetadata(withMods(meta, active), edition), names);
 }
 
 // Loads the data file of each mod in `ids` not loaded yet. Resolves to the ids that are available.
@@ -250,7 +255,7 @@ function setupCollapsing() {
 
 // What each section holds, shown in its heading while it is closed.
 function renderSummaries() {
-    const chosen = Object.entries(state.wanted).map(([namespace, level]) => ({ namespace, level }));
+    const chosen = enchantmentList(state.wanted);
     const entries = state.books.reduce((total, book) => total + (book.copies || 1), 0);
     $("#wanted-summary").textContent = state.item
         ? TEXT.page.summary_item({ item: logic.itemName(state.item), count: chosen.length })
@@ -390,25 +395,24 @@ function starterPresets() {
 // "Boots: Protection IV, Mending" for the current setup.
 export function defaultSetupName() {
     if (!state.item) return "";
-    const chosen = logic.summary(Object.entries(state.wanted).map(([namespace, level]) => ({ namespace, level })));
+    const chosen = logic.summary(enchantmentList(state.wanted));
     return [...(logic.itemName(state.item) + (chosen ? ": " + chosen : ""))].slice(0, MAX_SETUP_NAME).join("");
 }
 export { MAX_SETUP_NAME };
 
 // A name is one item's: two setups may share a name if they are for different items, but one item's names are all different (ignoring case).
-export const setupNameTaken = (name, item) => readSaved().some(setup => setup.item === item && setup.name.toLowerCase() === name.toLowerCase());
+const setupNameTaken = (name, item) => readSaved().some(setup => setup.item === item && setup.name.toLowerCase() === name.toLowerCase());
 
 // The saved setup that already holds what the page shows (the same item, enchantments and the game rules a preset sets: edition, mods, Allow
 // conflicts), or null.
-export function sameSavedSetup() {
+function sameSavedSetup() {
     if (!state.item) return null;
-    const same = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(ns => a[ns] === b[ns]);
-    const mods = [...(state.edition === "java" ? state.mods || [] : [])].sort().join();
+    const mods = [...modsInEffect(state.edition, state.mods)].sort().join();
     return readSaved().find(setup => {
         if (setup.item !== state.item) return false;
         const saved = readSetup(setup.link);
         return saved && saved.edition === state.edition && saved.allow_incompatible === Boolean(state.allow_incompatible)
-            && [...(saved.edition === "java" ? saved.mods_on : [])].sort().join() === mods && same(saved.wanted, state.wanted);
+            && [...modsInEffect(saved.edition, saved.mods_on)].sort().join() === mods && sameLevels(saved.wanted, state.wanted);
     }) || null;
 }
 
@@ -448,7 +452,7 @@ export function setupFit(setup) {
     const rule = (name, value) => TEXT.wanted.rule_set({ rule: name, value });
     const onOff = on => (on ? TEXT.ranking.switch_on : TEXT.ranking.switch_off);
     if (saved.edition !== state.edition) changes.push(rule(TEXT.ranking.edition, TEXT.page.editions[saved.edition].label));
-    const now = new Set(state.mods || []), then = new Set(saved.edition === "java" ? saved.mods_on : []);
+    const now = new Set(state.mods || []), then = new Set(modsInEffect(saved.edition, saved.mods_on));
     for (const id of MOD_IDS) {
         if (now.has(id) === then.has(id) || (saved.edition !== "java" && !now.has(id))) continue;
         changes.push(rule(mod_data[id] ? mod_data[id].label : id, onOff(then.has(id))));
@@ -508,8 +512,7 @@ export function setupMenuClosing(menu) {
         // The path, not contains(): a click on a button the menu then redraws is still inside.
         inside: event => event.composedPath().includes(menu),
         close: () => { menu.open = false; },
-        // Escape from inside it hands the focus back to its button (the focus was in what closed, and fell to the page's top).
-        escape: () => { const inside = menu.contains(document.activeElement); menu.open = false; if (inside) menu.querySelector(":scope > summary")?.focus(); }
+        escape: () => closeDetails(menu)
     });
 }
 
@@ -550,7 +553,7 @@ function setupTheme() {
 // Start over keeps what the Settings menu holds and the Dark/Light theme: the Display switches and the theme (kept in this browser) stay in storage, and
 // the game rules (edition, level limit, conflicts, mods), which live in the link the reload drops, cross it in this tab's session storage (`keptRules`,
 // read once by `init`).
-const KEPT_SETTINGS = new Set(["enchantment-calculator-no-motion", "enchantment-calculator-glints", "enchantment-calculator-descriptions", THEME_STORAGE_KEY]);
+const KEPT_SETTINGS = new Set([MOTION_STORAGE_KEY, GLINT_STORAGE_KEY, DESCRIPTIONS_STORAGE_KEY, THEME_STORAGE_KEY]);
 const KEPT_RULES_KEY = "enchantment-calculator-kept-rules";
 const RESET_UNDO_KEY = "enchantment-calculator-reset-undo"; // (sessionStorage: what Start over cleared, read once after its reload)
 export function resetEverything() {
@@ -565,18 +568,11 @@ export function resetEverything() {
     } catch {
         // No storage: nothing was kept.
     }
-    // What it cleared, and the link, for the Undo the page offers once it has reloaded (offerResetUndo).
-    try {
-        sessionStorage.setItem(RESET_UNDO_KEY, JSON.stringify({ hash: location.hash, storage: removed }));
-    } catch {
-        // No session storage: no Undo.
-    }
-    try {
-        const { edition, max_step, no_step_limit, allow_incompatible, mods } = state;
-        sessionStorage.setItem(KEPT_RULES_KEY, JSON.stringify({ edition, max_step, no_step_limit, allow_incompatible, mods }));
-    } catch {
-        // No session storage: the rules go back to the game's own.
-    }
+    // What it cleared, and the link, for the Undo the page offers once it has reloaded (offerResetUndo), and the game rules, kept across the
+    // reload (without session storage, no Undo and the game's own rules).
+    saveSession(RESET_UNDO_KEY, { hash: location.hash, storage: removed });
+    const { edition, max_step, no_step_limit, allow_incompatible, mods } = state;
+    saveSession(KEPT_RULES_KEY, { edition, max_step, no_step_limit, allow_incompatible, mods });
     history.replaceState(null, "", location.pathname + location.search);
     location.reload();
 }
@@ -588,13 +584,7 @@ function setupCopyLink() {
 
 // After Start over's reload: a toast with Undo, which puts back what it cleared and the link, and reloads into them. Read once.
 function offerResetUndo() {
-    let saved = null;
-    try {
-        saved = JSON.parse(sessionStorage.getItem(RESET_UNDO_KEY) || "null");
-        sessionStorage.removeItem(RESET_UNDO_KEY);
-    } catch {
-        return;
-    }
+    const saved = takeSession(RESET_UNDO_KEY);
     if (!saved) return;
     undoToast(TEXT.page.reset_done, () => {
         try {
@@ -609,18 +599,26 @@ function offerResetUndo() {
 
 // The game rules Start over kept (or null), read once: a later reload starts from the game's own again.
 function keptRules() {
+    const kept = takeSession(KEPT_RULES_KEY);
+    if (!kept || typeof kept !== "object") return null;
+    return {
+        edition: EDITIONS.includes(kept.edition) ? kept.edition : "java",
+        max_step: clampStepLimit(kept.max_step),
+        no_step_limit: Boolean(kept.no_step_limit),
+        allow_incompatible: Boolean(kept.allow_incompatible),
+        mods: Array.isArray(kept.mods) ? kept.mods.filter(id => MOD_IDS.includes(id)) : []
+    };
+}
+
+// What crosses Start over's reload, in session storage as JSON (guarded: it can be unavailable). takeSession reads it once (null if none).
+function saveSession(key, value) {
+    try { sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* no session storage */ }
+}
+function takeSession(key) {
     try {
-        const text = sessionStorage.getItem(KEPT_RULES_KEY);
-        sessionStorage.removeItem(KEPT_RULES_KEY);
-        const kept = text && JSON.parse(text);
-        if (!kept) return null;
-        return {
-            edition: EDITIONS.includes(kept.edition) ? kept.edition : "java",
-            max_step: clampStepLimit(kept.max_step),
-            no_step_limit: Boolean(kept.no_step_limit),
-            allow_incompatible: Boolean(kept.allow_incompatible),
-            mods: Array.isArray(kept.mods) ? kept.mods.filter(id => MOD_IDS.includes(id)) : []
-        };
+        const value = JSON.parse(sessionStorage.getItem(key) || "null");
+        sessionStorage.removeItem(key);
+        return value;
     } catch {
         return null;
     }

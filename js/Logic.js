@@ -54,10 +54,28 @@ export function movePriority(priority, index, offset) {
 // Highest prior work an item can have and still be used: each merge it is in costs at
 // least its penalty, 2^n - 1 levels, so that must fit within the step limit.
 // With no limit (Infinity) there is no maximum.
+// The levels a side's prior work adds to a merge: 2^n - 1 (Engine.js priorWorkPenalty; a test keeps them equal).
+export const priorWorkPenalty = prior_work => 2 ** (prior_work || 0) - 1;
+
+// A number of copies of one entry: a whole number from 1 to MAX_COPIES (a fraction is cut, anything else is 1).
+export function clampCopies(value) {
+    const n = Math.floor(Number(value));
+    return Number.isFinite(n) ? Math.min(MAX_COPIES, Math.max(1, n)) : 1;
+}
+
+// The mods in effect: they are Java only, so in Bedrock the ones chosen are kept for Java but count for nothing.
+export const modsInEffect = (edition, mods) => (edition === "java" ? mods || [] : []);
+
+// Chosen enchantments ({ ns: level }) as the list the helpers take ([{ namespace, level }]).
+export const enchantmentList = levels => Object.entries(levels).map(([namespace, level]) => ({ namespace, level }));
+
+// Whether two sets of enchantments ({ ns: level }) are the same.
+export const sameLevels = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(ns => a[ns] === b[ns]);
+
 export function maxPriorWork(step_limit) {
     if (step_limit === Infinity) return Infinity;
     let prior_work = 0;
-    while (2 ** (prior_work + 1) - 1 <= step_limit) prior_work++;
+    while (priorWorkPenalty(prior_work + 1) <= step_limit) prior_work++;
     return prior_work;
 }
 
@@ -442,11 +460,6 @@ export function createLogic(meta, names = {}) {
         });
     }
 
-    function clampCopies(value) {
-        const n = Number(value);
-        return Number.isInteger(n) ? Math.min(MAX_COPIES, Math.max(1, n)) : 1;
-    }
-
     function clampPriorWork(value) {
         const n = Number(value);
         return Number.isInteger(n) && n >= 0 ? Math.min(MAX_PRIOR_WORK, n) : 0;
@@ -582,7 +595,7 @@ export function createLogic(meta, names = {}) {
         const position = new Map(books.map((book, index) => [book, index]));
         const same = books.find(book => plain(book) && only(book, ns) && book.enchantments[ns] === level);
         const added = same ? null : { id: null, type: "book", enchantments: { [ns]: level }, prior_work: 0, copies: 1 };
-        if (same) same.copies = Math.min(MAX_COPIES, (same.copies || 1) + 1);
+        if (same) same.copies = clampCopies((same.copies || 1) + 1);
         else books.push(added);
 
         const wanted = state.wanted[ns] || level;

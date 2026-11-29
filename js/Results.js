@@ -1,13 +1,12 @@
 // Section 4: the steps and the tree, ticking and folding, progress, and the text of the steps.
 import { updateCostMeter } from "./Wanted.js";
-import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, levelTrack, roman, searchSize } from "./Logic.js";
+import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, levelTrack, priorWorkPenalty, roman, searchSize } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { SLOW_SPLITS, language, logic, state } from "./Store.js";
-import { $, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, readStorage, roving, scrollToView, segmented, writeStorage } from "./Dom.js";
-import { svgIcon } from "./Books.js";
-import { easeHeight, FOLD_EASING, FOLD_MS, foldDetails, foldTarget, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, viewSnapshot } from "./Motion.js";
+import { $, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage } from "./Dom.js";
+import { easeHeight, FOLD_EASING, FOLD_MS, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
 import { renderMetrics } from "./Ranking.js";
-import { activeLevel, spendLevels, levelChip, placeLevelPop, remainingLevels, updateLevelMeter } from "./Options.js";
+import { activeLevel, levelStatusText, spendLevels, levelChip, placeLevelPop, remainingLevels, updateLevelMeter } from "./Options.js";
 import { cancelCalculation, last_break, last_result, runCalculation, running, show_progress } from "./Calc.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { commit, renderStepsSummary } from "./App.js";
@@ -77,11 +76,13 @@ function rememberView() {
 // The box of each step (its card, or its tree node), by step number.
 const stepBoxes = () => new Map([...document.querySelectorAll("#results [data-step-card]")]
     .map(el => [el.dataset.stepCard, el.classList.contains("tree-line") ? el.parentElement : el]));
+// Each step's height now, by step number (to ease each to its new one after a redraw).
+const stepHeights = () => new Map([...stepBoxes()].map(([number, el]) => [number, el.getBoundingClientRect().height]));
 
 // Changes the steps (`change` redraws them) while the one at `selector` stays where it is on screen, and every step that folds, unfolds or
 // is ticked eases to its new height the way a section does (renderResults reads `fold_change`).
 function easedChange(selector, change) {
-    fold_change = new Map([...stepBoxes()].map(([number, el]) => [number, el.getBoundingClientRect().height]));
+    fold_change = stepHeights();
     keepInPlace(selector, change, true);
 }
 
@@ -259,7 +260,7 @@ function drawResults() {
     }
 
     // Only on paper: what is being made, since the inputs are not printed.
-    content.append(h("p", { class: "print-only" }, TEXT.results.text_wanted({ item: logic.itemName(state.item), enchantments: logic.summary(node.enchantments) })));
+    content.append(h("p", { class: "print-only" }, wantedText(node)));
 
     // With "Your level" filled in: the level before and after each step, in step order.
     // Ticked steps are already paid for, so the level follows only the ones left.
@@ -293,7 +294,7 @@ function drawResults() {
         }
     }, densityIcon());
     const foldSteps = (numbers, fold) => {
-        const was = new Map([...stepBoxes()].map(([number, el]) => [number, el.getBoundingClientRect().height]));
+        const was = stepHeights();
         for (const number of numbers) foldsFor(order_key).set(number, fold);
         fold_change = was;
         renderResults();
@@ -490,10 +491,21 @@ function percentText(chance) {
     return new Intl.NumberFormat(localeOf(language), { style: "percent", maximumFractionDigits: 0 }).format(chance);
 }
 
+// Whether a result shows the new name (the rename is still typed in).
+const isRenamed = node => Boolean(node.renamed && state.rename_to.trim());
+
+// A result's game tooltip, as a hotbar slot and the Next step card's slots show it: the name (rarity colour, italic once renamed) and its
+// enchantments; no "Step N" line, since the slot shows its number.
+function slotTooltip(node, extra_class = "") {
+    return h("div", { class: "hotbar-tip mc-tooltip" + extra_class, "aria-hidden": "true" },
+        h("div", { class: nameClass(logic.rarity(node.item_namespace, node.enchantments.length > 0), isRenamed(node) ? " renamed" : "") }, nodeName(node)),
+        logic.tooltipSort(node.enchantments).map(e => enchLine(logic.displayName(e.namespace, e.level), logic.isCurse(e.namespace))));
+}
+
 // The name an anvil slot shows: the new name on a renamed result, "Enchanted Book" for
 // a book with enchantments, otherwise the item's name.
 function nodeName(node) {
-    if (node.renamed && state.rename_to.trim()) return state.rename_to;
+    if (isRenamed(node)) return state.rename_to;
     return node.item_namespace === "book" && node.enchantments.length ? TEXT.results.enchanted_book : logic.itemName(node.item_namespace);
 }
 
@@ -509,7 +521,7 @@ function mergeTree(root, steps, done, order_key) {
     const branch = node => {
         const number = numbers.get(node);
         const enchanted = node.enchantments.length > 0;
-        const renamed = Boolean(node.renamed && state.rename_to.trim());
+        const renamed = isRenamed(node);
         const before = node.left ? new Map(node.left.enchantments.map(e => [e.namespace, e.level])) : null;
         const enchantments = logic.tooltipSort(node.enchantments).flatMap((e, index) => [
             index ? h("span", { class: "ench-sep" }, ", ") : null,
@@ -585,19 +597,24 @@ function sideText(side, mode) {
     return mode === "words" ? `${nodeName(side.node)} (${enchantments})` : enchantments;
 }
 
-function stepsText(root, steps) {
+// The lines both copies share: what is made, and one step as text ("Step 3: ... (rename to ...)").
+const wantedText = root => TEXT.results.text_wanted({ item: logic.itemName(state.item), enchantments: logic.summary(root.enchantments) });
+function stepText(step) {
     const text = TEXT.results;
     const part = side => sideText(side, "text");
+    const rename = step.node.renamed ? " (" + text.text_rename_to({ name: state.rename_to.trim() }) + ")" : "";
+    return text.text_step({ number: step.number, left: part(step.left), right: part(step.right), levels: step.node.merge_levels }) + rename;
+}
+
+function stepsText(root, steps) {
+    const text = TEXT.results;
     const lines = [
-        text.text_wanted({ item: logic.itemName(state.item), enchantments: logic.summary(root.enchantments) }),
+        wantedText(root),
         text.text_totals({ levels: root.cumulative_levels, xp: Math.round(root.cumulative_xp).toLocaleString(localeOf(language)), max_step: root.max_step })
     ];
     logic.stepRounds(steps).forEach((round, index) => {
         lines.push("", text.round({ number: index + 1, steps: round.length }));
-        for (const step of round) {
-            const rename = step.node.renamed ? " (" + text.text_rename_to({ name: state.rename_to.trim() }) + ")" : "";
-            lines.push(text.text_step({ number: step.number, left: part(step.left), right: part(step.right), levels: step.node.merge_levels }) + rename);
-        }
+        for (const step of round) lines.push(stepText(step));
     });
     lines.push("", location.href);
     return lines.join("\n");
@@ -605,13 +622,8 @@ function stepsText(root, steps) {
 
 // The steps as a Markdown checklist (a box for each, ticked for the ones done), for a chat or notes.
 function checklistText(root, steps, done) {
-    const text = TEXT.results;
-    const part = side => sideText(side, "text");
-    const lines = [text.text_wanted({ item: logic.itemName(state.item), enchantments: logic.summary(root.enchantments) }), ""];
-    for (const step of steps) {
-        const rename = step.node.renamed ? " (" + text.text_rename_to({ name: state.rename_to.trim() }) + ")" : "";
-        lines.push("- [" + (done.has(step.number) ? "x" : " ") + "] " + text.text_step({ number: step.number, left: part(step.left), right: part(step.right), levels: step.node.merge_levels }) + rename);
-    }
+    const lines = [wantedText(root), ""];
+    for (const step of steps) lines.push("- [" + (done.has(step.number) ? "x" : " ") + "] " + stepText(step));
     lines.push("", location.href);
     return lines.join("\n");
 }
@@ -726,14 +738,7 @@ function anvilStep(step, done, order_key, steps, level = null, current = false, 
         level && level.short ? h("div", { class: "level-checkpoint" }, TEXT.results.checkpoint({ count: level.short, level: cost })) : null,
         h("details", { class: "step-words", open: words_open, ontoggle: event => { words_open = event.target.open; } },
             // Opens and closes with the same slide as Section 1's boxes (Motion.js foldDetails), not the browser's jump.
-            h("summary", {
-                onclick: event => {
-                    event.preventDefault();
-                    const details = event.currentTarget.parentElement;
-                    words_open = !foldTarget(details);
-                    foldDetails(details, words_open);
-                }
-            }, TEXT.results.step_words),
+            h("summary", { onclick: foldClick(open => { words_open = open; }) }, TEXT.results.step_words),
             h("p", { class: "step-instruction" }, stepInstruction(step))),
         h("p", { class: "print-only step-print" }, stepInstruction(step)),
         h("div", { class: "anvil-row" },
@@ -755,21 +760,19 @@ function anvilStep(step, done, order_key, steps, level = null, current = false, 
 
 // What goes in each slot, in words: "Put Boots in the left slot and Enchanted Book (Mending) in
 // the right slot. Take the result: it costs 2 levels."
-
 function stepInstruction(step) {
     const text = TEXT.results.step_instruction({ left: sideText(step.left, "words"), right: sideText(step.right, "words"), levels: step.node.merge_levels });
-    return step.node.renamed && state.rename_to.trim() ? text + " " + TEXT.results.step_rename_note({ name: state.rename_to.trim() }) : text;
+    return isRenamed(step.node) ? text + " " + TEXT.results.step_rename_note({ name: state.rename_to.trim() }) : text;
 }
 
 // The cost in the game's green; hovering, focusing or tapping it shows where the levels come
 // from: the enchantments, each side's prior work (2^n - 1) and the rename, as numbers and a bar.
 function costChip(step) {
     const cost = step.node.merge_levels;
-    const penalty = work => 2 ** (work || 0) - 1;
     const renamed = step.node.renamed ? 1 : 0;
     const parts = [
-        [TEXT.results.cost_part_left, penalty(step.left.node.prior_work), "work"],
-        [TEXT.results.cost_part_right, penalty(step.right.node.prior_work), "work2"],
+        [TEXT.results.cost_part_left, priorWorkPenalty(step.left.node.prior_work), "work"],
+        [TEXT.results.cost_part_right, priorWorkPenalty(step.right.node.prior_work), "work2"],
         [TEXT.results.cost_part_rename, renamed, "rename"]
     ];
     const enchants = Math.max(0, cost - parts.reduce((sum, part) => sum + part[1], 0));
@@ -793,12 +796,8 @@ function costChip(step) {
 // The breakdown floats over the page (fixed), so the steps' scrolling box never clips it.
 function showCost(chip, bubble) {
     chip.classList.add("open");
-    const box = chip.getBoundingClientRect();
-    bubble.style.left = Math.max(8, Math.min(box.left + box.width / 2 - 100, innerWidth - 216)) + "px";
-    // Below the chip, or above it when the window has no room below (and there is room above).
-    const height = bubble.offsetHeight, margin = 8;
-    const below = box.bottom + 6;
-    bubble.style.top = (below + height > tipFloor() - margin && box.top - 6 - height >= margin ? box.top - 6 - height : below) + "px";
+    // Below the chip, or above it when the window (or the Next step card) leaves no room below and there is room above.
+    placeFloating(bubble, chip.getBoundingClientRect(), { align: "center", floor: tipFloor() - 8 });
 }
 
 // The bar stands in for the current step while that step is off screen; while any of it
@@ -845,7 +844,7 @@ function placeSlotTip(cell) {
 
 // Ticks a step (and the ones it needs) and brings the next step into view.
 function markStepDone(steps, done, order_key, number) {
-    fold_change = new Map([...stepBoxes()].map(([key, el]) => [key, el.getBoundingClientRect().height]));
+    fold_change = stepHeights();
     saveTicks(order_key, steps, done, logic.tickStep(steps, done, number, true));
     renderResults();
     const show = () => {
@@ -913,8 +912,6 @@ function stepLine(step) {
     parts.push(run.length > 1 ? h("span", { class: "keep" }, run.join(" ")) : run[0]);
     return parts;
 }
-
-// What goes in a slot, in words: an entry's enchantments (or its name), or "result of step 2".
 
 function toggleFold(order_key, number, fold) {
     foldsFor(order_key).set(number, fold);
@@ -1043,7 +1040,7 @@ function shareMenu(node, steps, done) {
 }
 
 // The toolbar's icons: Compact (list density), fold all (chevrons apart or together) and Share.
-export const ICON_STROKE = { fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" };
+const ICON_STROKE = { fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" };
 function densityIcon() {
     return svgIcon("0 0 16 16", [["path", { d: "M2.5 3.5h11M2.5 6.5h11M2.5 9.5h11M2.5 12.5h11" }]], ICON_STROKE);
 }
@@ -1075,14 +1072,8 @@ export function undoToast(text, undo) {
 // The menu closes on a click outside it, or on Escape (one listener for the menu of every redraw).
 closeOnOutside({
     open: () => document.querySelector(".copy-menu[open]"),
-    close(event) { for (const open of document.querySelectorAll(".copy-menu[open]")) if (!event || !open.contains(event.target)) open.open = false; },
-    escape() {
-        for (const open of document.querySelectorAll(".copy-menu[open]")) {
-            const inside = open.contains(document.activeElement);
-            open.open = false;
-            if (inside) open.querySelector(":scope > summary")?.focus(); // (the focus goes back to the Share button, not the page's top)
-        }
-    }
+    close(event) { for (const open of document.querySelectorAll(".copy-menu[open]")) if (!event || !event.composedPath().includes(open)) open.open = false; },
+    escape() { for (const open of document.querySelectorAll(".copy-menu[open]")) closeDetails(open); }
 });
 
 // Brings a step into view (unfolding it, in the Steps view) and flashes it.
@@ -1113,7 +1104,7 @@ function stepProgress(steps, done, levels, order_key) {
     const level = activeLevel();
     const level_status = level != null && levels > 0
         ? h("span", { class: "level-status " + (level >= levels ? "enough" : "short") },
-            level >= levels ? TEXT.ranking.level_enough_now : TEXT.ranking.level_need_more({ short: levels - level })) : null;
+            levelStatusText(level, levels)) : null;
     return h("div", { class: "step-progress" },
         stepHotbar(steps, done, order_key, level_up),
         h("div", { class: "step-progress-main" },
@@ -1140,16 +1131,12 @@ function stepHotbar(steps, done, order_key, level_up = false) {
     const slots = steps.map((step, index) => {
         const is_done = done.has(step.number);
         const label = (is_done ? TEXT.results.hotbar_slot_done : TEXT.results.hotbar_slot)({ number: step.number, name: nodeName(step.node) });
-        // The game's tooltip on hover or focus: the result's name (rarity colour, italic once renamed) and its enchantments.
-        const enchanted = step.node.enchantments.length > 0;
-        const renamed = Boolean(step.node.renamed && state.rename_to.trim());
-        const tip = h("div", { class: "hotbar-tip mc-tooltip", "aria-hidden": "true" },
-            h("div", { class: nameClass(logic.rarity(step.node.item_namespace, enchanted), renamed ? " renamed" : "") }, nodeName(step.node)),
-            logic.tooltipSort(step.node.enchantments).map(e => enchLine(logic.displayName(e.namespace, e.level), logic.isCurse(e.namespace))));
+        // The game's tooltip on hover or focus.
+        const tip = slotTooltip(step.node);
         // (no "Step N" line: the slot shows its number, and a done step its check)
         return h("button", {
             type: "button", "aria-label": label, "aria-current": index === current ? "step" : null,
-            class: "hotbar-slot" + (enchanted ? " glint" : "") + (is_done ? " done" : "") + (index === current ? " current" : ""),
+            class: "hotbar-slot" + (step.node.enchantments.length ? " glint" : "") + (is_done ? " done" : "") + (index === current ? " current" : ""),
             onclick: () => jumpToStep(order_key, step.number),
             onpointerenter: event => placeHotbarTip(event.currentTarget), onfocus: event => placeHotbarTip(event.currentTarget),
             // Hovering or focusing it lights the Section 3 cards that went into this step's result, as a merged item does in Steps and Tree.
@@ -1173,7 +1160,7 @@ function slideHotbarRing(from) {
     const to = ring.getBoundingClientRect();
     const dx = from.rect.left - to.left, dy = from.rect.top - to.top;
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-    ring.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" });
+    slideFrom(ring, dx, dy, { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" });
 }
 
 // The Next step card's slot tooltip: on the page itself (fixed), since the card is a sticky box that clips and slides; placed like a hotbar slot's,
@@ -1181,17 +1168,11 @@ function slideHotbarRing(from) {
 function showBarTip(slot, node) {
     hideBarTip();
     if (matchMedia("(hover: none)").matches) return;
-    const enchanted = node.enchantments.length > 0;
-    const renamed = Boolean(node.renamed && state.rename_to.trim());
-    const tip = h("div", { class: "hotbar-tip mc-tooltip bar-tip", "aria-hidden": "true" },
-        h("div", { class: nameClass(logic.rarity(node.item_namespace, enchanted), renamed ? " renamed" : "") }, nodeName(node)),
-        logic.tooltipSort(node.enchantments).map(e => enchLine(logic.displayName(e.namespace, e.level), logic.isCurse(e.namespace))));
+    const tip = slotTooltip(node, " bar-tip");
     document.body.append(tip);
-    const at = slot.getBoundingClientRect(), box = tip.getBoundingClientRect(), margin = 8;
-    const below = at.bottom + 8;
-    tip.style.left = Math.max(margin, Math.min(at.left + at.width / 2 - box.width / 2, innerWidth - margin - box.width)) + "px";
-    tip.style.top = (below + box.height > innerHeight - margin && at.top - 8 - box.height >= margin ? at.top - 8 - box.height : below) + "px";
+    placeFloating(tip, slot.getBoundingClientRect(), TIP_UNDER);
 }
+const TIP_UNDER = { align: "center", gap: 8 }; // a slot's game tooltip: centred under it
 function hideBarTip() {
     for (const tip of document.querySelectorAll("body > .bar-tip")) tip.remove();
 }
@@ -1201,16 +1182,7 @@ function hideBarTip() {
 function placeHotbarTip(slot) {
     const tip = slot.querySelector(".hotbar-tip");
     if (!tip) return;
-    const place = () => {
-        const at = slot.getBoundingClientRect();
-        const box = tip.getBoundingClientRect();
-        const margin = 8;
-        const left = Math.max(margin, Math.min(at.left + at.width / 2 - box.width / 2, innerWidth - margin - box.width));
-        const below = at.bottom + 8;
-        const top = below + box.height > innerHeight - margin && at.top - 8 - box.height >= margin ? at.top - 8 - box.height : below;
-        tip.style.left = left + "px";
-        tip.style.top = top + "px";
-    };
+    const place = () => placeFloating(tip, slot.getBoundingClientRect(), TIP_UNDER);
     place();
     requestAnimationFrame(place); // (once the :hover / :focus rule has shown it, its size is known)
 }
@@ -1222,7 +1194,7 @@ function placeHotbarTip(slot) {
 export function anvilCell(node, changed, role, meta = null, attrs = {}, label = null) {
     const enchanted = node.enchantments.length > 0;
     // A renamed item shows its new name in italics, as in the game.
-    const renamed = Boolean(node.renamed && state.rename_to.trim());
+    const renamed = isRenamed(node);
     const name = nodeName(node);
     const name_class = nameClass(logic.rarity(node.item_namespace, enchanted), renamed ? " renamed" : "");
     // `changed`: the enchantments to mark (a Set, or a Map to the level they had, shown as "← III").

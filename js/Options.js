@@ -1,8 +1,8 @@
 // The Settings menu (game rules, display), "Your level" (the chip in Section 4's progress row and its popover) and the rename box (drawn by the Item card).
-import { EDITIONS, MAX_NAME_LENGTH, MAX_STEP_LEVELS, MOD_IDS, applyRename, clampStepLimit, cleanName } from "./Logic.js";
+import { EDITIONS, MAX_NAME_LENGTH, MAX_STEP_LEVELS, MOD_IDS, applyRename, modsInEffect, clampStepLimit, cleanName } from "./Logic.js";
 import { TEXT } from "./Text.js";
 import { logic, mod_data, state } from "./Store.js";
-import { $, closeOnOutside, descriptionsAlways, glintsOn, h, holdRepeat, segmented, motionIgnored, setDescriptionsAlways, setGlintsOn, readStorage, setMotionIgnored, writeStorage } from "./Dom.js";
+import { $, closeOnOutside, descriptionsAlways, focusState, onViewportChange, placeFloating, restoreFocus, glintsOn, h, holdRepeat, segmented, motionIgnored, setDescriptionsAlways, setGlintsOn, readStorage, setMotionIgnored, writeStorage } from "./Dom.js";
 import { loadChecklist, orderKey, renderResults } from "./Results.js";
 import { keepResult, last_result, running, scheduleCalculation } from "./Calc.js";
 import { saveToUrl } from "./Link.js";
@@ -31,8 +31,7 @@ const ENCHANTING_TABLE_LEVEL = 30; // the enchanting table's top offer
 // settings, redrawn whenever the setup changes (the menu stays open while they do).
 export function renderSettings() {
     const panel = $("#limit-panel");
-    const active = document.activeElement;
-    const focused = active && panel.contains(active) ? active.dataset.focus : null;
+    const focused = focusState(panel);
 
     // The settings menu: the game rules (the level limit, whether conflicting enchantments may go together, the edition and the
     // mods: they apply everywhere) as a subsection, then the display settings. The menu stays open while they change.
@@ -46,17 +45,17 @@ export function renderSettings() {
                     disabled: rulesAreVanilla(), onclick: resetRules
                 }, TEXT.ranking.rules_reset)),
             h("div", { class: "options" },
-                optionRow(TEXT.ranking.edition, null, editionControl()),
+                optionRow(TEXT.ranking.edition, editionControl()),
                 // No hover titles on these labels: the "?" beside each says what it is for.
-                optionRow([TEXT.ranking.level_limit, helpTip("limit-help", TEXT.ranking.level_limit_help_label, TEXT.ranking.level_limit_help)], null, limitControl()),
-                optionRow([TEXT.ranking.allow_conflicts, helpTip("conflicts-help", TEXT.ranking.allow_conflicts_help_label, TEXT.ranking.allow_conflicts_help)], null, conflictsSwitch()),
-                optionRow([TEXT.ranking.mods, helpTip("mods-help", TEXT.ranking.mods_help_label, TEXT.ranking.mods_help)], null, modsControl()))),
+                optionRow([TEXT.ranking.level_limit, helpTip("limit-help", TEXT.ranking.level_limit_help_label, TEXT.ranking.level_limit_help)], limitControl()),
+                optionRow([TEXT.ranking.allow_conflicts, helpTip("conflicts-help", TEXT.ranking.allow_conflicts_help_label, TEXT.ranking.allow_conflicts_help)], conflictsSwitch()),
+                optionRow([TEXT.ranking.mods, helpTip("mods-help", TEXT.ranking.mods_help_label, TEXT.ranking.mods_help)], modsControl()))),
         h("section", { class: "settings-section" },
             h("div", { class: "settings-section-head" }, h("div", { class: "settings-section-title" }, TEXT.ranking.display)),
             h("div", { class: "options" },
-                optionRow([TEXT.ranking.show_motion, helpTip("motion-help", TEXT.ranking.show_motion_help_label, TEXT.ranking.show_motion_help)], null, motionSwitch()),
-                optionRow([TEXT.ranking.glints, helpTip("glint-help", TEXT.ranking.glints_help_label, TEXT.ranking.glints_help)], null, glintSwitch()),
-                optionRow([TEXT.ranking.descriptions, helpTip("descriptions-help", TEXT.ranking.descriptions_help_label, TEXT.ranking.descriptions_help)], null, descriptionsControl())))
+                optionRow([TEXT.ranking.show_motion, helpTip("motion-help", TEXT.ranking.show_motion_help_label, TEXT.ranking.show_motion_help)], motionSwitch()),
+                optionRow([TEXT.ranking.glints, helpTip("glint-help", TEXT.ranking.glints_help_label, TEXT.ranking.glints_help)], glintSwitch()),
+                optionRow([TEXT.ranking.descriptions, helpTip("descriptions-help", TEXT.ranking.descriptions_help_label, TEXT.ranking.descriptions_help)], descriptionsControl())))
     );
     const summary = TEXT.ranking.settings + ": " + optionsSummary();
     $("#options-summary").textContent = TEXT.ranking.settings;
@@ -67,15 +66,12 @@ export function renderSettings() {
     button.setAttribute("aria-label", summary);
     button.title = summary;
 
-    if (focused) {
-        const again = panel.querySelector(`[data-focus="${focused}"]`);
-        if (again) again.focus();
-    }
+    restoreFocus(panel, focused);
 }
 
 // The mods in effect: they are Java only, so in Bedrock the ones chosen are kept for Java but count for nothing.
 function modsOn() {
-    return state.edition === "java" ? state.mods : [];
+    return modsInEffect(state.edition, state.mods);
 }
 
 // The game's own rules: the level limit 39, no conflicting enchantments together and no mods.
@@ -190,25 +186,19 @@ export function setupOptionsMenu() {
     setupMenuClosing(menu); // its title and label come from renderSettings
     const place = () => {
         if (!menu.open) return;
-        const button = menu.querySelector("summary").getBoundingClientRect();
-        const width = panel.offsetWidth;
-        const room = document.documentElement.clientWidth;
-        const top = button.bottom + 6;
-        panel.style.top = top + "px";
         // Even margins (16px) on a phone, where the panel fills the width; else under the button's right edge.
-        panel.style.left = Math.max(16, Math.min(button.right - width, room - width - 16)) + "px";
+        const { top } = placeFloating(panel, menu.querySelector("summary").getBoundingClientRect(), { align: "end", margin: 16, room: document.documentElement.clientWidth, flip: false });
         // Never past the bottom of the window (a phone on its side): it scrolls inside instead.
         panel.style.maxHeight = Math.max(120, innerHeight - top - 12) + "px";
     };
     menu.addEventListener("toggle", place);
     menu.querySelector("summary").addEventListener("click", () => requestAnimationFrame(place));
-    document.addEventListener("scroll", place, { capture: true, passive: true });
-    addEventListener("resize", place);
+    onViewportChange(place);
 }
 
-function optionRow(label, help, control) {
+function optionRow(label, control) {
     return [
-        h("span", { class: "option-label", title: help }, label),
+        h("span", { class: "option-label" }, label),
         h("div", { class: "option-control" }, control)
     ];
 }
@@ -383,14 +373,10 @@ export function levelChip() {
 // The popover's contents: a title and the level controls. Redrawn when the setup or the language changes (not while typing a level).
 export function renderLevelPop() {
     const pop = $("#level-pop");
-    const active = document.activeElement;
-    const focused = active && pop.contains(active) ? active.dataset.focus : null;
+    const focused = focusState(pop);
     pop.setAttribute("aria-label", TEXT.ranking.your_level);
     pop.replaceChildren(h("div", { class: "level-pop-title" }, TEXT.ranking.your_level), levelControl());
-    if (focused) {
-        const again = pop.querySelector(`[data-focus="${focused}"]`);
-        if (again) again.focus({ preventScroll: true });
-    }
+    restoreFocus(pop, focused);
     updateLevelMeter();
 }
 
@@ -401,11 +387,7 @@ export function placeLevelPop() {
     if (!chip) level_pop_open = false;
     pop.hidden = !level_pop_open;
     if (!level_pop_open) return;
-    const anchor = chip.getBoundingClientRect();
-    const room = document.documentElement.clientWidth;
-    const below = anchor.bottom + 6;
-    pop.style.left = Math.max(16, Math.min(anchor.left, room - pop.offsetWidth - 16)) + "px";
-    pop.style.top = (below + pop.offsetHeight > innerHeight - 8 && anchor.top - 6 - pop.offsetHeight > 8 ? anchor.top - 6 - pop.offsetHeight : below) + "px";
+    placeFloating(pop, chip.getBoundingClientRect(), { margin: 16, room: document.documentElement.clientWidth });
 }
 
 // Closes on a click outside it (and its chip) and on Escape, which puts the focus back on the chip; follows the chip as the page scrolls.
@@ -413,17 +395,15 @@ export function setupLevelPop() {
     const close = () => { level_pop_open = false; placeLevelPop(); for (const chip of document.querySelectorAll("#results .level-chip")) chip.setAttribute("aria-expanded", "false"); };
     closeOnOutside({
         open: () => level_pop_open,
-        inside: event => event.composedPath().some(el => el.id === "level-pop" || (el.classList && el.classList.contains("level-chip"))),
+        inside: "#level-pop, .level-chip",
         close,
-        escape() {
-            close();
-            const chip = document.querySelector("#results .level-chip");
-            if (chip) chip.focus();
-        }
+        refocus: () => $("#results .level-chip")
     });
-    document.addEventListener("scroll", placeLevelPop, { capture: true, passive: true });
-    addEventListener("resize", placeLevelPop);
+    onViewportChange(placeLevelPop);
 }
+
+// "Enough for this order" or "Need N more levels", for Your level against the levels an order needs.
+export const levelStatusText = (level, needed) => (level >= needed ? TEXT.ranking.level_enough_now : TEXT.ranking.level_need_more({ short: needed - level }));
 
 // The level the steps follow, or null when "Your level" is off or blank.
 export function activeLevel() {
@@ -500,7 +480,7 @@ export function updateLevelMeter() {
     // Enough, or how many levels are missing (nothing while there is no order or no number).
     const status = $("#level-status");
     const known = Boolean(needed) && active != null;
-    status.textContent = !known ? "" : level >= needed ? TEXT.ranking.level_enough_now : TEXT.ranking.level_need_more({ short: needed - level });
+    status.textContent = known ? levelStatusText(level, needed) : "";
     status.className = "level-status" + (!known ? "" : level >= needed ? " enough" : " short");
 }
 

@@ -3,7 +3,7 @@ import { movePriority } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { language, state } from "./Store.js";
 import { $, afterAnimation, h, motionOk, readStorage, writeStorage } from "./Dom.js";
-import { FOLD_EASING, FOLD_MS } from "./Motion.js";
+import { FOLD_EASING, FOLD_MS, slideFrom } from "./Motion.js";
 import { running } from "./Calc.js";
 import { resultNode, stepLimit } from "./Options.js";
 import { commit } from "./App.js";
@@ -47,9 +47,9 @@ export function setupOrderPanel() {
             $("#order-toggle").setAttribute("aria-expanded", "false");
             frames = [{ ...shown, height: panel.getBoundingClientRect().height + "px", opacity: 1 }, folded];
         }
-        Object.assign(panel.style, { overflow: "hidden", boxSizing: "border-box" });
+        panel.style.overflow = "hidden";
         const animation = panel.animate(frames, { duration: FOLD_MS, easing: FOLD_EASING });
-        const done = () => { panel.finishFold = null; Object.assign(panel.style, { overflow: "", boxSizing: "" }); showOrderPanel(); };
+        const done = () => { panel.finishFold = null; panel.style.overflow = ""; showOrderPanel(); };
         panel.finishFold = () => { animation.cancel(); done(); };
         afterAnimation(animation, done, FOLD_MS + 150);
     });
@@ -129,7 +129,7 @@ export function renderMetrics(rebuild = false) {
                 const was = old.get(tile.dataset.criterion), now = tile.getBoundingClientRect();
                 if (!was) continue;
                 const dx = was.left - now.left, dy = was.top - now.top;
-                if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) tile.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 260, easing: FOLD_EASING });
+                if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) slideFrom(tile, dx, dy, { duration: 260, easing: FOLD_EASING });
             }
         }
     }
@@ -170,7 +170,6 @@ function rankTile(criterion, index) {
     return h("li", {
         class: "metric rank-tile" + (index === 0 ? " primary" : ""),
         "data-index": index, "data-criterion": criterion,
-        "data-criterion": criterion,
         title: TEXT.ranking.criteria[criterion].help,
         onpointerdown: event => startRankDrag(event, index)
     },

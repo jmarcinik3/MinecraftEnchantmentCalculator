@@ -5,6 +5,7 @@ import { engineMeta, language, logic, state } from "./Store.js";
 import { stepLimit } from "./Options.js";
 import { renderResults } from "./Results.js";
 import { applyCarriedProgress } from "./Link.js";
+import { placeFloating } from "./Dom.js";
 
 const WORKER_URL = "js/Calculator.js";
 const CALC_DELAY_MS = 250;      // wait for the user to stop clicking
@@ -33,17 +34,22 @@ export let last_break = null;
 let break_worker = null;
 let break_id = 0;
 
+// A search worker given the game data (with the mods in use) and its handlers; every worker starts this way.
+function newWorker(onmessage, onerror = null) {
+    const created = new Worker(WORKER_URL);
+    created.onmessage = onmessage;
+    if (onerror) created.onerror = event => { event.preventDefault(); onerror(); };
+    created.postMessage({ message: "instantiate_metadata", metadata: engineMeta() });
+    return created;
+}
+
 export function startWorker() {
-    worker = new Worker(WORKER_URL);
-    worker.onmessage = handleWorkerMessage;
-    worker.onerror = event => {
-        event.preventDefault();
+    worker = newWorker(handleWorkerMessage, () => {
         worker_failed = true;
         stopRunning();
         last_result = { status: "error", error: TEXT.results.worker_failed };
         renderResults();
-    };
-    worker.postMessage({ message: "instantiate_metadata", metadata: engineMeta() });
+    });
 }
 
 function restartWorker() {
@@ -80,7 +86,7 @@ function stopRunning() {
 
 // "37%", then "2% · 40 seconds so far", then "4% · about 12 minutes left". The time ticks
 // on its own, so a slow start doesn't look stuck.
-export function progressLabel() {
+function progressLabel() {
     // Under 10%, one decimal, so a slow search still moves ("0.4%").
     const share = Math.min(100, progress_share * 100);
     const shown = share < 10 ? Math.floor(share * 10) / 10 : Math.floor(share);
@@ -135,8 +141,8 @@ function searchTip() {
         badge_tip.setAttribute("role", "status");
         document.body.append(badge_tip);
         const badge = stepsBadge();
-        badge.addEventListener("mouseenter", () => { badge_hovered = true; tip_anchor = badge; showProgress(); });
-        badge.addEventListener("mouseleave", () => { badge_hovered = false; tip_anchor = null; showProgress(); });
+        badge.addEventListener("mouseenter", () => hoverProgress(badge, true));
+        badge.addEventListener("mouseleave", () => hoverProgress(badge, false));
     }
     return badge_tip;
 }
@@ -150,13 +156,12 @@ function showProgress() {
     if (tip.hidden) return;
     tip.textContent = progressLabel();
     const box = (tip_anchor && tip_anchor.isConnected ? tip_anchor : badge).getBoundingClientRect();
-    tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, box.left + box.width / 2 - tip.offsetWidth / 2)) + "px";
-    tip.style.top = box.bottom + 8 + "px";
+    placeFloating(tip, box, { align: "center", gap: 8, flip: false });
 }
 
 // Everything a search depends on, as one string: the entries (sorted: their order changes nothing but which of two equal orders is shown), the ranking,
 // the level limit, the edition, the rename and the mods (their data changes the costs).
-export function searchKey() {
+function searchKey() {
     const entries = logic.buildEntries(state).map(entry => JSON.stringify(entry)).sort();
     return JSON.stringify([entries, state.priority, stepLimit(), state.edition, state.rename, [...(state.mods || [])].sort()]);
 }
@@ -188,22 +193,18 @@ export function scheduleCalculation() {
 function findBreak() {
     const id = ++break_id;
     last_break = { status: "running" };
-    break_worker = new Worker(WORKER_URL);
-    break_worker.onmessage = event => {
+    break_worker = newWorker(event => {
         const data = event.data;
         if (data.request_id !== id || data.message === "progress") return;
         last_break = data.message === "optimal_searched" ? { status: "done", node: data.result } : { status: "failed" };
         stopBreakSearch(false);
         renderResults();
-    };
-    break_worker.onerror = event => {
-        event.preventDefault();
+    }, () => {
         if (id !== break_id) return;
         last_break = { status: "failed" };
         stopBreakSearch(false);
         renderResults();
-    };
-    break_worker.postMessage({ message: "instantiate_metadata", metadata: engineMeta() });
+    });
     break_worker.postMessage({
         message: "calculate_optimal", request_id: id, item_entries: logic.buildEntries(state),
         priority: ["max_step", "levels", "xp", "prior_work"], max_merge_levels: Infinity, edition: state.edition, rename: state.rename
@@ -274,13 +275,11 @@ const preview_waiting = new Map();
 
 export function previewMerge(left, right) {
     if (!preview_worker) {
-        preview_worker = new Worker(WORKER_URL);
-        preview_worker.onmessage = event => {
+        preview_worker = newWorker(event => {
             const resolve = preview_waiting.get(event.data.request_id);
             preview_waiting.delete(event.data.request_id);
             if (resolve) resolve(event.data);
-        };
-        preview_worker.postMessage({ message: "instantiate_metadata", metadata: engineMeta() });
+        });
     }
     return new Promise(resolve => {
         const id = ++preview_id;
