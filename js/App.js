@@ -3,7 +3,7 @@ import { clampStepLimit, cleanName, createLogic, editionMetadata, EDITIONS, link
 import { DEFAULT_LANGUAGE, LANGUAGES, RTL_LANGUAGES, TEXT, loadLanguage, localeOf } from "./Text.js";
 import { setupLanguagePicker } from "./Languages.js";
 import { language, logic, meta, mod_data, nextBookId, setConflictsToggled, setWantedReshaped, setItemMenuOpen, setLanguage, setLogic, setMeta, setModData, state } from "./Store.js";
-import { $, closeDetails, closeOnOutside, copyText, showToast, DESCRIPTIONS_STORAGE_KEY, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, readStorage, scrollToView, writeStorage } from "./Dom.js";
+import { $, closeDetails, closeOnOutside, copyText, showToast, DESCRIPTIONS_STORAGE_KEY, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, readStorage, scrollToView, syncGearIcons, writeStorage } from "./Dom.js";
 import { slideSection } from "./Motion.js";
 import { renderItem, renderPresetsMenu, renderWanted, setupConflictTips, setupItemDock, setupItemMenu } from "./Wanted.js";
 import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } from "./Books.js";
@@ -576,11 +576,12 @@ export function currentTheme() {
 export function setTheme(theme) {
     document.documentElement.dataset.theme = theme;
     writeStorage(THEME_STORAGE_KEY, theme);
+    syncGearIcons();
     renderSettings();
 }
 
 function setupTheme() {
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderSettings());
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { syncGearIcons(); renderSettings(); });
 }
 
 // "Start over" (the Item card's button, and the restart icon on its sticky bar): clears the setup,

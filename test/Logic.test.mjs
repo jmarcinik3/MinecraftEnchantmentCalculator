@@ -34,7 +34,9 @@ const baseState = item => ({ item, wanted: {}, auto_books: true, books: [], prio
 
 test("every item has an icon file", () => {
     for (const item of meta.items) {
-        const file = `${item}.svg`;
+        const gear = ["sword", "pickaxe", "axe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots"].includes(item);
+        for (const made of gear ? ["diamond_" + item, "netherite_" + item] : [item]) assert.doesNotThrow(() => readFileSync(new URL(`../img/${made}.svg`, import.meta.url)), made);
+        const file = `${gear ? "diamond_" : ""}${item}.svg`;
         assert.doesNotThrow(() => readFileSync(new URL(`../img/${file}`, import.meta.url)), file);
     }
 });

@@ -969,7 +969,7 @@ def part_offline(browser, base):
     check("the service worker registers and activates", ready)
     page.evaluate("() => new Promise(done => { const look = () => navigator.serviceWorker.controller ? done() : setTimeout(look, 50); look(); })")  # (it claims the page when it activates)
     cached = page.evaluate("caches.keys().then(async names => { const cache = await caches.open(names[0]); return (await cache.keys()).map(r => new URL(r.url).pathname); })")
-    wanted = {"/js/App.js", "/js/Engine.js", "/json/metadata.json", "/json/text/en_us.json", "/css/Style.css", "/font/minecraft.woff", "/img/boots.svg", "/img/anvil.svg"}
+    wanted = {"/js/App.js", "/js/Engine.js", "/json/metadata.json", "/json/text/en_us.json", "/css/Style.css", "/font/minecraft.woff", "/img/diamond_boots.svg", "/img/anvil.svg"}
     check("the first visit saves the site's files (the item pictures too)", wanted <= set(cached), sorted(wanted - set(cached)))
     server.RequestHandlerClass = Unanswered
     page.reload()

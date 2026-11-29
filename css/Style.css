@@ -5,12 +5,12 @@
 }
 
 :root {
-    --bg: #f4f3ef;
-    --surface: #ffffff;
-    --surface-alt: #f0eee8;
-    --text: #1f1e1c;
-    --text-secondary: #5f5d58;
-    --text-muted: #6c6a65;
+    --bg: #a9a9a9;
+    --surface: #c6c6c6;
+    --surface-alt: #b4b4b4;
+    --text: #1f1f1f;
+    --text-secondary: #3f3f3f;
+    --text-muted: #4a4a4a;
     --on-accent: #ffffff;     /* text on an accent fill */
     --border: rgba(0, 0, 0, 0.12);
     --border-strong: rgba(0, 0, 0, 0.24);
@@ -46,6 +46,8 @@
     --mc-ink-dim: #242424;           /* numerals of levels not chosen: 4.5:1 on the slot gray (text minimum), a step under --mc-ink */
     --mc-slot-bg: #8b8b8b;           /* inventory slot: gray, dark top-left bevel, light bottom-right */
     --mc-slot-dark: #373737;
+    --mc-slot-light: #ffffff;        /* the slot bevel's light edge (bottom-right) */
+    --mc-placeholder: #8b8b8b;       /* placeholder text on the dark name and XP boxes */
     --mc-slot-hover: #9c9c9c;
     --mc-panel: #3b3b3b;             /* the dark chips the green cost text sits on */
     --mc-text-shadow: #3f3f3f;       /* the game's drop shadow behind white text */
@@ -106,12 +108,12 @@
    selector, so the two lists below are the same tokens with the same values: change one, change both. */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --bg: #161517;
-        --surface: #1f1e21;
-        --surface-alt: #2a292d;
-        --text: #eceae6;
-        --text-secondary: #b3b0aa;
-        --text-muted: #9a9791;
+        --bg: #232323;
+        --surface: #3c3c3c;
+        --surface-alt: #333333;
+        --text: #e2e2e2;
+        --text-secondary: #b8b8b8;
+        --text-muted: #a3a3a3;
         --on-accent: #160f2e;
         --border: rgba(255, 255, 255, 0.12);
         --border-strong: rgba(255, 255, 255, 0.26);
@@ -127,21 +129,27 @@
         --danger-text: #f3b0b0;
         --curse: #ff6b6b;
         --row-glint: rgba(190, 140, 255, 0.16);
-        --gui-bg: #3a3a3d;
-        --gui-light: #5c5c60;
-        --gui-dark: #1c1c1e;
-        --gui-text: #c8c8c8;
+        --gui-bg: #4a4a4a;
+        --gui-light: #5f5f5f;
+        --gui-dark: #1f1f1f;
+        --gui-text: #c0c0c0;
+        --mc-slot-bg: #373737;
+        --mc-slot-dark: #1a1a1a;
+        --mc-slot-light: #5a5a5a;
+        --mc-slot-hover: #444444;
+        --mc-ink: #e0e0e0;
+        --mc-ink-dim: #a0a0a0;
         --step-cost-shadow: 1px 1px 0 var(--mc-green-shadow);
         color-scheme: dark;
     }
 }
 :root[data-theme="dark"] {
-    --bg: #161517;
-    --surface: #1f1e21;
-    --surface-alt: #2a292d;
-    --text: #eceae6;
-    --text-secondary: #b3b0aa;
-    --text-muted: #9a9791;
+    --bg: #232323;
+    --surface: #3c3c3c;
+    --surface-alt: #333333;
+    --text: #e2e2e2;
+    --text-secondary: #b8b8b8;
+    --text-muted: #a3a3a3;
     --on-accent: #160f2e;
     --border: rgba(255, 255, 255, 0.12);
     --border-strong: rgba(255, 255, 255, 0.26);
@@ -157,10 +165,16 @@
     --danger-text: #f3b0b0;
     --curse: #ff6b6b;
     --row-glint: rgba(190, 140, 255, 0.16);
-    --gui-bg: #3a3a3d;
-    --gui-light: #5c5c60;
-    --gui-dark: #1c1c1e;
-    --gui-text: #c8c8c8;
+    --gui-bg: #4a4a4a;
+    --gui-light: #5f5f5f;
+    --gui-dark: #1f1f1f;
+    --gui-text: #c0c0c0;
+    --mc-slot-bg: #373737;
+    --mc-slot-dark: #1a1a1a;
+    --mc-slot-light: #5a5a5a;
+    --mc-slot-hover: #444444;
+    --mc-ink: #e0e0e0;
+    --mc-ink-dim: #a0a0a0;
     --step-cost-shadow: 1px 1px 0 var(--mc-green-shadow);
     color-scheme: dark;
 }
@@ -752,7 +766,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     align-items: center;
     justify-content: center;
     border: 2px solid;
-    border-color: var(--mc-slot-dark) var(--mc-white) var(--mc-white) var(--mc-slot-dark);
+    border-color: var(--mc-slot-dark) var(--mc-slot-light) var(--mc-slot-light) var(--mc-slot-dark);
     background: var(--mc-slot-bg);
     color: var(--mc-ink-dim); /* not chosen: quieter than a lit level (4.5:1 on the slot gray) */
     font-family: var(--font-mc);
@@ -1431,7 +1445,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
     -moz-appearance: textfield;
 }
 .xp-value::-webkit-outer-spin-button, .xp-value::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.xp-value::placeholder { color: var(--mc-slot-bg); text-shadow: none; }
+.xp-value::placeholder { color: var(--mc-placeholder); text-shadow: none; }
 .xp-value:focus { outline: none; }
 .xp-field:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
 /* The game's XP bar: dark track, green fill toward what the order needs. */
@@ -1477,7 +1491,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
     font: italic 13px/1 var(--font-mc);
     text-shadow: 1px 1px 0 var(--mc-text-shadow);
 }
-.anvil-name-input::placeholder { color: var(--mc-slot-bg); font-style: normal; text-shadow: none; }
+.anvil-name-input::placeholder { color: var(--mc-placeholder); font-style: normal; text-shadow: none; }
 /* Empty: the item's name shows as a gray hint (the placeholder above); a typed name is
    white italics. */
 .anvil-name-input:focus { outline: none; }
@@ -1562,7 +1576,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .rank-bar { position: relative; display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0; padding: 0; list-style: none; }
 .rank-item { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 56px; }
 .rank-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; box-sizing: border-box;
-    background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-white) var(--mc-white) var(--mc-slot-dark); cursor: grab; touch-action: none; }
+    background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-slot-light) var(--mc-slot-light) var(--mc-slot-dark); cursor: grab; touch-action: none; }
 .rank-slot:hover { background: var(--mc-slot-hover); }
 .rank-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .rank-picture { width: 36px; height: 36px; image-rendering: pixelated; pointer-events: none; }
@@ -1928,7 +1942,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     justify-content: center;
     background: var(--mc-slot-bg);
     border: 2px solid;
-    border-color: var(--mc-slot-dark) var(--mc-white) var(--mc-white) var(--mc-slot-dark);
+    border-color: var(--mc-slot-dark) var(--mc-slot-light) var(--mc-slot-light) var(--mc-slot-dark);
     overflow: hidden;
 }
 .mc-slot { width: 48px; height: 48px; }
@@ -2667,12 +2681,12 @@ body.dragging { -webkit-user-select: none; user-select: none; }
     .current-bar-slots { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
     .current-bar-slots i { font-style: normal; }
 }
-.mini-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-white) var(--mc-white) var(--mc-slot-dark); overflow: hidden; box-sizing: border-box; flex: none; }
+.mini-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-slot-light) var(--mc-slot-light) var(--mc-slot-dark); overflow: hidden; box-sizing: border-box; flex: none; }
 .mini-slot .item-icon { width: 22px; height: 22px; }
 
 /* The step hotbar (Results.js stepHotbar): an inventory row, one slot per step, in every view; it is the progress display. */
 .step-hotbar { position: relative; display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 3px; max-width: 100%; padding: 5px 5px 4px; box-sizing: border-box; }
-.hotbar-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; box-sizing: border-box; background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-white) var(--mc-white) var(--mc-slot-dark); cursor: pointer; overflow: visible; }
+.hotbar-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; box-sizing: border-box; background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-slot-light) var(--mc-slot-light) var(--mc-slot-dark); cursor: pointer; overflow: visible; }
 .hotbar-slot .item-icon { width: 24px; height: 24px; }
 .hotbar-slot:hover { background: var(--mc-slot-hover); }
 .hotbar-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -98,13 +98,13 @@ function keys(event) {
     }
     if (event.key === "Escape") { event.stopPropagation(); event.preventDefault(); end(); }
     else if (event.key === "ArrowRight" && !event.target.closest?.("input, textarea, [role=slider]")) { event.preventDefault(); go(1); }
-    else if (event.key === "ArrowLeft" && !event.target.closest?.("input, textarea, [role=slider]")) { event.preventDefault(); go(-1); }
+    else if (event.key === "ArrowLeft" && tour.index > 0 && !event.target.closest?.("input, textarea, [role=slider]")) { event.preventDefault(); go(-1); }
 }
 
 function go(by) {
     if (!tour) return;
     const step = STEPS[tour.index];
-    if (by > 0 && step.end) { end(); return; }
+    if (by > 0 && step.end || by < 0 && tour.index === 0) { end(); return; } // (Back on the first card leaves the tour)
     // Leaving the welcome: the example is loaded (unless an item is already chosen), so every part has something in it.
     if (by > 0 && step.start && !document.querySelector(".layout.has-item")) { tryExample(); expandWanted(); }
     let index = tour.index + by;
@@ -164,7 +164,6 @@ async function show(index) {
         button.setAttribute("aria-label", TEXT.tour.step_label({ group: TEXT.tour["group_" + STEPS[i].group], step: i + 1, title: TEXT.tour[STEPS[i].key + "_title"] }));
         button.title = TEXT.tour[STEPS[i].key + "_title"];
     });
-    tour.back.hidden = index === 0;
     tour.next.textContent = step.start ? TEXT.tour.start : step.end ? TEXT.tour.done : TEXT.tour.next;
     tour.card.classList.toggle("centred", !step.target);
     if (step.wait) await searchIdle();

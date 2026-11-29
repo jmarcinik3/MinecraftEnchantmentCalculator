@@ -24,12 +24,13 @@ const PAGES = ["./", "index.html", "manifest.webmanifest", "font/minecraft.woff"
 // Every item picture (about 36 KB in all): the first visit's page isn't controlled by the worker yet, so the item grid's pictures it
 // showed were never saved, and the first screen opened offline with none. (A test keeps this list equal to img/*.svg.)
 const IMAGES = [
-    "img/anvil.svg", "img/axe.svg", "img/book.svg", "img/boots.svg", "img/bow.svg", "img/brush.svg",
-    "img/carrot_on_a_stick.svg", "img/carved_pumpkin.svg", "img/chestplate.svg", "img/compass.svg", "img/crossbow.svg", "img/elytra.svg",
-    "img/enchanting_table.svg", "img/experience_orb.svg", "img/fishing_rod.svg", "img/flint_and_steel.svg", "img/helmet.svg", "img/hoe.svg",
-    "img/leggings.svg", "img/mace.svg", "img/name_tag.svg", "img/pickaxe.svg", "img/rank_levels.svg", "img/rank_max_step.svg", "img/recovery_compass.svg", "img/shears.svg",
-    "img/shield.svg", "img/shovel.svg", "img/spear.svg", "img/sword.svg", "img/trident.svg", "img/turtle_helmet.svg",
-    "img/warped_fungus_on_a_stick.svg"
+    "img/anvil.svg", "img/book.svg", "img/bow.svg", "img/brush.svg", "img/carrot_on_a_stick.svg", "img/carved_pumpkin.svg",
+    "img/compass.svg", "img/crossbow.svg", "img/diamond_axe.svg", "img/diamond_boots.svg", "img/diamond_chestplate.svg", "img/diamond_helmet.svg",
+    "img/diamond_hoe.svg", "img/diamond_leggings.svg", "img/diamond_pickaxe.svg", "img/diamond_shovel.svg", "img/diamond_sword.svg", "img/elytra.svg",
+    "img/enchanting_table.svg", "img/experience_orb.svg", "img/fishing_rod.svg", "img/flint_and_steel.svg", "img/mace.svg", "img/name_tag.svg",
+    "img/netherite_axe.svg", "img/netherite_boots.svg", "img/netherite_chestplate.svg", "img/netherite_helmet.svg", "img/netherite_hoe.svg", "img/netherite_leggings.svg",
+    "img/netherite_pickaxe.svg", "img/netherite_shovel.svg", "img/netherite_sword.svg", "img/rank_levels.svg", "img/rank_max_step.svg", "img/recovery_compass.svg",
+    "img/shears.svg", "img/shield.svg", "img/spear.svg", "img/trident.svg", "img/turtle_helmet.svg", "img/warped_fungus_on_a_stick.svg"
 ];
 
 // (Each asked for past the browser's own cache: a page or list kept there from the last release would point at files this cache doesn't hold.)

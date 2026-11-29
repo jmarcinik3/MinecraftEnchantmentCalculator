@@ -107,10 +107,21 @@ export function mcMark(kind) {
     return svg;
 }
 
+// The gear's pictures are diamond (img/diamond_<item>.svg) on the light theme and netherite (img/netherite_<item>.svg) on the dark one;
+// every other item's is img/<item>.svg. `syncGearIcons` redraws the gear already on the page when the theme changes.
+const GEAR = new Set(["sword", "pickaxe", "axe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots"]);
+const darkNow = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+const iconFile = item_ns => `img/${GEAR.has(item_ns) ? (darkNow() ? "netherite_" : "diamond_") : ""}${item_ns}.svg`;
+
+export function syncGearIcons() {
+    for (const image of document.querySelectorAll("img[data-gear]")) image.setAttribute("src", iconFile(image.dataset.gear));
+}
+
 export function icon(item_ns, small = false) {
     return h("img", {
         class: "item-icon" + (small ? " small" : ""),
-        src: `img/${item_ns}.svg`,
+        src: iconFile(item_ns),
+        ...(GEAR.has(item_ns) ? { "data-gear": item_ns } : {}),
         alt: "",
         draggable: "false", // so a drag that starts on it is ours, not the browser's picture drag
         "aria-hidden": "true"
