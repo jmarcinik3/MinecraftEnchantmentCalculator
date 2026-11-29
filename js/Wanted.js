@@ -265,6 +265,15 @@ export function setupItemDock() {
         // The words that travel: the name, the cost, and each enchantment's line in the tooltip to its place in the bar's list (by `data-ns`).
         const list = P.item.querySelector(".item-mini .mini-list");
         const pairs = [[P.name, P.mini_name], [P.cost, P.mini_cost]];
+        // On a narrow phone the bar has no room for the cost (hidden under 440px): the cost line travels as the tooltip's last line, to just past the
+        // bar's last enchantment (a stand-in laid there for the measuring, its orb's room as padding), clipped by the tooltip's box like the others.
+        let stand_in = null;
+        if (P.cost && P.cost.getClientRects().length && P.mini_cost && !P.mini_cost.getClientRects().length && list && list.lastElementChild) {
+            const words = P.cost.querySelector(".cost-line-text") || P.cost;
+            stand_in = h("span", { class: "mini-ench morph-stand-in" }, h("span", { class: "cost-line-text" }, words.textContent));
+            list.append(stand_in);
+            pairs[1] = [P.cost, stand_in];
+        }
         for (const line of P.item.querySelectorAll(".wanted-preview .mc-tooltip .mc-ench[data-ns]")) pairs.push([line, list && list.querySelector(`.mini-ench[data-ns="${line.dataset.ns}"]`)]);
         for (const [el, to_el] of pairs) {
             // On a narrow phone the bar has no room for the cost (hidden under 440px): it still travels to where the bar would put it, fading out
@@ -273,11 +282,13 @@ export function setupItemDock() {
             if (probe) dock.classList.add("cost-probe");
             // (no cost line with nothing chosen: the pair is skipped before anything reads it)
             if (!el || !to_el || !el.getClientRects().length || !to_el.getClientRects().length) { dock.classList.remove("cost-probe"); continue; }
-            const in_tip = el.classList.contains("mc-ench"); // an enchantment line: kept inside the tooltip's box on the way
+            const as_line = to_el === stand_in;
+            const in_tip = as_line || el.classList.contains("mc-ench"); // an enchantment line: kept inside the tooltip's box on the way
             // Its colour (and shadow) go from the tooltip's to the bar's too (the words' own element: the cost line's text span).
             const words = node => node.querySelector(".cost-line-text") || node;
             const from_look = getComputedStyle(words(el)), to_look = getComputedStyle(words(to_el));
-            const colors = { from: from_look.color, to: to_look.color, shadow_from: from_look.textShadow, shadow_to: to_look.textShadow };
+            const colors = as_line ? { from: from_look.color, to: from_look.color, shadow_from: from_look.textShadow, shadow_to: from_look.textShadow } // (the cost's green the whole way)
+                : { from: from_look.color, to: to_look.color, shadow_from: from_look.textShadow, shadow_to: to_look.textShadow };
             // The scale is the ratio of the font sizes (the boxes' heights also hold line spacing and the orb, so they over- or undershoot).
             const scale = parseFloat(to_look.fontSize) / parseFloat(from_look.fontSize);
             // Where the words start (past the cost's orb), relative to the card, in both forms: those are what line up.
@@ -285,6 +296,8 @@ export function setupItemDock() {
             // The text itself (a range over it: an element's box also holds its line spacing, which differs between a tooltip line and a span), so the
             // glyphs land exactly where the bar's are.
             const text = node => { const range = document.createRange(); range.selectNodeContents(words(node)); const r = range.getBoundingClientRect(); return { x: r.left - card.left, cy: r.top + r.height / 2 - card.top }; };
+            // (the stand-in leaves room on its left for the orb, which rides in the copy, at the bar's scale)
+            if (as_line) to_el.style.paddingLeft = (text(el).x - el.getBoundingClientRect().left + card.left) * scale + 4 * scale + "px";
             const text_from = text(el), text_to = text(to_el);
             const words_from = text_from.x, words_to = text_to.x;
             const box = node => { const r = node.getBoundingClientRect(); return { x: r.left - card.left, y: r.top - card.top, w: r.width, h: r.height }; };
@@ -300,6 +313,7 @@ export function setupItemDock() {
             const sep = in_tip && to_el.nextElementSibling && to_el.nextElementSibling.classList.contains("mini-sep") ? to_el.nextElementSibling : null;
             const comma = sep ? h("span", { class: "morph-comma" }, sep.textContent) : null;
             if (comma) flyer.append(comma);
+            if (as_line) flyer.style.whiteSpace = "nowrap";
             // An enchantment's copy is as wide as its words and comma (a tooltip line's box is the tooltip's width and would end before the comma: its
             // clip and fade, which only reach the box, cut the comma off).
             if (in_tip) flyer.style.width = "max-content";
@@ -307,8 +321,9 @@ export function setupItemDock() {
             el.style.visibility = "hidden";
             to_el.style.visibility = "hidden";
             if (sep) sep.style.visibility = "hidden";
+            if (as_line) { flyer.style.width = "max-content"; stand_in.remove(); }
             const box_w = flyer.offsetWidth;
-            flyers.push({ flyer, a: at, b: to, box_w, colors, scale, words_from, words_to, cy_from: text_from.cy, cy_to: text_to.cy, comma, in_tip, fade: probe, hidden: [el, to_el, sep].filter(Boolean) });
+            flyers.push({ flyer, a: at, b: to, box_w, colors, scale, words_from, words_to, cy_from: text_from.cy, cy_to: text_to.cy, comma, in_tip, fade: probe, hidden: [el, as_line ? null : to_el, sep].filter(Boolean) });
             // The cost's XP orb travels on its own, from its box to the bar's (its size is its own, not the words'): the one in the words' copy hides.
             const orb = el.querySelector(".cost-line-orb"), to_orb = to_el.querySelector(".cost-line-orb");
             if (orb && to_orb) {
@@ -372,10 +387,10 @@ export function setupItemDock() {
             const r = el.getBoundingClientRect(), b = base();
             return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
         };
-        const full = { dock_h: dock.offsetHeight, item_h: P.item.offsetHeight, slot: rel(P.slot), reset: rel(P.reset), steps: rel(P.steps) };
+        const full = { dock_h: dock.offsetHeight, item_h: P.item.offsetHeight, slot: rel(P.slot), reset: rel(P.reset), reset_icon: rel(P.reset && P.reset.querySelector(".reset-icon")), steps: rel(P.steps) };
         dock.classList.add("condensed");
         const row = rel(P.row);
-        const cond = { item_h: P.item.offsetHeight, slot: rel(P.mini_slot), reset: rel(P.mini_reset), steps: rel(P.mini_steps), row, row_w: P.row.offsetWidth };
+        const cond = { item_h: P.item.offsetHeight, slot: rel(P.mini_slot), reset: rel(P.mini_reset), reset_icon: rel(P.mini_reset && P.mini_reset.querySelector(".reset-icon")), steps: rel(P.mini_steps), row, row_w: P.row.offsetWidth };
         dock.classList.remove("condensed");
         dock.style.height = full.dock_h + "px";
         geo = { full, cond, border: P.item.clientLeft };
