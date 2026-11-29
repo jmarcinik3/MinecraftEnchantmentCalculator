@@ -153,6 +153,13 @@ export function placeFloating(el, anchor, { align = "start", gap = 6, margin = 8
     const top = flip && below + height > floor && above >= 8 ? above : below;
     el.style.left = left + "px";
     el.style.top = top + "px";
+    // A fixed element inside a container query or a transform is placed against that box, not the window (Section 4's steps are a size
+    // container): where it really landed shows the offset, taken back once.
+    const landed = el.getBoundingClientRect();
+    if (landed.width && (Math.abs(landed.left - left) > 0.5 || Math.abs(landed.top - top) > 0.5)) {
+        el.style.left = left - (landed.left - left) + "px";
+        el.style.top = top - (landed.top - top) + "px";
+    }
     return { left, top };
 }
 

@@ -2635,6 +2635,9 @@ body.dragging { -webkit-user-select: none; user-select: none; }
     cursor: default;
 }
 .has-breakdown.open .cost-breakdown { display: flex; }
+/* (The open chip, and the box that holds it, over the step's tooltips beside it: the breakdown was drawn under the result's tooltip.) */
+.anvil-cost.has-breakdown.open { z-index: 61; }
+:has(> .anvil-cost.has-breakdown.open) { position: relative; z-index: 61; }
 .cost-bar { display: flex; gap: 1px; height: 6px; overflow: hidden; border-radius: 3px; }
 .cost-seg, .cost-dot { background: var(--mc-green-deep); }
 .cost-seg.work, .cost-dot.work { background: var(--mc-purple); }
@@ -2774,6 +2777,8 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .copy-menu[open] > summary { background: var(--surface-alt); }
 .copy-panel { top: calc(100% + 4px); display: grid; gap: 4px; padding: 6px; }
 .copy-panel .btn { white-space: nowrap; }
+/* (The menu's items read from the left, as a list: over the small-button look's centring, `.btn.small:not(.primary)`.) */
+.copy-panel > .btn.small:not(.primary), .copy-panel > .btn { display: flex; justify-content: flex-start; text-align: left; }
 /* The edition switch in the Game rules panel. */
 .edition-switch button, .descriptions-switch button, .theme-switch button { height: 32px; padding: 0 12px; }
 #books > .toolbar .segmented button { height: 28px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
