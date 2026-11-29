@@ -2,8 +2,8 @@
 import { MAX_COPIES, clampCopies, maxPriorWork, movePriority, priorWorkPenalty, roman, enchantmentList } from "./Logic.js";
 import { TEXT } from "./Text.js";
 import { logic, nextBookId, state } from "./Store.js";
-import { $, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
-import { animateCards, easeHeight, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines } from "./Motion.js";
+import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
+import { animateCards, easeHeight, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
 import { levelBar } from "./Wanted.js";
 import { dragToReorder } from "./Ranking.js";
 import { stepLimit } from "./Options.js";
@@ -236,12 +236,12 @@ function entryCard(book, index, count, editable, unwanted) {
             // popover-toggle: it opens the copy's picker, so its click isn't one "outside" it.
             type: "button", class: "entry-tool popover-toggle", "data-focus": "dup-" + key, title: TEXT.books.duplicate_help,
             "aria-label": TEXT.books.duplicate_label({ number: index + 1 }), onclick: () => duplicateEntry(book)
-        }, "⧉"),
+        }, ICON.copy()),
         h("button", {
             type: "button", class: "tag-remove entry-remove", "data-focus": "remove-" + key,
-            "aria-label": TEXT.books.remove_entry_label({ number: index + 1 }),
+            "aria-label": TEXT.books.remove_entry_label({ number: index + 1 }), title: TEXT.books.remove_short,
             onclick: event => removeEntry(book, event.currentTarget.closest(".entry-card"))
-        }, "×")
+        }, ICON.close())
     ] : [];
 
     if (compact) {
@@ -1069,7 +1069,7 @@ function enchantPicker(book) {
             if (again) again.setSelectionRange(picker_query.length, picker_query.length);
         }
     });
-    const menu = content => h("div", { class: "entry-popover enchant", role: "group", "aria-label": TEXT.books.picker_label },
+    const menu = content => h("div", { class: "entry-popover enchant", role: "dialog", "aria-label": TEXT.books.picker_label },
         entryTabs(book), content, h("div", { class: "popover-foot" }, pickerButtons(book, key)));
     if (entry_popover.tab === "details") return menu(h("div", { class: "entry-tab-panel", role: "tabpanel", id: "entry-details-" + key }, detailsRows(book, key)));
     if (query) {
@@ -1104,7 +1104,7 @@ function entryTabs(book) {
     const kind = book.type === "item" ? logic.itemName(state.item) : TEXT.books.book;
     const items = [
         ["ench", TEXT.books.tab_enchantments, String(Object.keys(book.enchantments).length)],
-        ["details", TEXT.books.tab_details, TEXT.books.details_summary({ kind, copies: book.copies || 1, work: book.prior_work || 0 })]
+        ["details", TEXT.books.tab_details, TEXT.books.details_summary({ kind, copies: book.copies || 1, work: TEXT.books.work_line({ count: book.prior_work || 0 }) })]
     ];
     const label = ([, name, note]) => [h("span", { class: "tab-name" }, name), h("span", { class: "tab-note" }, note)];
     const choose = tab => {
@@ -1115,13 +1115,18 @@ function entryTabs(book) {
     };
     const buttons = items.map(item => h("button", {
         type: "button", role: "tab", class: "entry-tab", "data-focus": "pick-tab-" + item[0], "aria-selected": String(entry_popover.tab === item[0]),
-        "aria-controls": "entry-" + item[0] + "-" + key, tabindex: entry_popover.tab === item[0] ? "0" : "-1",
+        "aria-controls": entry_popover.tab === item[0] ? "entry-" + item[0] + "-" + key : null, tabindex: entry_popover.tab === item[0] ? "0" : "-1",
         onclick: () => choose(item[0]),
-        onkeydown: event => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); choose(item[0] === "ench" ? "details" : "ench"); } }
+        onkeydown: event => {
+            const to = { ArrowLeft: item[0] === "ench" ? "details" : "ench", ArrowRight: item[0] === "ench" ? "details" : "ench", Home: items[0][0], End: items[1][0] }[event.key];
+            if (to) { event.preventDefault(); choose(to); }
+        }
     }, label(item)));
     const overlay = h("div", { class: "entry-tabs-overlay", "aria-hidden": "true" }, items.map(item => h("span", { class: "entry-tab" }, label(item))));
     const line = h("div", { class: "entry-tab-line" });
-    const bar = h("div", { class: "entry-tabs", role: "tablist" }, buttons, overlay, line);
+    // (The line starts where it was, so nothing flashes before its slide begins next frame.)
+    if (entry_popover.line) Object.assign(line.style, { left: entry_popover.line.left + "px", width: entry_popover.line.width + "px" });
+    const bar = h("div", { class: "entry-tabs", role: "tablist", "aria-label": TEXT.books.picker_label }, buttons, overlay, line);
     requestAnimationFrame(() => {
         if (!bar.isConnected || !entry_popover) return;
         const box = bar.getBoundingClientRect();
@@ -1132,7 +1137,7 @@ function entryTabs(book) {
         const room = box.width;
         const place = p => ({ left: p.left + "px", width: p.width + "px" });
         const clip = p => ({ clipPath: `inset(0px ${room - p.left - p.width}px 0px ${p.left}px)` });
-        const timing = { duration: motionOk() ? 280 : 0, easing: "cubic-bezier(0.25, 0.8, 0.25, 1)", fill: "both" };
+        const timing = { duration: motionOk() ? FOLD_MS : 0, easing: FOLD_EASING, fill: "both" }; // (the page's fold timing)
         line.animate([place(from), place(to)], timing);
         overlay.animate([clip(from), clip(to)], timing);
         entry_popover.line = to;
@@ -1156,12 +1161,7 @@ function detailsRows(book, key) {
 }
 
 // The menu's foot buttons, icons with their names as labels, in two groups: duplicate, then remove and Done.
-const LINE = { fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" };
-const FOOT_ICONS = {
-    duplicate: () => svgIcon("0 0 16 16", [["rect", { x: "5.5", y: "5.5", width: "8", height: "8", rx: "1.5" }], ["path", { d: "M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" }]], LINE),
-    remove: () => svgIcon("0 0 16 16", [["path", { d: "M4 4l8 8M12 4l-8 8" }]], LINE),
-    done: () => svgIcon("0 0 16 16", [["path", { d: "M3 8.5l3.2 3.2L13 5" }]], { ...LINE, "stroke-width": "1.9" })
-};
+const FOOT_ICONS = { duplicate: ICON.copy, remove: ICON.close, done: ICON.done }; // (Dom.js ICON, the page's one icon set)
 function footButton(label, focus, onclick, ...contents) {
     return h("button", { type: "button", class: "btn small foot-icon", "data-focus": focus, title: label, "aria-label": label, onclick }, ...contents);
 }
@@ -1313,5 +1313,5 @@ function entryHandle(index, count) {
             const handles = document.querySelectorAll("#books .drag-handle");
             if (handles[to]) handles[to].focus();
         }
-    }, "⠿");
+    }, ICON.grip());
 }

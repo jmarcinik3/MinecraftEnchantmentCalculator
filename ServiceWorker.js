@@ -16,8 +16,11 @@ const FILES = [
     "css/Style.css", "js/Logic.js", "js/Text.js", "js/Calculator.js", "js/Engine.js",
     "js/App.js", "js/Store.js", "js/Dom.js", "js/Motion.js", "js/Wanted.js", "js/Books.js", "js/Ranking.js", "js/Options.js",
     "js/Results.js", "js/Calc.js", "js/Link.js", "js/Tips.js", "js/Tour.js", "js/Graph.js", "js/Languages.js", "js/Feedback.js",
-    "json/metadata.json", "json/mods/fancy_enchantments.json", "json/mods/spellbound.json", "json/text/en_us.json", "json/text/es_es.json"
+    "json/metadata.json", "json/text/en_us.json"
 ].map(file => (VERSION === "dev" ? file : file + "?v=" + VERSION));
+// Files the page may load but a first visit doesn't need: not precached (they cost every visitor about 125 KB); the fetch handler below
+// saves each one the first time it is used, so it works offline from then on.
+const LATER = ["json/text/es_es.json", "json/mods/fancy_enchantments.json", "json/mods/spellbound.json"];
 const PAGES = ["./", "index.html", "manifest.webmanifest", "font/minecraft.woff"];
 
 self.addEventListener("install", event => {
@@ -37,6 +40,15 @@ self.addEventListener("fetch", event => {
     // "no-cache": always check with the server (an unchanged file is a short "not
     // modified" reply), so the browser's own cache cannot hand back an old copy.
     // A page request can't be copied with options, so it is rebuilt from its address.
+    // A released file's address carries its version (?v=<commit>, stamp-version.sh), so a cached copy can't be stale: it is answered
+    // from the cache at once, with no round trip; the network only when it isn't saved yet. (Not in development, where nothing is versioned.)
+    if (VERSION !== "dev" && new URL(request.url).searchParams.get("v") === VERSION) {
+        event.respondWith(caches.open(CACHE).then(cache => cache.match(request).then(saved => saved || fetch(request).then(response => {
+            if (response.ok) event.waitUntil(cache.put(request, response.clone()));
+            return response;
+        }))));
+        return;
+    }
     const fresh = request.mode === "navigate"
         ? new Request(request.url, { cache: "no-cache", credentials: "same-origin" })
         : new Request(request, { cache: "no-cache" });

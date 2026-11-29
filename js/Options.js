@@ -8,7 +8,7 @@ import { keepResult, last_result, running, scheduleCalculation } from "./Calc.js
 import { saveToUrl } from "./Link.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { closeRow, inertCopy, openRow } from "./Motion.js";
-import { applyMods, commit, setAllowIncompatible, setEdition, setMod, setupMenuClosing } from "./App.js";
+import { applyMods, commit, setAllowIncompatible, setEdition, setMod, setupMenuClosing, currentTheme, setTheme } from "./App.js";
 
 // Kept in this browser only (not in share links): they are about the viewer, not the setup.
 const LEVEL_STORAGE_KEY = "enchantment-calculator-level";
@@ -48,6 +48,7 @@ export function renderSettings() {
                 optionRow(TEXT.ranking.edition, editionControl()),
                 // No hover titles on these labels: the "?" beside each says what it is for.
                 optionRow([TEXT.ranking.level_limit, helpTip("limit-help", TEXT.ranking.level_limit_help_label, TEXT.ranking.level_limit_help)], limitControl()),
+                optionRow(TEXT.ranking.no_limit, noLimitSwitch()),
                 optionRow([TEXT.ranking.allow_conflicts, helpTip("conflicts-help", TEXT.ranking.allow_conflicts_help_label, TEXT.ranking.allow_conflicts_help)], conflictsSwitch()),
                 optionRow([TEXT.ranking.mods, helpTip("mods-help", TEXT.ranking.mods_help_label, TEXT.ranking.mods_help)], modsControl()))),
         h("section", { class: "settings-section" },
@@ -55,7 +56,8 @@ export function renderSettings() {
             h("div", { class: "options" },
                 optionRow([TEXT.ranking.show_motion, helpTip("motion-help", TEXT.ranking.show_motion_help_label, TEXT.ranking.show_motion_help)], motionSwitch()),
                 optionRow([TEXT.ranking.glints, helpTip("glint-help", TEXT.ranking.glints_help_label, TEXT.ranking.glints_help)], glintSwitch()),
-                optionRow([TEXT.ranking.descriptions, helpTip("descriptions-help", TEXT.ranking.descriptions_help_label, TEXT.ranking.descriptions_help)], descriptionsControl())))
+                optionRow([TEXT.ranking.descriptions, helpTip("descriptions-help", TEXT.ranking.descriptions_help_label, TEXT.ranking.descriptions_help)], descriptionsControl()),
+                optionRow(TEXT.ranking.theme, themeControl())))
     );
     const summary = TEXT.ranking.settings + ": " + optionsSummary();
     $("#options-summary").textContent = TEXT.ranking.settings;
@@ -135,6 +137,13 @@ function motionSwitch() {
 }
 
 // Enchantment descriptions in section 2: On hover (the default) | Always, kept in this browser (Dom.js).
+// Theme: Light | Dark (App.js setTheme; the device's own setting until one is chosen).
+function themeControl() {
+    const now = currentTheme();
+    const choice = (value, content) => ({ selected: now === value, content, onclick: () => setTheme(value), attrs: { "data-focus": "theme-" + value } });
+    return segmented("theme-switch", TEXT.ranking.theme, [choice("light", TEXT.page.theme_light_label), choice("dark", TEXT.page.theme_dark_label)]);
+}
+
 function descriptionsControl() {
     const always = descriptionsAlways();
     const choice = (value, content) => ({
@@ -203,8 +212,7 @@ function optionRow(label, control) {
     ];
 }
 
-// Level limit: a slider from 1 to 39 that ends in an ∞ stop (no limit, for mods that
-// remove "Too Expensive!"). The number on the right can be tapped to type a value.
+// Level limit: a slider from 1 to 39 (No limit is the switch under it, noLimitSwitch). The number on the right can be tapped to type a value.
 // Dragging only redraws the number; the new limit is used when the slider is let go.
 function limitControl() {
     const unlimited = state.no_step_limit;
@@ -229,13 +237,16 @@ function limitControl() {
     return h("div", { class: "limit" },
         h("span", { class: "limit-end", "aria-hidden": "true" }, "1"),
         slider,
-        h("button", {
-            type: "button", class: "limit-infinity" + (unlimited ? " on" : ""), "data-focus": "limit-infinity",
-            "aria-pressed": String(unlimited), "aria-label": TEXT.ranking.no_limit, title: TEXT.ranking.no_limit_help,
-            onclick: () => { state.no_step_limit = !state.no_step_limit; commit(); }
-        }, TEXT.ranking.unlimited),
         value_button
     );
+}
+
+// No limit (for mods that remove "Too Expensive!"): an on/off switch like the other rules, its own row under the slider; on, the slider dims and
+// the number says ∞. (It was an ∞ button squeezed between the slider and the number: three controls for one value.)
+function noLimitSwitch() {
+    const on = state.no_step_limit;
+    return h("div", { class: "rule-control" },
+        ruleSwitch(on, onOff(on), () => { state.no_step_limit = !on; commit(); }, { "data-focus": "limit-infinity", "aria-label": TEXT.ranking.no_limit, title: TEXT.ranking.no_limit_help }));
 }
 
 // The filled part of the track, up to the handle.
@@ -400,6 +411,14 @@ export function setupLevelPop() {
         refocus: () => $("#results .level-chip")
     });
     onViewportChange(placeLevelPop);
+    $("#level-pop").addEventListener("keydown", event => {
+        if (event.key !== "Tab") return;
+        const stops = [...event.currentTarget.querySelectorAll("button:not(:disabled), input:not(:disabled), [tabindex='0']")].filter(el => el.getClientRects().length);
+        if (!stops.length) return;
+        const first = stops[0], last = stops[stops.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
 }
 
 // "Enough for this order" or "Need N more levels", for Your level against the levels an order needs.

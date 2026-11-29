@@ -113,7 +113,7 @@ export function setupLanguagePicker(container, { suggested, current, choose }) {
     return function render() {
         const code = current();
         button.className = "language-button header-control confidence-" + CONFIDENCE[code];
-        button.setAttribute("aria-label", TEXT.page.language_label + ": " + LANGUAGES[code]);
+        button.setAttribute("aria-label", shortCode(code) + " – " + TEXT.page.language_label + ": " + LANGUAGES[code]);
         button.title = TEXT.page.language_label + ": " + LANGUAGES[code] + "\n\n" + TEXT.page.language_confidence;
         button.replaceChildren(h("span", { class: "dot", "aria-hidden": "true" }), shortCode(code));
         panel.setAttribute("aria-label", TEXT.page.language_label);

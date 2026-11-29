@@ -24,12 +24,23 @@ stamp() { # file, exact text, text with the version added
 
 stamp index.html 'href="css/Style.css"' "href=\"css/Style.css?v=$version\""
 stamp index.html 'src="js/App.js"' "src=\"js/App.js?v=$version\""
+# The module preloads (index.html <link rel="modulepreload">) must ask for the same addresses as the imports, or each module loads twice.
+sed -i -E "s#rel=\"modulepreload\" href=\"js/([A-Za-z]+)\.js\"#rel=\"modulepreload\" href=\"js/\1.js?v=$version\"#g" "$site/index.html"
+if ! grep -qF "href=\"js/Store.js?v=$version\"" "$site/index.html"; then
+    echo "::error::stamp-version: module preloads were not stamped" >&2
+    exit 1
+fi
 # Every module's imports of its sibling modules (`from "./Name.js"`) get the same address,
 # so a module is one instance however many others import it.
 for file in "$site"/js/*.js; do
     case "$(basename "$file")" in Engine.js|Calculator.js) continue ;; esac
     sed -i -E "s#from \"\./([A-Za-z]+)\.js\"#from \"./\1.js?v=$version\"#g" "$file"
+    sed -i -E "s#import\(\"\./([A-Za-z]+)\.js\"\)#import(\"./\1.js?v=$version\")#g" "$file" # (a module loaded on demand: the Tour)
 done
+if ! grep -qF "import(\"./Tour.js?v=$version\")" "$site/js/App.js"; then
+    echo "::error::stamp-version: the Tour's on-demand import was not stamped" >&2
+    exit 1
+fi
 if ! grep -qF "from \"./Store.js?v=$version\"" "$site/js/App.js"; then
     echo "::error::stamp-version: module imports were not stamped" >&2
     exit 1

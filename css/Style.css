@@ -1,6 +1,7 @@
 @font-face {
     font-family: "Minecraft";
     src: url("../font/minecraft.woff") format("woff");
+    font-display: swap; /* (the page's own font shows its text at once, then swaps in the game font) */
 }
 
 :root {
@@ -202,9 +203,16 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 }
 .header-control:hover { background: var(--surface-alt); }
 .copy-link .link-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; flex: none; }
-/* Sun/moon: an icon-only header button. */
-.theme-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
+/* Touch: the header's buttons are 40px wide where the row has room (on a phone under 440px they stay 28px so the toolbar keeps to one row). */
+@media (pointer: coarse) and (min-width: 441px) { .site-header .header-control { min-width: 40px; } }
+/* Tablets and small laptops (601-1099px): Tour, Feedback and the theme are their icons, so the title and the toolbar keep to one row. */
+@media (min-width: 601px) and (max-width: 1099px) {
+    .feedback-open .feedback-label, .tour-label { display: none; }
+    .feedback-open, .tour-button { width: 32px; padding: 0; justify-content: center; }
+}
+/* From 1360px, with an item, the page is 1500px wide (the item's own column): the header matches, so their edges line up. */
+@media (min-width: 1360px) { body:has(.layout.has-item) .site-header { max-width: 1500px; } }
 /* Phones: the title on its own line, then the toolbar across the full width. */
 @media (max-width: 600px) {
     /* "header." raises these over the general .site-header rules further down. */
@@ -216,12 +224,12 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     #language { margin-left: auto; }
     /* Narrow windows (600px, where Settings becomes its gear): every header button is just its icon (Copy link's label returns while it says
        "Copied"); each keeps its name as its label for screen readers and its hover title. */
-    .header-control.copy-link:not(.copied) .copy-label, .theme-label, .feedback-open .feedback-label, .presets-button-label, .tour-label { display: none; }
-    .header-control.copy-link, .feedback-open, .theme-toggle, .presets-button, .tour-button { width: 32px; padding: 0; justify-content: center; }
+    .header-control.copy-link:not(.copied) .copy-label, .feedback-open .feedback-label, .presets-button-label, .tour-label { display: none; }
+    .header-control.copy-link, .feedback-open, .presets-button, .tour-button { width: 32px; padding: 0; justify-content: center; }
     .presets-button .fold-chevron, .options-button .fold-chevron { display: none; }
 }
 @media (max-width: 440px) {
-    .header-control.copy-link, .feedback-open, .theme-toggle, .presets-button, .tour-button { width: 28px; } /* (the header's Copy link, not the share menu's) */
+    .header-control.copy-link, .feedback-open, .presets-button, .tour-button { width: 28px; } /* (the header's Copy link, not the share menu's) */
     /* A little tighter, so the toolbar (with the sun/moon) stays on one row on a 375px phone,
        in Spanish too. */
     header .header-actions { gap: 5px; }
@@ -448,10 +456,12 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 .mini-ench.curse, .mini-ench.curse + .mini-sep { color: var(--mc-red); text-shadow: 1px 1px 0 var(--mc-red-shadow); } /* (a curse's comma is red too, as in the Tree's tooltips) */
 .item-mini .cost-line { flex: none; margin: 0; }
 .item-mini .cost-line.idle { display: none; } /* (no cost yet, nothing chosen: it would take the bar's whole width) */
-.item-mini .cost-line-text { color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-green-shadow); font-family: var(--font-mc); } /* the tooltip's green */
+.item-mini .cost-line-text { color: var(--mc-green); text-shadow: var(--step-cost-shadow); font-family: var(--font-mc); } /* (on the light page in the light theme: the step cost's halo) */ /* the tooltip's green */
 /* (screen only: on paper the item is always the full card, never the condensed bar) */
 @media screen and (max-width: 1359px) {
-    .layout { overflow-anchor: none; } /* (the item bar condenses and grows: the page must stay where it is, Wanted.js syncDock) */
+    /* The item bar condenses and grows inside its dock (the dock keeps the full card's height), so only the dock is kept out of scroll anchoring:
+       anchoring stays on for the rest of the page, so a section opening above the reader doesn't push their content off the screen. */
+    .item-dock, .item-dock * { overflow-anchor: none; }
     .item-dock.condensed { background: none; }
     .item-dock.condensed #item { padding: 8px 14px; pointer-events: auto; }
     .item-dock.condensed #item > .wanted-head, .item-dock.condensed #item > .item-heading, .item-dock.condensed #item > .item-foot { display: none; }
@@ -528,7 +538,8 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
     line-height: 1;
     box-shadow: var(--shadow-chip);
 }
-.menu-open .item-menu-caret { transform: rotate(180deg); }
+.item-menu-caret .fold-chevron { --chev-size: 6px; --chev-line: 1.5px; transform: translateY(-1px) rotate(45deg); } /* the page's chevron: down while closed */
+.menu-open .item-menu-caret .fold-chevron { transform: translateY(1px) rotate(-135deg); } /* up while the menu is open, as a dropdown's */
 .item-menu, .entry-popover {
     position: absolute;
     left: 0;
@@ -873,10 +884,11 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 }
 .entry-card .drag-handle { cursor: grab; }
 .entry-card .entry-tool { font-size: 15px; }
-.entry-card :is(.drag-handle, .entry-tool, .entry-remove):hover,
+.entry-card :is(.drag-handle, .entry-tool, .entry-remove):hover { color: var(--text); background: var(--surface-alt); }
 @media (pointer: coarse) {
-    .entry-card :is(.drag-handle, .entry-tool, .entry-remove) { min-width: 40px; height: 32px; }
-    .entry-head { min-height: 32px; }
+    .entry-card :is(.drag-handle, .entry-tool, .entry-remove) { min-width: 40px; height: 40px; }
+    .entry-tools { gap: 6px; }
+    .entry-head { min-height: 40px; }
 }
 /* With a mouse, the grip and ⋯ show while the entry is hovered or focused; on touch they are always there. */
 @media (hover: hover) {
@@ -1060,13 +1072,14 @@ button.entry-badge:hover, .entry-badge.open { background: var(--surface); }
     min-width: 0;
     height: 28px;
     padding: 0 8px;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--input-border);
     border-radius: 6px;
     background: var(--surface);
     color: var(--text);
     font: inherit;
     font-size: 13px;
 }
+::placeholder { color: var(--text-muted); opacity: 1; }
 .type-add-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
 .type-note { margin: 0; font-size: 12px; color: var(--warning-text); }
 .entry-add-card {
@@ -2047,6 +2060,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .language-row.on { background: var(--accent-bg); font-weight: 600; }
 .language-name { color: var(--text); }
 .language-code { margin-left: auto; font-size: 12px; color: var(--text-muted); }
+.language-row.on > .language-code { color: var(--text-secondary); } /* (on the chosen row's accent tint, muted was 4.4:1) */
 .language-none { padding: 12px; color: var(--text-muted); font-size: 13px; }
 .language-button .dot, .language-row .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 /* The code's colour: how sure its translation is (Text.js CONFIDENCE). */
@@ -2423,7 +2437,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
    the enchantment names keep room beside their level bars. */
 @media (max-width: 359px) {
     header .header-actions { gap: 4px; }
-    .header-control.copy-link, .feedback-open, .theme-toggle { padding: 0 6px; }
+    .header-control.copy-link, .feedback-open { padding: 0 6px; }
     .language-button { padding: 0 6px; }
     .ench-row { column-gap: 6px; }
     .level-bar { --seg: 25px; }
@@ -2450,7 +2464,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .mini-steps { display: none; flex: none; align-items: center; height: 32px; padding: 0 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-bg); color: var(--accent-text); font: 600 12px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 .mini-steps:hover, .mini-steps:focus-visible { border-color: var(--accent-text); }
 @media (pointer: coarse) { .mini-steps, .mini-reset { height: 40px; } }
-.reset-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.reset-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* Section 1: the XP orb and total levels under the preview; the tooltip a preset shows. */
 /* The cost line is as wide as its words and so can widen a tooltip of one short line ("Legacy" over "2 Levels"); folded away
@@ -2490,7 +2504,17 @@ button.entry-tab:focus-visible { outline: 2px solid var(--accent); outline-offse
 .kind-option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .kind-option .item-icon.small { width: 16px; height: 16px; image-rendering: pixelated; }
 @media (pointer: coarse) { .kind-option { height: 40px; } .entry-tab { padding: 12px 8px; } }
+/* Right-to-left languages (<html dir="rtl">): the page mirrors, but the game's anvil keeps its left and right slots, and the item
+   card's morph into the bar is placed by left offsets, so both stay left to right (their words still read right to left). */
+[dir="rtl"] :is(.anvil-row, .item-dock, .current-bar-slots, .tree) { direction: ltr; }
+/* The line icons (Dom.js ICON): 14px in the small buttons, 16px in the menu's foot and toolbars. */
+.line-icon { display: block; width: 14px; height: 14px; flex: none; }
+:is(.foot-icon, .icon-btn, .mini-reset) .line-icon { width: 16px; height: 16px; }
 .entry-card.opens-menu { cursor: pointer; }
+/* Start over, armed by a first click (Wanted.js confirmReset): the warning colours until it is clicked again or a few seconds pass. */
+.reset-button.armed, .mini-reset.armed { border-color: var(--warning-text); background: var(--warning-bg); color: var(--warning-text); }
+.slot-cell-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } /* (Automatic's shelf slots are focusable: they need a visible focus) */
+.limit-slider:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Prior work: the tooltip's last line, in the game's gray (as its "Repair cost"); in the List view, after the enchantments. */
 .mc-ench.work-line, .entry-summary-work { color: var(--mc-xp-amber); } /* the XP bar's amber: no item name or enchantment line uses it */
 button.work-line:hover, button.work-line:focus-visible { text-decoration: underline; }
@@ -2512,7 +2536,7 @@ button.work-line:hover, button.work-line:focus-visible { text-decoration: underl
 /* The numerals are an enchantment level bar's: 30px columns, 28px rows, five to a row. */
 .work-levels { display: grid; grid-template-columns: repeat(5, 30px); grid-auto-rows: 28px; }
 .work-seg { width: 30px; height: 28px; flex-direction: column; gap: 0; line-height: 1; box-sizing: border-box; }
-.work-cost { font-size: 8px; color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-green-shadow); }
+.work-cost { font-size: 9px; color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-green-shadow), 0 0 1px #000, 0 0 3px rgba(0, 0, 0, 0.8); }
 .work-seg.filled .work-cost { color: var(--mc-green-light); }
 .work-bar:hover .work-seg:not(.filled) { background: var(--mc-slot-hover); color: var(--mc-ink); }
 .work-row .stepper-label { flex: 1; }
@@ -2596,7 +2620,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .round-label { display: inline-flex; align-items: center; }
 .round-label .info-tip { margin-left: 6px; }
 .round-label .info-tip-button { width: 16px; height: 16px; font-size: 10px; }
-.cell-label { font: 600 10px/1 system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: var(--gui-text); }
+.cell-label { font: 600 11px/1 system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: var(--gui-text); }
 .step-instruction { margin: 0 0 8px; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
 .anvil-step.folded .step-words { display: none; }
 /* "In words": the sentence behind a small disclosure, so the three slots lead. */
@@ -2678,7 +2702,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 /* The selection frame, in the current step's purple (as on its circled number): its own element, so it can slide along the bar (Results.js slideHotbarRing). */
 .hotbar-ring { position: absolute; inset: -2px; pointer-events: none; box-shadow: 0 0 0 2px var(--mc-black), 0 0 0 4px var(--accent), 0 0 0 5px var(--mc-black); }
 .hotbar-slot.done .item-icon { opacity: 0.45; }
-.hotbar-number { position: absolute; left: 1px; top: 0; font: 10px/1 var(--font-mc); color: var(--mc-white); text-shadow: 1px 1px 0 var(--mc-black); pointer-events: none; }
+.hotbar-number { position: absolute; left: 1px; top: 0; font: 10px/1 var(--font-mc); color: var(--mc-white); text-shadow: 1px 1px 0 var(--mc-black), 0 0 2px var(--mc-black); pointer-events: none; }
 .hotbar-check { position: absolute; right: 0; top: 0; bottom: auto; font-size: 12px; line-height: 1; font-weight: 700; color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-black); pointer-events: none; }
 /* A slot's game tooltip (Results.js stepHotbar): fixed to the window and placed by placeHotbarTip (under the slot, centred, inside the window); shown on hover or keyboard focus. */
 .hotbar-tip { display: none; position: fixed; z-index: 60; width: max-content; max-width: min(280px, calc(100vw - 16px)); text-align: left; white-space: nowrap; pointer-events: none; }
@@ -2773,7 +2797,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .copy-menu { position: relative; }
 .copy-menu > summary { list-style: none; cursor: pointer; }
 .copy-menu > summary::-webkit-details-marker { display: none; }
-.copy-menu > summary::after { content: "\25be"; margin-left: 5px; font-size: 10px; }
+.copy-menu > summary::after { content: ""; display: inline-block; box-sizing: border-box; width: 5px; height: 5px; margin: 0 2px 2px 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); } /* the page's chevron, down */
 .copy-menu[open] > summary { background: var(--surface-alt); }
 .copy-panel { top: calc(100% + 4px); display: grid; gap: 4px; padding: 6px; }
 .copy-panel .btn { white-space: nowrap; }
@@ -2810,8 +2834,9 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .graph-caption { margin-top: 6px; padding: 0 6px; min-height: 2.6em; font-size: 12px; color: var(--text-secondary); } /* (inset to the canvas box's rounded corner) */
 /* A conflict bracket folds from its label: the chosen rows stay, the others hide. */
 .group-toggle { display: block; width: 100%; box-sizing: border-box; border: none; background: none; text-align: left; font-family: inherit; cursor: pointer; }
-.group-toggle::before { content: "\25be"; display: inline-block; width: 12px; transition: transform 0.15s; }
-.ench-group.folded > .group-toggle::before { transform: rotate(-90deg); }
+/* The page's chevron (as .fold-chevron): down while open, right while folded. */
+.group-toggle::before { content: ""; display: inline-block; box-sizing: border-box; width: 5px; height: 5px; margin: 0 7px 2px 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform 0.15s; }
+.ench-group.folded > .group-toggle::before { transform: rotate(-45deg); }
 .group-toggle:hover { color: var(--text); }
 .ench-group.folded > .ench-row:not(.chosen) { display: none; }
 .wanted-search { margin: 8px 0 4px; }
@@ -3001,7 +3026,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .lines-flying .tree-children > .tree-node:last-child::after { display: none; }
 
 /* A hotbar slot's cost, where a stack's count sits in Section 3's slots (bottom-right, the game font, scaled to the 32px slot), in the cost's green. */
-.hotbar-cost { position: absolute; right: 1px; bottom: 1px; z-index: 1; font: 10px/1 var(--font-mc); color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-green-shadow); pointer-events: none; } /* (the step number's size, .hotbar-number: 10px, the smallest the game font reads at on a phone) */
+.hotbar-cost { position: absolute; right: 1px; bottom: 1px; z-index: 1; font: 10px/1 var(--font-mc); color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-green-shadow), 0 0 1px #000, 0 0 3px rgba(0, 0, 0, 0.8); pointer-events: none; } /* (a dark halo: game green on the slot gray. The step number's size, .hotbar-number: 10px, the smallest the game font reads at on a phone) */
 
 /* Touch screens: hit areas and sizes. */
 @media (pointer: coarse) {
@@ -3022,6 +3047,9 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     :is(.round-toggle, .show-done)::after { content: ""; position: absolute; inset: -11px 0; }
     .current-bar .btn::after { content: ""; position: absolute; inset: -6px -2px; }
     .share-menu .btn.small { min-height: 40px; }
+    /* The header's buttons (icon-only under 600px), each step's fold button and the Presets menu's rows reach 40px. */
+    .step-fold { min-width: 40px; min-height: 40px; }
+    .presets-menu-item, #presets-panel > .btn.small { min-height: 40px; }
     /* The Steps | Tree buttons (36x24) reach 40px from an invisible ::after, up and down. */
     .view-icons > button { position: relative; }
     .view-icons > button::after { content: ""; position: absolute; inset: -8px 0; }
@@ -3036,8 +3064,8 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     :is(.mode-switch, .view-switch) > button, .cover-chip, .picker-more, .entry-popover .btn.small, .type-add .btn { position: relative; }
     :is(.mode-switch, .view-switch) > button::after, button.cover-chip::after, .picker-more::after, .entry-popover .btn.small::after, .type-add .btn::after { content: ""; position: absolute; inset: -8px 0; }
     /* The header's buttons (32px tall, icon-only and side by side under 600px) take taps 4px above and below too (40px). */
-    :is(.header-control.copy-link, .feedback-open, .theme-toggle, .presets-button, .tour-button, .language-button) { position: relative; }
-    :is(.header-control.copy-link, .feedback-open, .theme-toggle, .presets-button, .tour-button, .language-button)::after { content: ""; position: absolute; inset: -4px 0; }
+    :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .language-button) { position: relative; }
+    :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .language-button)::after { content: ""; position: absolute; inset: -4px 0; }
     /* (moved here from their sections: Section 2's tooltip lines, a step's circle, Your level's chip, the step hotbar's slots) */
     .entry-line::after, .entry-add::after { inset: -8px 0; }
     .step-node::after { inset: -9px; }

@@ -1,7 +1,7 @@
 // The guided tour: a spotlight on each part of the real page, in turn, with a bubble that says what it is for (TEXT.tour).
 // Started from the header's Tour button. The page is not usable while it runs (only scrolled; no hover tooltips), so nothing changes under the spotlight.
 // Escape ends it; the arrow keys move between steps.
-import { h, motionOk, scrollBehavior } from "./Dom.js";
+import { ICON, h, motionOk, scrollBehavior } from "./Dom.js";
 import { openSection, tryExample } from "./App.js";
 import { TEXT } from "./Text.js";
 import { showStepCards } from "./Results.js";
@@ -49,7 +49,7 @@ function startTour() {
         })))));
     const back = h("button", { type: "button", class: "btn small tour-back", onclick: () => go(-1) }, TEXT.tour.back);
     const next = h("button", { type: "button", class: "btn small primary tour-next", onclick: () => go(1) }, TEXT.tour.next);
-    const close = h("button", { type: "button", class: "tour-close", "aria-label": TEXT.tour.close, title: TEXT.tour.close, onclick: end }, "×");
+    const close = h("button", { type: "button", class: "tour-close", "aria-label": TEXT.tour.close, title: TEXT.tour.close, onclick: end }, ICON.close());
     const card = h("div", { class: "tour-card", role: "dialog", "aria-labelledby": "tour-title", "aria-describedby": "tour-body" },
         close, timeline, h("div", { class: "tour-head" }, count), title, body, h("div", { class: "tour-buttons" }, back, next));
     body.id = "tour-body";
@@ -153,6 +153,7 @@ async function show(index) {
     tour.steps.forEach((button, i) => {
         button.classList.toggle("on", i === index);
         if (i === index) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
+        button.tabIndex = i === index ? 0 : -1; // (one tab stop: the current step; the arrow keys move between steps)
         button.setAttribute("aria-label", TEXT.tour.step_label({ group: TEXT.tour["group_" + STEPS[i].group], step: i + 1, title: TEXT.tour[STEPS[i].key + "_title"] }));
         button.title = TEXT.tour[STEPS[i].key + "_title"];
     });
@@ -331,6 +332,5 @@ function end() {
 }
 
 // The header's Tour button (index.html) starts it; App.js init calls this once.
-export function setupTour() {
-    document.querySelector("#tour")?.addEventListener("click", startTour);
-}
+// Started from the header's Tour button (App.js imports this module on its first click).
+export { startTour };

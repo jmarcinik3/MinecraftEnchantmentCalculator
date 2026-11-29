@@ -3,7 +3,7 @@ import { updateCostMeter } from "./Wanted.js";
 import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, levelTrack, priorWorkPenalty, roman, searchSize } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { SLOW_SPLITS, language, logic, state } from "./Store.js";
-import { $, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage } from "./Dom.js";
+import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage } from "./Dom.js";
 import { easeHeight, FOLD_EASING, FOLD_MS, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
 import { renderMetrics } from "./Ranking.js";
 import { activeLevel, levelStatusText, spendLevels, levelChip, placeLevelPop, remainingLevels, updateLevelMeter } from "./Options.js";
@@ -1117,7 +1117,7 @@ function stepProgress(steps, done, levels, order_key) {
                     renderResults();
                     undoToast(TEXT.results.unticked({ count: before.size }), () => { saveTicks(order_key, steps, new Set(), before); renderResults(); });
                 }
-            }, "↺") : null),
+            }, ICON.restart()) : null),
         level_status // (on its own row under the bar when there is a level to compare)
     );
 }

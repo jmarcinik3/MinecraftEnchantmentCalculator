@@ -167,6 +167,9 @@ export const LANGUAGES = {
     zlm_arab: "بهاس ملايو"
 };
 // How sure each translation is, which the picker shows as the code's colour: 3 high (the game's own names and a well-known language), 2 moderate, 1 poor (needs a native speaker).
+// The languages written right to left: the page sets <html dir="rtl"> for them (App.js applyLanguage).
+export const RTL_LANGUAGES = new Set(["ar_sa", "fa_ir", "he_il", "yi_de", "zlm_arab"]);
+
 export const CONFIDENCE = {
     af_za: 2, ar_sa: 2, ast_es: 2, az_az: 2, ba_ru: 1, bar: 2, be_by: 2, be_latn: 1, bg_bg: 2, br_fr: 1, brb: 1, bs_ba: 2,
     ca_es: 3, cbk_zam: 1, cs_cz: 3, cv_cu: 1, cy_gb: 2, da_dk: 3, de_at: 3, de_ch: 3, de_de: 3, el_gr: 3, en_au: 3, en_ca: 3,

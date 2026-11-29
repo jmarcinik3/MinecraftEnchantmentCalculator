@@ -2,7 +2,7 @@
 import { EDITIONS, roman, sameLevels, enchantmentList } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { conflicts_toggled, item_menu_open, language, logic, setConflictsToggled, setItemMenuOpen, setWantedReshaped, state, wanted_reshaped } from "./Store.js";
-import { $, afterAnimation, closeDetails, closeOnOutside, enchLine, focusState, onViewportChange, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
+import { $, ICON, afterAnimation, closeDetails, closeOnOutside, enchLine, focusState, onViewportChange, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
 import { hoverProgress, last_result, running, searchShare, searchShown } from "./Calc.js";
 import { changeLines, closeRow, easeHeight, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, growSmoothly, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
 import { anvilCell, foldIcon } from "./Results.js";
@@ -102,7 +102,7 @@ export function renderItem() {
     // Section 1, with its number like the others (it has no collapse arrow, and is one line in the condensed bar).
     box.append(h("h2", { class: "item-heading", "aria-labelledby": "item-title item-state" }, h("span", { class: "step-badge done", "aria-hidden": "true" }, mcMark("check")), h("span", { class: "sr-only", id: "item-state" }, TEXT.page.badge_done), h("span", { class: "section-title", id: "item-title" }, TEXT.page.item_heading)),
         wantedHead(presetChips()),
-        h("div", { class: "item-foot" }, h("button", { type: "button", class: "btn small reset-button", title: TEXT.page.reset_help, onclick: resetEverything }, h("span", { class: "reset-label" }, TEXT.page.reset), restartIcon()),
+        h("div", { class: "item-foot" }, h("button", { type: "button", class: "btn small reset-button", title: TEXT.page.reset_help, onclick: event => confirmReset(event.currentTarget) }, h("span", { class: "reset-label" }, TEXT.page.reset), restartIcon()),
             h("button", { type: "button", class: "mini-steps foot-steps", title: TEXT.wanted.item_mini_steps_help, "aria-label": TEXT.wanted.item_mini_steps_help, onclick: goToSteps }, TEXT.wanted.item_mini_steps)),
         itemMini());
     if (old_height != null) {
@@ -130,8 +130,28 @@ function sectionHeading() {
 }
 
 // The restart arrow (Start over).
+// Start over clears almost everything, so it asks once: the first click arms the button ("Click again to start over", in the warning colours)
+// for a few seconds; a second click within them starts over. (Undo is offered after the reload too.)
+const RESET_ARM_MS = 3000;
+function confirmReset(button) {
+    if (button.classList.contains("armed")) { resetEverything(); return; }
+    button.classList.add("armed");
+    const label = button.querySelector(".reset-label");
+    const before = { text: label ? label.textContent : null, title: button.title };
+    if (label) label.textContent = TEXT.page.reset_confirm;
+    button.title = TEXT.page.reset_confirm;
+    button.setAttribute("aria-label", TEXT.page.reset_confirm);
+    setTimeout(() => {
+        if (!button.isConnected) return;
+        button.classList.remove("armed");
+        if (label) label.textContent = before.text;
+        button.title = before.title;
+        button.removeAttribute("aria-label");
+    }, RESET_ARM_MS);
+}
+
 function restartIcon() {
-    return svgIcon("0 0 24 24", ["M3 12a9 9 0 1 0 3-6.7", "M3 4v5h5"].map(d => ["path", { d }]), { class: "reset-icon", "aria-hidden": "true" });
+    return ICON.restart();
 }
 
 // Down to the steps (Anvil uses), opening the section if it is closed: the card's foot and the condensed bar both have the button.
@@ -149,7 +169,7 @@ function itemMini() {
     const top = () => window.scrollTo({ top: 0, behavior: scrollBehavior() });
     const restart = h("button", {
         type: "button", class: "mini-reset", title: TEXT.page.reset_help, "aria-label": TEXT.page.reset,
-        onclick: event => { event.stopPropagation(); resetEverything(); },
+        onclick: event => { event.stopPropagation(); confirmReset(event.currentTarget); },
         onkeydown: event => event.stopPropagation()
     }, restartIcon());
     // A slow search's progress, as the game's XP bar along the bar's bottom edge (Calc.js fills it and shows it); hovering it says the percent and time.
@@ -341,6 +361,8 @@ export function setupItemDock() {
             geo = null; dock.style.height = ""; return;
         }
         const P = parts();
+        // (Measuring shrinks the dock for a moment, and near the page's foot WebKit pulls the scroll up to fit, then keeps it there: put it back.)
+        const scroll = scrollY;
         clear(P);
         dock.classList.remove("condensed");
         dock.style.height = "";
@@ -357,6 +379,7 @@ export function setupItemDock() {
         dock.classList.remove("condensed");
         dock.style.height = full.dock_h + "px";
         geo = { full, cond, border: P.item.clientLeft };
+        if (scrollY !== scroll) scrollTo(scrollX, scroll);
     };
     const move = (el, from, to, s) => {
         if (!el || !from || !to) return;
@@ -751,7 +774,7 @@ function wantedList() {
             class: "fold-box mod-section", "data-mod": mod, open: (!mod_closed.has(mod) && (chosen || mod_open.has(mod))) || Boolean(query),
             ontoggle: event => {
                 if (wanted_query.trim()) return; // opened by the search, not by the user
-                setModOpen(mod, event.target.open);
+                setModOpen(mod, foldTarget(event.target));
             }
         },
             h("summary", {
@@ -988,7 +1011,9 @@ function groupFold(title, key, content) {
         if (wanted_query.trim()) return; // opened by the search, not by the user
         if (open) closed_groups.delete(key); else closed_groups.add(key);
     };
-    return h("details", { class: "group-fold", "data-fold": key, open: !closed_groups.has(key) || Boolean(wanted_query.trim()), ontoggle: event => remember(event.target.open) },
+    // (The toggle event comes late, and while a box slides shut it is still open: its target, foldTarget, is what the user asked for.
+    // Reading `open` there undid a close when the section redrew mid-slide.)
+    return h("details", { class: "group-fold", "data-fold": key, open: !closed_groups.has(key) || Boolean(wanted_query.trim()), ontoggle: event => remember(foldTarget(event.target)) },
         h("summary", { onclick: foldClick(remember) }, title), content);
 }
 
@@ -1033,7 +1058,7 @@ function wantedPreview() {
         onclick: toggleItemMenu
     });
     slot.replaceWith(button);
-    button.append(slot, h("span", { class: "item-menu-caret", "aria-hidden": "true" }, "▾"));
+    button.append(slot, h("span", { class: "item-menu-caret", "aria-hidden": "true" }, h("span", { class: "fold-chevron" })));
     cell.querySelector(".mc-tooltip").append(costLine());
     return h("div", { class: "wanted-preview", role: "group", "aria-label": TEXT.wanted.preview_label },
         cell,
@@ -1202,7 +1227,7 @@ function presetChips() {
             h("button", {
                 type: "button", class: "saved-chip-x", title: TEXT.page.delete_saved, "aria-label": TEXT.page.delete_saved_label({ name: setup.name }),
                 onclick: () => { hideCompare(); deleteSetup(setup.name, setup.item); renderItem(); renderPresetsMenu(); }
-            }, "×"));
+            }, ICON.close()));
     };
     return h("div", { class: "presets", role: "group", "aria-label": TEXT.wanted.presets, "data-presets-fold": "card" },
         ...presetsFold("card", TEXT.wanted.presets, [h("div", { class: "preset-chips" },
@@ -1246,14 +1271,17 @@ function savedWarning() {
     if (!saved_warning || saved_warning.item !== state.item) return null;
     return h("div", { class: "saved-warning", role: "status" },
         h("span", {}, TEXT.wanted.saved_rules({ name: saved_warning.name, list: saved_warning.changes })),
-        h("button", { type: "button", class: "saved-warning-x", title: TEXT.wanted.dismiss, "aria-label": TEXT.wanted.dismiss, onclick: () => { saved_warning = null; renderItem(); } }, "×"));
+        h("button", { type: "button", class: "saved-warning-x", title: TEXT.wanted.dismiss, "aria-label": TEXT.wanted.dismiss, onclick: () => { saved_warning = null; renderItem(); } }, ICON.close()));
 }
 
 // The header's Presets menu (`#presets-menu`, a <details>): every preset in one list:
 // saved setup, for any item (`savedList`), and "Save current…" (the same name box as the item card's + Save). Choosing one closes the menu.
-export function renderPresetsMenu() {
+export function renderPresetsMenu(opening = false) {
     const panel = $("#presets-panel");
     if (!panel) return;
+    // Drawn only while the menu is open (every redraw of the page drew all its groups, unseen); a click on its button draws it just before it opens (App.js init).
+    if (!opening && !$("#presets-menu")?.open) { panel.dataset.stale = "1"; return; }
+    delete panel.dataset.stale;
     // A redraw (a group opening or closing, a preset removed) keeps the list where it was scrolled and the focus on the control that had it.
     const old_list = panel.querySelector(".presets-menu-groups");
     const scroll = old_list ? old_list.scrollTop : 0;
@@ -1387,7 +1415,7 @@ function savedList(list, extra_class = "") {
             h("button", {
                 type: "button", class: "saved-delete", title: TEXT.page.delete_saved, "aria-label": TEXT.page.delete_saved_label({ name: setup.name }),
                 onclick: () => { deleteSetup(setup.name, setup.item); renderItem(); renderWanted(); renderPresetsMenu(); }
-            }, "×"));
+            }, ICON.close()));
     }));
 }
 
@@ -1617,7 +1645,7 @@ function wantedRow(ns, short = null, chip = false) {
             type: "button", class: "ench-clear", "data-focus": "clear-" + ns,
             title: TEXT.wanted.clear_one({ name }), "aria-label": TEXT.wanted.clear_one({ name }),
             onclick: () => setWanted(ns, 0)
-        }, "×") : h("span", { class: "ench-clear-slot" })
+        }, ICON.close()) : h("span", { class: "ench-clear-slot" })
     );
 }
 

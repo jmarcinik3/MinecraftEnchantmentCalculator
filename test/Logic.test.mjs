@@ -788,12 +788,13 @@ test("roman numerals, including the tens and hundreds", () => {
 });
 
 test("the service worker's file list holds every script, style, data file and language the page can load", () => {
-    const list = read("../ServiceWorker.js").match(/const FILES = \[([\s\S]*?)\]\.map/)[1];
+    const worker = read("../ServiceWorker.js");
+    const list = worker.match(/const FILES = \[([\s\S]*?)\]\.map/)[1] + worker.match(/const LATER = \[([\s\S]*?)\]/)[1];
     const listed = new Set([...list.matchAll(/"([^"]+)"/g)].map(match => match[1]));
     const onDisk = [
         ...readdirSync(new URL("../js/", import.meta.url)).map(file => "js/" + file),
         ...readdirSync(new URL("../css/", import.meta.url)).map(file => "css/" + file),
-        // (only English and Spanish are precached: the other languages are saved the first time they are used, so a phone never downloads all of them)
+        // (English is precached and Spanish is listed in LATER: the other languages are saved the first time they are used, so a phone never downloads all of them)
         "json/text/en_us.json", "json/text/es_es.json",
         ...readdirSync(new URL("../json/mods/", import.meta.url)).map(file => "json/mods/" + file),
         "json/metadata.json"

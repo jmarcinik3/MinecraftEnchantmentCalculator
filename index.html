@@ -16,6 +16,24 @@
     try { if (JSON.parse(localStorage.getItem("enchantment-calculator-descriptions")) === "always") document.documentElement.dataset.descriptions = "always"; } catch {}</script>
     <link rel="stylesheet" href="css/Style.css">
     <script type="module" src="js/App.js"></script>
+    <!-- The modules App.js imports, fetched at once instead of only after App.js has been read (stamp-version.sh stamps them). -->
+    <link rel="modulepreload" href="js/Store.js">
+    <link rel="modulepreload" href="js/Dom.js">
+    <link rel="modulepreload" href="js/Text.js">
+    <link rel="modulepreload" href="js/Logic.js">
+    <link rel="modulepreload" href="js/Motion.js">
+    <link rel="modulepreload" href="js/Wanted.js">
+    <link rel="modulepreload" href="js/Books.js">
+    <link rel="modulepreload" href="js/Ranking.js">
+    <link rel="modulepreload" href="js/Options.js">
+    <link rel="modulepreload" href="js/Results.js">
+    <link rel="modulepreload" href="js/Calc.js">
+    <link rel="modulepreload" href="js/Link.js">
+    <link rel="modulepreload" href="js/Tips.js">
+    <link rel="modulepreload" href="js/Graph.js">
+    <link rel="modulepreload" href="js/Languages.js">
+    <link rel="modulepreload" href="js/Feedback.js">
+    <link rel="preload" href="font/minecraft.woff" as="font" type="font/woff" crossorigin>
 </head>
 <body>
     <!-- Spoken updates (Results.js announce): progress while ticking steps. -->
@@ -30,7 +48,7 @@
              full-width row under the title, and Copy link shrinks to its icon. -->
         <div class="header-actions">
             <details id="presets-menu" class="presets-menu">
-                <summary class="header-control presets-button"><span class="presets-button-label" data-text="wanted.presets"></span><svg class="presets-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span class="fold-chevron" aria-hidden="true"></span></summary>
+                <summary class="header-control presets-button"><span class="presets-button-label" data-text="wanted.presets"></span><svg class="presets-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg><span class="fold-chevron" aria-hidden="true"></span></summary>
                 <div id="presets-panel" class="presets-panel"></div>
             </details>
             <details id="options-menu" class="options-menu">
@@ -52,7 +70,6 @@
                 <span class="feedback-label"></span>
                 <svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </button>
-            <button id="theme" class="header-control theme-toggle" type="button"><span class="theme-label"></span><svg class="theme-icon sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="theme-icon moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
             <div id="language"></div>
         </div>
     </header>

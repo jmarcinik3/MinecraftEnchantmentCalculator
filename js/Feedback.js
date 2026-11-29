@@ -2,7 +2,7 @@
 // The report ends with what the page is set to (language, edition, item, enchantments...) as plain text, shown under the description and never editable.
 // Nothing is sent from the page: GitHub's own form is where the user presses Submit. A translation correction goes straight to the language's file in GitHub's editor.
 import { CONFIDENCE, LANGUAGES, TEXT } from "./Text.js";
-import { copyText, h } from "./Dom.js";
+import { ICON, copyText, h } from "./Dom.js";
 import { language, state } from "./Store.js";
 import { roman } from "./Logic.js";
 
@@ -98,7 +98,7 @@ export function setupFeedback(button) {
     typeButtons = Object.keys(TYPES).map(key => h("button", { type: "button", class: "feedback-type", "data-type": key, onclick: () => { type = key; refresh(); } }));
     titleInput = h("input", { id: "feedback-title", type: "text", maxlength: "120", autocomplete: "off", oninput: refresh });
     message = h("textarea", { id: "feedback-message", oninput: refresh });
-    added = h("pre", { class: "feedback-added", tabindex: "0" });
+    added = h("pre", { class: "feedback-added", tabindex: "0", role: "region" });
     ack = h("input", { type: "checkbox", id: "feedback-ack", checked: true, onchange: refresh });
     open_link = h("a", { class: "feedback-button primary", target: "_blank", rel: "noopener" });
     copy_button = h("button", { class: "feedback-button", type: "button", onclick: copyReport });
@@ -106,7 +106,7 @@ export function setupFeedback(button) {
     edit_link = h("a", { class: "feedback-button", target: "_blank", rel: "noopener" });
     tier_note = h("div", { class: "feedback-note" });
     const heading = h("span", { id: "feedback-heading" });
-    const close = h("button", { class: "feedback-button feedback-close", value: "cancel" }, "✕");
+    const close = h("button", { class: "feedback-button feedback-close", value: "cancel" }, ICON.close());
     const labels = {
         title: h("label", { for: "feedback-title" }), message: h("label", { for: "feedback-message" }),
         ack: h("span"), no_account: h("div", { class: "feedback-note" }),

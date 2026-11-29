@@ -1,6 +1,6 @@
 // The page: state changes, rendering, collapsing sections, language, saved setups, theme, and start-up.
 import { clampStepLimit, cleanName, createLogic, editionMetadata, EDITIONS, linkMods, modNames, modsInEffect, sameLevels, withMods, MOD_IDS, enchantmentList } from "./Logic.js";
-import { DEFAULT_LANGUAGE, LANGUAGES, TEXT, loadLanguage, localeOf } from "./Text.js";
+import { DEFAULT_LANGUAGE, LANGUAGES, RTL_LANGUAGES, TEXT, loadLanguage, localeOf } from "./Text.js";
 import { setupLanguagePicker } from "./Languages.js";
 import { setupFeedback } from "./Feedback.js";
 import { language, logic, meta, mod_data, nextBookId, setConflictsToggled, setWantedReshaped, setItemMenuOpen, setLanguage, setLogic, setMeta, setModData, state } from "./Store.js";
@@ -11,7 +11,6 @@ import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } fr
 import { renderMetrics, setupOrderPanel } from "./Ranking.js";
 import { renderLevelPop, renderSettings, resultNode, setupLevelPop, setupOptionsMenu, syncRename } from "./Options.js";
 import { anvilRisk, renderResults, undoToast } from "./Results.js";
-import { setupTour } from "./Tour.js";
 import { resetWorkers, runCalculation, scheduleCalculation, startWorker } from "./Calc.js";
 import { currentLink, linkText, loadFromUrl, readLink, readSetup, saveToUrl, useLink } from "./Link.js";
 import { setupInfoTip } from "./Tips.js";
@@ -193,7 +192,6 @@ function render() {
     renderSummaries();
     renderLanguage();
     renderFeedback();
-    renderTheme();
     renderItem();
     renderWanted();
     renderPresetsMenu();
@@ -351,6 +349,7 @@ async function applyLanguage(code) {
         setLanguage(await loadLanguage(DEFAULT_LANGUAGE));
     }
     document.documentElement.lang = localeOf(language);
+    document.documentElement.dir = RTL_LANGUAGES.has(language) ? "rtl" : "ltr";
     fillPageText();
     applyCollapsed(); // the toggles' labels
 }
@@ -521,30 +520,19 @@ export function setupMenuClosing(menu) {
 // Light or dark: follows the system until the sun/moon button picks one, which is then
 // remembered here (index.html applies it before the page draws, so there is no flash).
 // The button shows the theme it switches to: a moon in light mode, a sun in dark mode.
-function currentTheme() {
+export function currentTheme() {
     return document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 }
 
-function renderTheme() {
-    const button = $("#theme");
-    const dark = currentTheme() === "dark";
-    const label = dark ? TEXT.page.theme_light : TEXT.page.theme_dark;
-    button.setAttribute("aria-label", label);
-    button.title = label;
-    button.querySelector(".theme-label").textContent = dark ? TEXT.page.theme_light_label : TEXT.page.theme_dark_label;
-    button.querySelector(".sun-icon").style.display = dark ? "" : "none";
-    button.querySelector(".moon-icon").style.display = dark ? "none" : "";
+// The theme is chosen in Settings > Display (Options.js themeControl): Light | Dark, kept in this browser.
+export function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    writeStorage(THEME_STORAGE_KEY, theme);
+    renderSettings();
 }
 
 function setupTheme() {
-    $("#theme").addEventListener("click", () => {
-        const next = currentTheme() === "dark" ? "light" : "dark";
-        document.documentElement.dataset.theme = next;
-        writeStorage(THEME_STORAGE_KEY, next);
-        renderTheme();
-    });
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderTheme);
-    renderTheme();
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderSettings());
 }
 
 // "Start over" (the Item card's button, and the restart icon on its sticky bar): clears the setup,
@@ -679,6 +667,9 @@ function setupResultsColumn() {
 
 async function init() {
     keepGlintsInStep();
+    // The game data is asked for at once, alongside the language (one round trip, not two in a row, before the item grid shows).
+    const meta_request = fetch(META_URL).then(response => response.json());
+    meta_request.catch(() => {}); // (its failure is handled below)
     try {
         await applyLanguage(startingLanguage());
     } catch (error) {
@@ -687,8 +678,7 @@ async function init() {
         return;
     }
     try {
-        const response = await fetch(META_URL);
-        setMeta(await response.json());
+        setMeta(await meta_request);
     } catch {
         $("#results").replaceChildren(h("div", { class: "error" }, TEXT.results.metadata_failed));
         return;
@@ -703,7 +693,8 @@ async function init() {
     startWorker();
     setupHashChange();
     setupCopyLink();
-    setupTour();
+    // The guided tour loads only when it is asked for (about 22 KB the first screen never needs).
+    $("#tour").addEventListener("click", () => import("./Tour.js").then(tour => tour.startTour()));
     setupTheme();
     setupInfoTip();
     setupSkipLinks();
@@ -711,6 +702,7 @@ async function init() {
     setupResultsColumn();
     setupItemMenu();
     setupMenuClosing($("#presets-menu")); // (the header's Presets menu: Wanted.js renderPresetsMenu)
+    $("#presets-menu > summary").addEventListener("click", () => { if (!$("#presets-menu").open) renderPresetsMenu(true); }); // (drawn just before it opens)
     $("#presets-menu > summary").title = TEXT.page.saved_help;
     $("#presets-menu > summary").setAttribute("aria-label", TEXT.wanted.presets); // (its label hides on narrow windows, leaving the star)
     setupItemDock();

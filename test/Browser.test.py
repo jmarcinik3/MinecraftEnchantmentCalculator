@@ -269,7 +269,9 @@ def part_steps(browser, base):
     check("a phone has no sideways scroll", not overflow)
 
     # Dark theme and 320px width: nothing overflows.
-    page2.click("#theme")
+    page2.click("#options-menu > summary")
+    page2.click('[data-focus="theme-dark"]')
+    page2.keyboard.press("Escape")
     small, page3, errors3 = open_page(browser, base, viewport={"width": 320, "height": 700})
     page3.goto(copied)
     page3.reload()
@@ -289,6 +291,7 @@ def part_steps(browser, base):
     page.wait_for_selector("#item .item-foot .reset-button", state="visible")
     with page.expect_navigation():
         page.click("#item .item-foot .reset-button")
+        page.click("#item .item-foot .reset-button")  # (it asks once: the first click arms it)
     page.wait_for_selector("#wanted .intro")
     check("Start over brings the first screen back", page.locator("#wanted .intro").count() == 1)
     check("Start over keeps saved setups", "Keep" in (page.evaluate("localStorage.getItem('enchantment-calculator-saved')") or ""))
@@ -704,8 +707,10 @@ def part_books_tail(browser, base):
     page4.wait_for_selector("#results .anvil-step", timeout=8000)
     page4.click("#limit-panel .edition-switch >> text=Java")
     page4.keyboard.press("Escape")
-    page4.click("#theme")
-    check("the theme button sets a theme", page4.evaluate("document.documentElement.dataset.theme") in ("dark", "light"))
+    page4.click("#options-menu > summary")
+    page4.click('[data-focus="theme-dark"]')
+    check("Settings > Theme sets the theme", page4.evaluate("document.documentElement.dataset.theme") == "dark")
+    page4.keyboard.press("Escape")
     page4.click('[data-section="wanted"] .collapse-toggle')
     page4.click('[data-section="wanted"] .collapse-toggle')
     page4.click("#copy-link")
@@ -931,11 +936,11 @@ def part_controls(browser, base):
     p.click('#limit-panel [data-focus="limit-infinity"]')
     settle(p)
     open_rules()
-    check("the infinity button removes the limit, and the number says so", p.get_attribute('#limit-panel [data-focus="limit-infinity"]', "aria-pressed") == "true" and p.inner_text("#limit-panel .limit-value") == "∞")
+    check("the No limit switch removes the limit, and the number says so", p.get_attribute('#limit-panel [data-focus="limit-infinity"]', "aria-checked") == "true" and p.inner_text("#limit-panel .limit-value") == "∞")
     p.click('#limit-panel [data-focus="limit-infinity"]')
     settle(p)
     open_rules()
-    check("and pressing it again brings the limit back", p.get_attribute('#limit-panel [data-focus="limit-infinity"]', "aria-pressed") == "false" and p.inner_text("#limit-panel .limit-value") == "39")
+    check("and switching it off brings the limit back", p.get_attribute('#limit-panel [data-focus="limit-infinity"]', "aria-checked") == "false" and p.inner_text("#limit-panel .limit-value") == "39")
     return errors
 
 
@@ -1358,7 +1363,7 @@ def part_ranking(browser, base):
     check("changed rules put a dot on the button", "changed" in p10.get_attribute("#options-menu summary", "class"))
     p10.click('#limit-panel [data-focus="rules-reset"]')
     settle(p10)
-    vanilla = p10.evaluate("() => ({ limit: document.querySelector('#limit-panel .limit-slider').value, on: document.querySelector('#limit-panel .rule-switch').getAttribute('aria-checked'), dot: document.querySelector('#options-menu summary').classList.contains('changed'), disabled: document.querySelector('#limit-panel [data-focus=\"rules-reset\"]').disabled })")
+    vanilla = p10.evaluate("() => ({ limit: document.querySelector('#limit-panel .limit-slider').value, on: document.querySelector('#limit-panel [data-focus=\"allow-conflicts\"]').getAttribute('aria-checked'), dot: document.querySelector('#options-menu summary').classList.contains('changed'), disabled: document.querySelector('#limit-panel [data-focus=\"rules-reset\"]').disabled })")
     check("Reset to vanilla brings back limit 39 with conflicts off", vanilla == {"limit": "39", "on": "false", "dot": False, "disabled": True}, vanilla)
     return errors10
 
@@ -1879,7 +1884,7 @@ def part_fold_all(browser, base):
     preset_row = lambda: p.eval_on_selector_all("#item .presets button, #item .preset-chips button", "e => e.map(x => x.textContent.trim())")
     presets_before = preset_row()
     p.click("#options-menu summary")
-    p.click("#limit-panel .rule-switch")
+    p.click('#limit-panel [data-focus="allow-conflicts"]')
     p.keyboard.press("Escape")
     settle(p)
     check("Allow conflicts keeps the same presets", presets_before and preset_row() == presets_before, (presets_before, preset_row()))
@@ -1889,7 +1894,7 @@ def part_fold_all(browser, base):
           len(titles) >= 1 and titles[0].startswith("No conflicts") and all(not t.startswith("Pick") for t in titles) and names == sorted(names) and len(names) > 3
           and p.locator("#wanted .conflict-chip, #wanted .ench-group, #wanted .graph-box").count() == 0, (titles, names))
     p.click("#options-menu summary")
-    p.click("#limit-panel .rule-switch")
+    p.click('#limit-panel [data-focus="allow-conflicts"]')
     p.keyboard.press("Escape")
     settle(p)
     p.click("#wanted .graph-box > summary")
@@ -2558,7 +2563,7 @@ def part_search_tip(browser, base):
     p.click('#wanted .item-grid button[data-focus="item-boots"]')
     settle(p)
     p.click("#options-menu summary")
-    p.click("#limit-panel .rule-switch")
+    p.click('#limit-panel [data-focus="allow-conflicts"]')
     p.keyboard.press("Escape")
     settle(p)
     p.mouse.move(0, 0)

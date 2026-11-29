@@ -49,6 +49,17 @@ export function svg(tag, attrs = {}, ...children) {
 }
 
 // A small inline SVG icon (the page has no icon font) from [tag, attributes] shapes; it takes its color from the text.
+// The page's line icons, one set: a 16px grid, 1.5px round strokes in the text colour (the grip is six dots). Every remove or close (×), copy,
+// restart (Start over, Uncheck all), Done and drag grip draws from here, so the same action looks the same everywhere.
+const LINE_ICON = { fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" };
+export const ICON = {
+    close: () => svgIcon("0 0 16 16", [["path", { d: "M4 4l8 8M12 4l-8 8" }]], { ...LINE_ICON, class: "line-icon icon-close" }),
+    copy: () => svgIcon("0 0 16 16", [["rect", { x: "5.5", y: "5.5", width: "8", height: "8", rx: "1.5" }], ["path", { d: "M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" }]], { ...LINE_ICON, class: "line-icon icon-copy" }),
+    restart: () => svgIcon("0 0 16 16", [["path", { d: "M2.5 8a5.5 5.5 0 1 0 1.8-4.1" }], ["path", { d: "M2.5 2.5v3.2h3.2" }]], { ...LINE_ICON, class: "line-icon icon-restart reset-icon" }),
+    done: () => svgIcon("0 0 16 16", [["path", { d: "M3 8.5l3.2 3.2L13 5" }]], { ...LINE_ICON, class: "line-icon icon-done" }),
+    grip: () => svgIcon("0 0 16 16", [5.5, 10.5].flatMap(x => [3.5, 8, 12.5].map(y => ["circle", { cx: String(x), cy: String(y), r: "1.3" }])), { fill: "currentColor", "aria-hidden": "true", class: "line-icon icon-grip" })
+};
+
 export function svgIcon(view_box, shapes, attrs = {}) {
     return svg("svg", { viewBox: view_box, ...attrs }, shapes.map(([tag, shape]) => svg(tag, shape)));
 }
@@ -212,6 +223,9 @@ export async function copyText(target, text, label, button = target) {
     } catch {
         target.textContent = TEXT.results.copy_failed;
     }
+    // (Said aloud too: a screen reader doesn't read a button's text changing under it.)
+    const live = document.getElementById("live");
+    if (live) { live.textContent = ""; requestAnimationFrame(() => { live.textContent = target.textContent; }); }
     button.classList.add("copied");
     clearTimeout(copy_timers.get(target));
     copy_timers.set(target, setTimeout(() => { target.textContent = label; button.classList.remove("copied"); }, COPIED_MS));

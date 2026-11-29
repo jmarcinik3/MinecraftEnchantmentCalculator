@@ -44,10 +44,10 @@ export function growSmoothly(element, from, timing = null) {
     // A WAAPI animation, not a CSS transition: a transition is cancelled when an ancestor is hidden for a moment (the item bar's `measure`
     // switches the card to its condensed form and back to measure it, and the card jumped to its new height), an animation is not.
     // `.resizing` clips the box meanwhile (`overflow: clip`: a hidden overflow could be scrolled, and focusing inside it scrolled the box).
-    const duration = timing ? timing.duration : 250;
+    const duration = timing ? timing.duration : FOLD_MS; // (the page's one fold timing unless asked otherwise)
     element.getAnimations().filter(a => a.id === "grow").forEach(a => a.cancel());
     element.classList.add("resizing");
-    const animation = element.animate([{ height: from + "px" }, { height: to + "px" }], { duration, easing: timing ? timing.easing : "ease-out" });
+    const animation = element.animate([{ height: from + "px" }, { height: to + "px" }], { duration, easing: timing ? timing.easing : FOLD_EASING });
     animation.id = "grow";
     // Back to its natural height once done. The timer covers a slide that never ends (a hidden tab), so it can never stay stuck.
     afterAnimation(animation, () => {
@@ -703,7 +703,7 @@ export function slidePills(box, old) {
         switcher.prepend(pill);
         switcher.classList.add("sliding");
         const finish = () => { pill.remove(); switcher.classList.remove("sliding"); };
-        afterAnimation(pill.animate([{ left: was.left + "px", width: was.width + "px" }, { left: now.left + "px", width: now.width + "px" }], { duration: 280, easing: MORPH_EASING }), finish, 450);
+        afterAnimation(pill.animate([{ left: was.left + "px", width: was.width + "px" }, { left: now.left + "px", width: now.width + "px" }], { duration: MORPH_MS, easing: MORPH_EASING }), finish, MORPH_MS + 150);
     }
 }
 

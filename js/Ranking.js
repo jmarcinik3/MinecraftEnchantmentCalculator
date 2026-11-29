@@ -184,11 +184,11 @@ function rankTile(criterion, index) {
             h("div", { class: "metric-figure" }, h("span", { class: "metric-value" }), h("span", { class: "metric-unit" })),
             h("button", {
                 type: "button", class: "rank-move", disabled: index === 0,
-                "aria-label": TEXT.ranking.rank_higher_label({ label }), onclick: () => moveTile(index, -1)
+                "aria-label": TEXT.ranking.rank_higher_label({ label }), title: TEXT.ranking.rank_higher_label({ label }), onclick: () => moveTile(index, -1)
             }, "‹"),
             h("button", {
                 type: "button", class: "rank-move", disabled: last,
-                "aria-label": TEXT.ranking.rank_lower_label({ label }), onclick: () => moveTile(index, 1)
+                "aria-label": TEXT.ranking.rank_lower_label({ label }), title: TEXT.ranking.rank_lower_label({ label }), onclick: () => moveTile(index, 1)
             }, "›")
         ),
         h("div", { class: "metric-note" })
