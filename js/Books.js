@@ -8,6 +8,7 @@ import { levelBar } from "./Wanted.js";
 import { stepLimit } from "./Options.js";
 import { previewMerge } from "./Calc.js";
 import { infoTip, open_tips } from "./Tips.js";
+import { liftReorder } from "./Ranking.js";
 import { addBook, clashes, commit, customizeBooks } from "./App.js";
 
 const BOOKS_VIEW_STORAGE_KEY = "enchantment-calculator-books-view";
@@ -1345,84 +1346,14 @@ function moveEntry(from, to) {
 // The grip for reordering an entry: drag it (mouse or touch), or focus it and use the
 // up/down arrow keys. Only the grip takes over touch, so the page still scrolls by
 // swiping on the rest of the entry.
-// Reordering the entries by their grip, as a phone's browser moves its tabs: once the pointer has moved a few pixels the card lifts
-// (a copy follows the pointer, `.lift-ghost`), its place stays as a blank space (`.drag-space`), and as it passes the other cards they
-// slide aside (FLIP) so the space is always where it will land. Let go and the copy settles into the space; Escape (or a cancelled
-// pointer) puts everything back. The order is saved once, on release (moveEntry).
-const LIFT_PX = 5;
-const SLIDE_MS = 200;
+// Reordering the entries by their grip, as a phone's browser moves its tabs (Ranking.js liftReorder): the card lifts, its place stays as a
+// blank space and the others slide aside; the order is saved once, on release (moveEntry).
 function liftToReorder(event, card, from_index) {
-    if (!event.isPrimary || event.button > 0 || !card) return;
-    event.preventDefault();
-    // (Listened for on the window, not captured on the grip: moving the card in the page releases a pointer capture.)
-    const pointer = event.pointerId;
-    const grid = card.parentElement;
-    const x0 = event.clientX, y0 = event.clientY;
-    let ghost = null, start = null;
-    const cards = () => [...grid.children].filter(child => child.matches(".entry-card[data-key]"));
-    const slide = change => {
-        const others = cards().filter(other => other !== card);
-        const before = new Map(others.map(other => [other, other.getBoundingClientRect()]));
-        change();
-        if (!motionOk()) return;
-        for (const other of others) {
-            const was = before.get(other), now = other.getBoundingClientRect();
-            const dx = was.left - now.left, dy = was.top - now.top;
-            if (dx || dy) other.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: SLIDE_MS, easing: FOLD_EASING });
-        }
-    };
-    const onMove = move => {
-        if (move.pointerId !== pointer) return;
-        if (!ghost) {
-            if (Math.hypot(move.clientX - x0, move.clientY - y0) < LIFT_PX) return;
-            // (Placed in the grid by its offsets: the section is a size container, so a fixed copy would be placed against it, not the window.)
-            start = { left: card.offsetLeft, top: card.offsetTop, width: card.offsetWidth, height: card.offsetHeight };
-            ghost = card.cloneNode(true);
-            ghost.classList.add("lift-ghost");
-            ghost.removeAttribute("data-key");
-            for (const el of ghost.querySelectorAll("[data-focus], [id]")) { el.removeAttribute("data-focus"); el.removeAttribute("id"); }
-            ghost.setAttribute("aria-hidden", "true");
-            Object.assign(ghost.style, { left: start.left + "px", top: start.top + "px", width: start.width + "px", height: start.height + "px" });
-            grid.append(ghost); // (in the grid, so the view's card rules still draw it)
-            card.classList.add("drag-space");
-            document.addEventListener("keydown", onKey, true);
-        }
-        ghost.style.transform = `translate(${move.clientX - x0}px, ${move.clientY - y0}px) scale(1.03)`;
-        last = move;
-        makeRoom(move, false);
-    };
-    // The card under the pointer: the blank space takes its place (before it going back, after it going on). A card still sliding is
-    // left alone until it settles, or the two would trade places back and forth; on release (`force`) it counts as it is.
-    let last = null;
-    const makeRoom = (at_point, force) => {
-        const over = document.elementFromPoint(at_point.clientX, at_point.clientY)?.closest(".entry-card[data-key]");
-        if (!over || over === card || over.parentElement !== grid || (!force && over.getAnimations().length)) return;
-        const list = cards();
-        const to = list.indexOf(over), at = list.indexOf(card);
-        slide(() => grid.insertBefore(card, to > at ? over.nextSibling : over));
-    };
-    const end = () => {
-        removeEventListener("pointermove", onMove);
-        removeEventListener("pointerup", onUp);
-        removeEventListener("pointercancel", onCancel);
-        document.removeEventListener("keydown", onKey, true);
-    };
-    const onUp = () => {
-        end();
-        if (!ghost) return; // a tap on the grip, not a drag
-        swallowClick();
-        if (last) makeRoom(last, true);
-        const to = cards().indexOf(card);
-        const settle = () => { ghost.remove(); card.classList.remove("drag-space"); to !== from_index ? moveEntry(from_index, to) : renderBooks(); };
-        if (!motionOk()) return settle();
-        afterAnimation(ghost.animate([{ transform: ghost.style.transform }, { transform: `translate(${card.offsetLeft - start.left}px, ${card.offsetTop - start.top}px)` }],
-            { duration: 160, easing: "ease-out", fill: "forwards" }), settle, 300);
-    };
-    const onCancel = () => { end(); if (ghost) { ghost.remove(); renderBooks(); } };
-    const onKey = key => { if (key.key === "Escape") { key.preventDefault(); key.stopPropagation(); onCancel(); } };
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onCancel);
+    liftReorder(event, card, from_index, {
+        matches: ".entry-card[data-key]",
+        onDrop: to => (to !== from_index ? moveEntry(from_index, to) : renderBooks()),
+        onCancel: renderBooks
+    });
 }
 
 function entryHandle(index, count) {

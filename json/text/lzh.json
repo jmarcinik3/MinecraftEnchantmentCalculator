@@ -6,7 +6,6 @@
         "enchantments_heading": "擇淬靈",
         "books_heading": "增書",
         "pick_item_first": "先擇器",
-        "skip_steps": "往諸步",
         "badge_done": "已畢",
         "badge_problem": "有誤",
         "badge_searching": "尋中",
@@ -339,9 +338,10 @@
                 "note": "於成器"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "升{label}之序",
         "rank_lower_label": "降{label}之序",
-        "rank_caption": "{first}最低者勝；平則觀{rest}。",
         "max_step_limited": "一步（限{limit}）",
         "track_level": "記吾階",
         "level_need_more": {

@@ -6,7 +6,6 @@
         "enchantments_heading": "cuxna lo sorcu",
         "books_heading": "jmina lo cukta",
         "pick_item_first": "ro nu cuxna pa jdini",
-        "skip_steps": "klama lo mudri",
         "badge_done": "ba'o",
         "badge_problem": "cinba",
         "badge_searching": "sisti",
@@ -339,9 +338,10 @@
                 "note": "ca lo rezulto"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "nu barda ke {label}",
         "rank_lower_label": "nu mo'a ke {label}",
-        "rank_caption": "lo mu'o {first} cu pagre; lo ro ka'e cu ba lo {rest}.",
         "max_step_limited": "ca pa mudri (limit {limit})",
         "track_level": "nu sisti mi nivelo",
         "level_need_more": {

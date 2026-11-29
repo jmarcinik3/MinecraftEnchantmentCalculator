@@ -6,7 +6,6 @@
         "enchantments_heading": "Dewiswch hudoliaethau",
         "books_heading": "Ychwanegwch lyfrau",
         "pick_item_first": "Dewiswch eitem yn gyntaf",
-        "skip_steps": "Neidio i'r camau",
         "badge_done": "wedi'i wneud",
         "badge_problem": "problem",
         "badge_searching": "yn chwilio",
@@ -403,9 +402,10 @@
                 "note": "ar y canlyniad"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Rhoi {label} yn uwch",
         "rank_lower_label": "Rhoi {label} yn is",
-        "rank_caption": "Mae'r {first} isaf yn ennill; mae'r cyfartal yn mynd i {rest}.",
         "max_step_limited": "mewn un cam (terfyn {limit})",
         "track_level": "Olrhain fy lefel",
         "level_need_more": {

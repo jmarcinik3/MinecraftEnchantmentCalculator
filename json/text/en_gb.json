@@ -6,7 +6,6 @@
         "enchantments_heading": "Pick enchantments",
         "books_heading": "Add books",
         "pick_item_first": "Pick an item first",
-        "skip_steps": "Skip to the steps",
         "badge_done": "done",
         "badge_problem": "problem",
         "badge_searching": "searching",
@@ -339,9 +338,10 @@
                 "note": "on the result"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Rank {label} higher",
         "rank_lower_label": "Rank {label} lower",
-        "rank_caption": "Lowest {first} wins; ties go to {rest}.",
         "max_step_limited": "in one step (limit {limit})",
         "track_level": "Track my level",
         "level_need_more": {

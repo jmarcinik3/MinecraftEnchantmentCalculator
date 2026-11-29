@@ -6,7 +6,6 @@
         "enchantments_heading": "Odaberi začaranja",
         "books_heading": "Dodaj knjige",
         "pick_item_first": "Prvo odaberi predmet",
-        "skip_steps": "Idi na korake",
         "badge_done": "gotovo",
         "badge_problem": "problem",
         "badge_searching": "traženje",
@@ -355,9 +354,10 @@
                 "note": "na rezultatu"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Rangiraj {label} više",
         "rank_lower_label": "Rangiraj {label} niže",
-        "rank_caption": "Pobjeđuje najmanje {first}; izjednačeni idu na {rest}.",
         "max_step_limited": "u jednom koraku (ograničenje {limit})",
         "track_level": "Prati moj nivo",
         "level_need_more": {

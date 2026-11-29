@@ -282,7 +282,6 @@ export function renderStepsSummary() {
     $("#order").hidden = !node;
     if (node) {
         $("#order-levels").textContent = TEXT.wanted.cost_meter({ levels: node.cumulative_levels });
-        $("#order-uses").textContent = TEXT.page.summary_steps({ count: uses });
     }
     $("#anvil-risk").replaceChildren(...(node ? [anvilRisk(uses)] : []));
     renderBadges();
@@ -321,20 +320,21 @@ let renderLanguagePicker = null;
 // label is drawn here. Once loaded, its labels follow the language.
 let renderFeedbackLabels = null;
 let feedback_loading = null;
+let feedback_module = null;
+
+// Opens the feedback form, loading it first if needed (Settings' "Send feedback").
+export function openFeedbackForm() {
+    if (feedback_module) { feedback_module.openFeedback("suggestion"); return; }
+    feedback_loading ||= import("./Feedback.js").then(feedback => {
+        feedback_module = feedback;
+        renderFeedbackLabels = feedback.setupFeedback();
+        renderFeedbackLabels();
+        feedback.openFeedback("suggestion");
+    });
+}
+// (The form opens from Settings; once loaded its labels follow the language.)
 function renderFeedback() {
-    const button = $("#feedback");
-    if (renderFeedbackLabels) { renderFeedbackLabels(); return; }
-    button.querySelector(".feedback-label").textContent = TEXT.page.feedback_button;
-    button.setAttribute("aria-label", TEXT.page.feedback_button);
-    button.title = TEXT.page.feedback_button;
-    button.onclick ||= () => {
-        if (renderFeedbackLabels) return; // (from then on the dialog's own listener opens it)
-        feedback_loading ||= import("./Feedback.js").then(feedback => {
-            renderFeedbackLabels = feedback.setupFeedback(button);
-            renderFeedbackLabels();
-            feedback.openFeedback("suggestion");
-        });
-    };
+    if (renderFeedbackLabels) renderFeedbackLabels();
 }
 
 function renderLanguage() {
@@ -686,20 +686,6 @@ function fillPageText() {
     }
 }
 
-// The skip links at the top of the page: focus the section named by `data-skip` (the section takes focus, so the next Tab enters it) and scroll to it.
-function setupSkipLinks() {
-    for (const link of document.querySelectorAll(".skip-link[data-skip]")) {
-        const section = document.querySelector(`[data-section="${link.dataset.skip}"]`);
-        if (section) link.addEventListener("click", () => goToSection(section));
-    }
-}
-
-// Focuses a section (it takes focus, so the next Tab enters it) and scrolls to it: the skip links and the header's stepper.
-function goToSection(section) {
-    section.tabIndex = -1;
-    section.focus({ preventScroll: true });
-    scrollToView(section, "start");
-}
 
 // The right column (900px+) scrolls with the page, one scrollbar for every section: it sticks under the top (and the Item bar) while it fits the window,
 // and once taller it sticks by its bottom instead, a negative top, so reading down the steps scrolls the page.
@@ -762,7 +748,6 @@ async function init() {
     $("#tour").addEventListener("click", () => import("./Tour.js").then(tour => tour.startTour()));
     setupTheme();
     setupInfoTip();
-    setupSkipLinks();
     new MutationObserver(renderBadges).observe($("#books-alert"), { childList: true }); // (Books.js draws and clears the alert badge)
     setupResultsColumn();
     setupItemMenu();

@@ -6,7 +6,6 @@
         "enchantments_heading": "Выберіть забаяня",
         "books_heading": "Додайте кнїжкы",
         "pick_item_first": "Наперед выберь предмет",
-        "skip_steps": "До крокив",
         "badge_done": "готово",
         "badge_problem": "проблема",
         "badge_searching": "шуканя",
@@ -371,9 +370,10 @@
                 "note": "на результаті"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Підняти «{label}» вышше",
         "rank_lower_label": "Спустити «{label}» нижше",
-        "rank_caption": "Выграє найменше «{first}»; ничійкы решать «{rest}».",
         "max_step_limited": "за єден крок (ліміт {limit})",
         "track_level": "Враховати мій рівень",
         "level_need_more": {

@@ -27,7 +27,7 @@ const IMAGES = [
     "img/anvil.svg", "img/axe.svg", "img/book.svg", "img/boots.svg", "img/bow.svg", "img/brush.svg",
     "img/carrot_on_a_stick.svg", "img/carved_pumpkin.svg", "img/chestplate.svg", "img/compass.svg", "img/crossbow.svg", "img/elytra.svg",
     "img/enchanting_table.svg", "img/experience_orb.svg", "img/fishing_rod.svg", "img/flint_and_steel.svg", "img/helmet.svg", "img/hoe.svg",
-    "img/leggings.svg", "img/mace.svg", "img/name_tag.svg", "img/pickaxe.svg", "img/recovery_compass.svg", "img/shears.svg",
+    "img/leggings.svg", "img/mace.svg", "img/name_tag.svg", "img/pickaxe.svg", "img/rank_levels.svg", "img/rank_max_step.svg", "img/recovery_compass.svg", "img/shears.svg",
     "img/shield.svg", "img/shovel.svg", "img/spear.svg", "img/sword.svg", "img/trident.svg", "img/turtle_helmet.svg",
     "img/warped_fungus_on_a_stick.svg"
 ];

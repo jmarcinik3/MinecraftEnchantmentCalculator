@@ -6,7 +6,6 @@
         "enchantments_heading": "Choisir des enchantements",
         "books_heading": "Ajouter des livres",
         "pick_item_first": "Choisissez d'abord un objet",
-        "skip_steps": "Aller aux étapes",
         "badge_done": "terminé",
         "badge_problem": "problème",
         "badge_searching": "recherche",
@@ -339,9 +338,10 @@
                 "note": "sur le résultat"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Classer {label} plus haut",
         "rank_lower_label": "Classer {label} plus bas",
-        "rank_caption": "Le plus bas {first} l'emporte ; les égalités vont à {rest}.",
         "max_step_limited": "en une étape (limite {limit})",
         "track_level": "Suivre mon niveau",
         "level_need_more": {

@@ -6,7 +6,6 @@
         "enchantments_heading": "Tagh geasan",
         "books_heading": "Cuir leabhraichean ris",
         "pick_item_first": "Tagh nì an toiseach",
-        "skip_steps": "Rach dha na ceumannan",
         "badge_done": "deiseil",
         "badge_problem": "duilgheadas",
         "badge_searching": "a' lorg",
@@ -371,9 +370,10 @@
                 "note": "air an toradh"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Rangaich {label} nas àirde",
         "rank_lower_label": "Rangaich {label} nas ìsle",
-        "rank_caption": "Buannaichidh an {first} as ìsle; thèid na co-ionnanan gu {rest}.",
         "max_step_limited": "ann an ceum amhàin (crìoch {limit})",
         "track_level": "Lorg mo ìre",
         "level_need_more": {

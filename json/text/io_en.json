@@ -6,7 +6,6 @@
         "enchantments_heading": "Selektez enchantementi",
         "books_heading": "Adjuntez libri",
         "pick_item_first": "Unesme elektez objekto",
-        "skip_steps": "Irez a la stupi",
         "badge_done": "finita",
         "badge_problem": "problemo",
         "badge_searching": "serchanta",
@@ -339,9 +338,10 @@
                 "note": "sur la rezulto"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Klasigar {label} plu alte",
         "rank_lower_label": "Klasigar {label} plu basse",
-        "rank_caption": "La minimuma {first} vincas; egaleso iras a {rest}.",
         "max_step_limited": "en un stupo (limito {limit})",
         "track_level": "Sequar mea nivelo",
         "level_need_more": {

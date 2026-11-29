@@ -6,7 +6,6 @@
         "enchantments_heading": "Ӑрӑмсем суйлама",
         "books_heading": "Кӗнекесем хушма",
         "pick_item_first": "Малтан япала суйласа илĕр",
-        "skip_steps": "Утӑмсене кайма",
         "badge_done": "хатĕр",
         "badge_problem": "йывăрлăх",
         "badge_searching": "шырăнать",
@@ -339,9 +338,10 @@
                 "note": "пĕтĕмĕшлĕхре"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "{label} çӳлерех хур",
         "rank_lower_label": "{label} аялалла хур",
-        "rank_caption": "Чи пĕчĕкки {first} ҫĕнет; тĕллеве {rest} тăрăх хăвăрт татса илĕҫ.",
         "max_step_limited": "пĕр ӑнлантаруран (чик {limit})",
         "track_level": "Кĕтесе тĕрĕслеме",
         "level_need_more": {

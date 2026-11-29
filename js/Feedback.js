@@ -94,7 +94,7 @@ export function openFeedback(kind = "suggestion") {
 }
 
 // Builds the dialog once; the labels are filled again by `renderFeedback` when the page's language changes.
-export function setupFeedback(button) {
+export function setupFeedback() {
     typeButtons = Object.keys(TYPES).map(key => h("button", { type: "button", class: "feedback-type", "data-type": key, onclick: () => { type = key; refresh(); } }));
     titleInput = h("input", { id: "feedback-title", type: "text", maxlength: "120", autocomplete: "off", oninput: refresh });
     message = h("textarea", { id: "feedback-message", oninput: refresh });
@@ -126,7 +126,6 @@ export function setupFeedback(button) {
                 labels.translation, labels.translation_note,
                 h("div", { class: "feedback-row" }, language_select, edit_link), tier_note)));
     document.body.append(dialog);
-    button.addEventListener("click", () => openFeedback("suggestion"));
 
     // Redraws the labels (the page's language changed).
     return function renderFeedback() {
@@ -146,9 +145,6 @@ export function setupFeedback(button) {
         labels.translation_note.textContent = page.feedback_translation_note;
         language_select.setAttribute("aria-label", page.feedback_translation_language);
         edit_link.textContent = "✎ " + page.feedback_edit;
-        button.querySelector(".feedback-label").textContent = page.feedback_button;
-        button.setAttribute("aria-label", page.feedback_button);
-        button.title = page.feedback_button;
         if (dialog.open) refresh();
     };
 }

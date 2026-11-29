@@ -6,7 +6,6 @@
         "enchantments_heading": "Valje taikai",
         "books_heading": "Tilfoj libri",
         "pick_item_first": "Sentake ting unta",
-        "skip_steps": "Suruk per stepi",
         "badge_done": "Owari",
         "badge_problem": "Problem",
         "badge_searching": "Sukale",
@@ -339,9 +338,10 @@
                 "note": "sur resulta"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Rangi {label} plu alta",
         "rank_lower_label": "Rangi {label} plu bassa",
-        "rank_caption": "Mina {first} vince; egali va a {rest}.",
         "max_step_limited": "en un stepo (limita {limit})",
         "track_level": "Trakea mea atai",
         "level_need_more": {

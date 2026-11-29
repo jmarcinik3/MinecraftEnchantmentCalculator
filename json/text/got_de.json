@@ -6,7 +6,6 @@
         "enchantments_heading": "𐌺𐌹𐌿𐍃 𐌰𐌽𐌰𐌿𐍅𐌰𐌹𐍂𐌹𐌻𐍉",
         "books_heading": "𐌲𐌰𐌻𐌰𐌲𐌴𐌹 𐌱𐉍𐌺𐍉𐍃",
         "pick_item_first": "𐌵𐌹𐌽𐍃 𐍅𐌰𐌹𐍃𐍉 𐍆𐍂𐌰𐌿𐍃𐌺𐌰𐌽",
-        "skip_steps": "𐌲𐌰𐌲𐌲 𐌹𐌽 𐍃𐍄𐌰𐌿𐌸𐍉",
         "badge_done": "𐌰𐍅𐌰𐌷𐌹𐍃𐍄",
         "badge_problem": "𐌰𐍂𐌸𐍉",
         "badge_searching": "𐍃𐌹𐌻𐌽𐌰𐌽𐌳𐌰",
@@ -339,9 +338,10 @@
                 "note": "𐌰𐌽 𐌰𐍅𐌰𐌹𐍄𐌴𐌽𐌸𐌰"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "𐌷𐌰𐌿𐍅𐌰𐌹𐌽 {label}",
         "rank_lower_label": "𐌽𐌹𐌷𐌰𐌽𐌰 {label}",
-        "rank_caption": "𐌼𐌹𐌽𐌽𐌰 {first} 𐌽𐌹𐌼𐌹𐌸; 𐌿𐌽𐌳𐌹𐌽𐌴𐌹 𐌹𐌽 {rest}.",
         "max_step_limited": "𐌹𐌽 𐌰𐌽𐌰𐌼 𐍃𐌿𐌼𐌰 (𐌷𐌰𐌿𐌸𐌰𐌽 {limit})",
         "track_level": "𐌷𐌰𐌹𐌽𐌴𐌹𐌽 𐌷𐌰𐌹𐌸𐍉",
         "level_need_more": {

@@ -6,7 +6,6 @@
         "enchantments_heading": "Vel galdrar",
         "books_heading": "Legg til bøker",
         "pick_item_first": "Vel ein hlut fyrst",
-        "skip_steps": "Hopp til steg",
         "badge_done": "ferdig",
         "badge_problem": "vanskelegt",
         "badge_searching": "leitar",
@@ -339,9 +338,10 @@
                 "note": "á úrslitinum"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Rað {label} hægri",
         "rank_lower_label": "Rað {label} lægri",
-        "rank_caption": "Lægst {first} vinnur; líka fara til {rest}.",
         "max_step_limited": "í einum steg (mark {limit})",
         "track_level": "Fylg tí nivåi mínum",
         "level_need_more": {

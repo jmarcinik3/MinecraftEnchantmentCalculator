@@ -6,7 +6,6 @@
         "enchantments_heading": "Họrọ enchantments",
         "books_heading": "Tinye akwụkwọ",
         "pick_item_first": "Họrọ ihe mbụ",
-        "skip_steps": "Gaa na usoro",
         "badge_done": "emechala",
         "badge_problem": "nsogbu",
         "badge_searching": "na-achọ",
@@ -339,9 +338,10 @@
                 "note": "n'ihe si pụta"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Bulie {label} elu",
         "rank_lower_label": "Belata {label} ala",
-        "rank_caption": "Nke kacha ala {first} na-emeri; mgbe ọ hà nhata, {rest} na-ekpebi ya.",
         "max_step_limited": "n'otu usoro (oke {limit})",
         "track_level": "Soro ọkwa m",
         "level_need_more": {

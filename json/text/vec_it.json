@@ -6,7 +6,6 @@
         "enchantments_heading": "Siegli incantesimi",
         "books_heading": "Zonta libri",
         "pick_item_first": "Sèrnighe prima un oggeto",
-        "skip_steps": "Va a i passi",
         "badge_done": "fato",
         "badge_problem": "problema",
         "badge_searching": "cerca in corso",
@@ -339,9 +338,10 @@
                 "note": "sul risultà"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Alza in priorità {label}",
         "rank_lower_label": "Bassa in priorità {label}",
-        "rank_caption": "Vinse el più basso de {first}; i pari va a {rest}.",
         "max_step_limited": "in un passo (limite {limit})",
         "track_level": "Tien d'ocio el mio łivèło",
         "level_need_more": {

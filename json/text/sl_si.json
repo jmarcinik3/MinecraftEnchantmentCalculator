@@ -6,7 +6,6 @@
         "enchantments_heading": "Izberi začaranja",
         "books_heading": "Dodaj knjige",
         "pick_item_first": "Najprej izberi predmet",
-        "skip_steps": "Pojdi na korake",
         "badge_done": "opravljeno",
         "badge_problem": "težava",
         "badge_searching": "iskanje",
@@ -371,9 +370,10 @@
                 "note": "na rezultatu"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Uvrsti {label} višje",
         "rank_lower_label": "Uvrsti {label} nižje",
-        "rank_caption": "Zmaga najnižja {first}; izenačenja gredo na {rest}.",
         "max_step_limited": "v enem koraku (omejitev {limit})",
         "track_level": "Spremljaj mojo raven",
         "level_need_more": {

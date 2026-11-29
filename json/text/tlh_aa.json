@@ -6,7 +6,6 @@
         "enchantments_heading": "tlheHmey wIv",
         "books_heading": "paqmey chel",
         "pick_item_first": "pagh Qu' vIlegh",
-        "skip_steps": "mIwmey Daq yIjaH",
         "badge_done": "tlhob",
         "badge_problem": "Qotlh",
         "badge_searching": "nIr",
@@ -339,9 +338,10 @@
                 "note": "Doch pItlhta' Daq"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "{label} yIlawmoH",
         "rank_lower_label": "{label} yIpuSmoH",
-        "rank_caption": "{first} puS law'; Sanbe'chugh {rest} wIv.",
         "max_step_limited": "mIw wa' Daq (chuS {limit})",
         "track_level": "patlh jIHDaj yIlegh",
         "level_need_more": {

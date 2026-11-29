@@ -1215,10 +1215,17 @@ function hideBarTip() {
 
 // Places a hotbar slot's tooltip: fixed to the window (so no box around the hotbar, such as the card, can cut it off), under the slot and centred on it,
 // moved left or right to stay inside the window, and above the slot when there is no room below.
-function placeHotbarTip(slot) {
+// `flush`: its left edge on the slot's left edge, or, where it would run off the window, its right edge on the slot's right edge (the
+// ranking hotbar), instead of centred under it.
+export function placeHotbarTip(slot, flush = false) {
     const tip = slot.querySelector(".hotbar-tip");
     if (!tip) return;
-    const place = () => placeFloating(tip, slot.getBoundingClientRect(), TIP_UNDER);
+    const place = () => {
+        const rect = slot.getBoundingClientRect();
+        if (!flush) return placeFloating(tip, rect, TIP_UNDER);
+        const fits = rect.left + tip.offsetWidth <= document.documentElement.clientWidth - 8;
+        placeFloating(tip, rect, { ...TIP_UNDER, align: fits ? "start" : "end" });
+    };
     place();
     requestAnimationFrame(place); // (once the :hover / :focus rule has shown it, its size is known)
 }

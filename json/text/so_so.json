@@ -6,7 +6,6 @@
         "enchantments_heading": "Dooro sixirro",
         "books_heading": "Ku dar buugaag",
         "pick_item_first": "Marka hore dooro shay",
-        "skip_steps": "Aad tillaabooyinka",
         "badge_done": "dhammaaday",
         "badge_problem": "dhib",
         "badge_searching": "raadinaya",
@@ -339,9 +338,10 @@
                 "note": "natiijada ku jirta"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Kor u qaad {label}",
         "rank_lower_label": "Hoos u dhig {label}",
-        "rank_caption": "Kan ugu yar {first} ayaa guuleysta; isle'egyada waxaa xallinaya {rest}.",
         "max_step_limited": "hal tallaabo gudaheeda (xadka {limit})",
         "track_level": "Raac heerkayga",
         "level_need_more": {

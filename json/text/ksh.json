@@ -6,7 +6,6 @@
         "enchantments_heading": "Wähl Verzauberunge",
         "books_heading": "Donn Böcher dobei",
         "pick_item_first": "Söök eesch e Ding ut",
-        "skip_steps": "Zo de Schredte sprenge",
         "badge_done": "klaar",
         "badge_problem": "Problem",
         "badge_searching": "söök",
@@ -355,9 +354,10 @@
                 "note": "am Ergebnis"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "{label} wiggher noh vorn sortiere",
         "rank_lower_label": "{label} wiggher noh hengk sortiere",
-        "rank_caption": "De Jeringste {first} jewennt; Jliche jonn an {rest}.",
         "max_step_limited": "en enem Schredt (Jrenz {limit})",
         "track_level": "Mingem Level noh jonn",
         "level_need_more": {

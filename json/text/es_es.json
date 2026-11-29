@@ -6,7 +6,6 @@
         "enchantments_heading": "Elige encantamientos",
         "books_heading": "Añade libros",
         "pick_item_first": "Elige un objeto primero",
-        "skip_steps": "Ir a los pasos",
         "badge_done": "hecho",
         "badge_problem": "problema",
         "badge_searching": "buscando",
@@ -244,7 +243,7 @@
     },
 
     "ranking": {
-        "rank_by": "El mejor orden se elige con las cuatro casillas de abajo: gana el orden con el valor más bajo en la primera, y las siguientes deshacen los empates. Arrastra una casilla, o usa sus flechas ‹ ›, para cambiar cuál cuenta más.",
+        "rank_by": "El mejor orden se elige con las cuatro casillas de abajo: gana el orden con el valor más bajo en la primera casilla, y las siguientes deshacen los empates. Arrastra una casilla sobre otra, o pulsa Mayús con ← o → sobre ella, para cambiar qué cuenta más.",
         "order_title": "Ordenado por",
         "level_chip": "Nv. {level}",
         "level_chip_off": "Tu nivel",
@@ -256,9 +255,10 @@
             "max_step": { "label": "Nivel máx.", "help": "Lo máximo gastado en un solo uso del yunque", "unit": {"plural": "value", "one": "nivel", "other": "niveles"}, "note": "en un paso" },
             "prior_work": { "label": "Trabajo anterior", "help": "Penalización del trabajo anterior del resultado: cuanto menor, más barato será usarlo después en el yunque", "unit": {"plural": "value", "one": "uso", "other": "usos"}, "note": "en el resultado" }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Arrastra una casilla para cambiar el orden, o pulsa Mayús con ← o → sobre ella",
         "rank_higher_label": "Subir {label}",
         "rank_lower_label": "Bajar {label}",
-        "rank_caption": "Gana el menor {first}; los empates los decide {rest}.",
         "max_step_limited": "en un paso (límite {limit})",
         "track_level": "Seguir mi nivel",
         "level_need_more": {"plural": "short", "one": "Falta {short} nivel", "other": "Faltan {short} niveles"},

@@ -6,7 +6,6 @@
         "enchantments_heading": "Verzauberungen wielen",
         "books_heading": "Bicher derbäisetzen",
         "pick_item_first": "Wiel fir d'éischt en Geigestand eraus",
-        "skip_steps": "Bei d'Schrëtt sprangen",
         "badge_done": "fäerdeg",
         "badge_problem": "Problem",
         "badge_searching": "sicht",
@@ -339,9 +338,10 @@
                 "note": "um Resultat"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "{label} weider no vir sortéieren",
         "rank_lower_label": "{label} weider no hannen sortéieren",
-        "rank_caption": "Dee nidderegst {first} gewënnt; Gläichheeten gi u {rest}.",
         "max_step_limited": "an engem Schrëtt (Limit {limit})",
         "track_level": "Mäin Niveau verfollegen",
         "level_need_more": {

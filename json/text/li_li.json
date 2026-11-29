@@ -6,7 +6,6 @@
         "enchantments_heading": "Kees betoverkes",
         "books_heading": "Doe booked bie",
         "pick_item_first": "Kies ierst e veurwerp",
-        "skip_steps": "Gao nao de sjtappe",
         "badge_done": "klaor",
         "badge_problem": "probleem",
         "badge_searching": "zeuk",
@@ -339,9 +338,10 @@
                 "note": "op 't resultaat"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "{label} hoager rangsjikke",
         "rank_lower_label": "{label} leager rangsjikke",
-        "rank_caption": "De leechste {first} wint; bie gelieke gaon 't nao {rest}.",
         "max_step_limited": "in ein sjtap (limiet {limit})",
         "track_level": "Mien nivo bekiek",
         "level_need_more": {

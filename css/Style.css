@@ -208,11 +208,11 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 /* Touch: the header's buttons are 40px wide where the row has room (on a phone under 440px they stay 28px so the toolbar keeps to one row). */
 @media (pointer: coarse) and (min-width: 441px) { .site-header .header-control { min-width: 40px; } }
 /* Under 441px they are 36px wide (the theme button that once shared the row is in Settings now), reaching 40px from the ::after below. */
-@media (pointer: coarse) and (max-width: 440px) { .site-header :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .options-button) { width: 36px; min-width: 36px; } }
+@media (pointer: coarse) and (max-width: 440px) { .site-header :is(.header-control.copy-link, .presets-button, .tour-button, .options-button) { width: 36px; min-width: 36px; } }
 /* Tablets and small laptops (601-1099px): Tour, Feedback and the theme are their icons, so the title and the toolbar keep to one row. */
 @media (min-width: 601px) and (max-width: 1099px) {
-    .feedback-open .feedback-label, .tour-label { display: none; }
-    .feedback-open, .tour-button { width: 32px; padding: 0; justify-content: center; }
+    .tour-label { display: none; }
+    .tour-button { width: 32px; padding: 0; justify-content: center; }
 }
 /* From 1360px, with an item, the page is 1500px wide (the item's own column): the header matches, so their edges line up. */
 @media (min-width: 1360px) { body:has(.layout.has-item) .site-header { max-width: 1500px; } }
@@ -227,14 +227,14 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     #language { margin-left: auto; }
     /* Narrow windows (600px, where Settings becomes its gear): every header button is just its icon (Copy link's label returns while it says
        "Copied"); each keeps its name as its label for screen readers and its hover title. */
-    .header-control.copy-link:not(.copied) .copy-label, .feedback-open .feedback-label, .presets-button-label, .tour-label { display: none; }
-    .header-control.copy-link, .feedback-open, .presets-button, .tour-button { width: 32px; padding: 0; justify-content: center; }
+    .header-control.copy-link:not(.copied) .copy-label, .presets-button-label, .tour-label { display: none; }
+    .header-control.copy-link, .presets-button, .tour-button { width: 32px; padding: 0; justify-content: center; }
     .presets-button .fold-chevron, .options-button .fold-chevron { display: none; }
     /* (Icons alone, with no words to show what can be pressed: their edge is the 3:1 one text fields have.) */
     .site-header .header-control { border-color: var(--input-border); }
 }
 @media (max-width: 440px) {
-    .header-control.copy-link, .feedback-open, .presets-button, .tour-button { width: 28px; } /* (the header's Copy link, not the share menu's) */
+    .header-control.copy-link, .presets-button, .tour-button { width: 28px; } /* (the header's Copy link, not the share menu's) */
     /* A little tighter, so the toolbar (with the sun/moon) stays on one row on a 375px phone,
        in Spanish too. */
     header .header-actions { gap: 5px; }
@@ -265,7 +265,6 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
    column (`has-item` is set by Wanted.js renderItem). */
 .layout:not(.has-item) .results-column, .layout:not(.has-item) [data-section="books"] { display: none; }
 .layout:not(.has-item) { grid-template-columns: minmax(0, 720px) !important; justify-content: center; }
-body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; }
 /* ...and the grid is not a section: no card, no heading or collapse arrow, always open (a stored "closed" is ignored until an item is picked). */
 .layout:not(.has-item) [data-section="wanted"] { background: none; border: none; padding: 0; box-shadow: none; }
 .layout:not(.has-item) [data-section="wanted"] > h2 { display: none; }
@@ -823,9 +822,6 @@ body:not(:has(.layout.has-item)) .skip-link[data-skip="steps"] { display: none; 
 .group-legend { margin-left: 2px; }
 .legend-item { display: block; margin: 2px 0; }
 .legend-item strong { font-weight: 600; }
-.skip-links { position: absolute; top: 0; left: 0; z-index: 100; }
-.skip-link { position: absolute; left: 8px; top: -100px; padding: 8px 12px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
-.skip-link:focus { top: 8px; }
 .card[tabindex="-1"]:focus { outline: none; }
 
 
@@ -1264,19 +1260,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 }
 
 
-/* The ranking arrows and the saved-setup name box. */
-.rank-move {
-    font: inherit;
-    font-size: 15px;
-    line-height: 1;
-    min-width: 18px;
-    padding: 0 3px;
-    border: none;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-}
-.rank-move:disabled { opacity: 0.25; cursor: default; }
+/* The saved-setup name box. */
 .rename-input {
     font: inherit;
     font-size: 13px;
@@ -1458,9 +1442,8 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 
 /* Small controls keep their look but get a hit area of at least 24px (40px on touch
    screens), from an invisible ::after around them. */
-:is(.rank-move, .info-tip-button, .rule-switch, .ench-clear), .anvil-cost.has-breakdown, :is(.collapse-toggle, .step-fold, .step-reset) { position: relative; }
-:is(.rank-move, .info-tip-button, .rule-switch, .ench-clear)::after, .anvil-cost.has-breakdown::after { content: ""; position: absolute; inset: -4px; }
-.rank-move::after { inset: -5px -3px; } /* ‹ and › sit side by side: no overlap */
+:is(.info-tip-button, .rule-switch, .ench-clear), .anvil-cost.has-breakdown, :is(.collapse-toggle, .step-fold, .step-reset) { position: relative; }
+:is(.info-tip-button, .rule-switch, .ench-clear)::after, .anvil-cost.has-breakdown::after { content: ""; position: absolute; inset: -4px; }
 .anvil-cost.has-breakdown::after { inset: -4px -2px; }
 /* (Their touch sizes are with the others, under "Touch screens: hit areas" near the end; see also the progress segments and .entry-line below.) */
 @media (pointer: coarse) {
@@ -1526,7 +1509,6 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 }
 .order-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .order-levels { flex: none; color: var(--mc-green); white-space: nowrap; }
-.order-uses { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 359px) { .order-toggle { gap: 6px; font-size: 12px; } } /* a 320px phone: "66 Levels 7 steps" fits beside the wear pill */
 .order-caret { margin: 0 4px 0 auto; color: var(--mc-gray-dim); --chev-size: 6px; --chev-line: 2px; } /* the page's fold chevron (.fold-chevron): right while closed, down while open */
 .order-toggle:hover .order-caret, .order-toggle:focus-visible .order-caret { color: var(--mc-white); }
@@ -1575,43 +1557,34 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .info-tip.floating .info-tip-bubble { position: fixed; z-index: 35; } /* (over the Custom cards' − / +, z-index 31, which showed through the Books warning's fixes) */
 /* Four in a row while each tile can be 120px wide (enough for "Trabajo anterior" on one
    line), else two rows of two, never three and one. */
-.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-@container metrics (max-width: 503px) {
-    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.rank-tile {
-    cursor: grab;
-    user-select: none;
-    touch-action: none; /* a finger drags the tile instead of scrolling the page */
-}
-.rank-tile.dragging { opacity: 0.55; cursor: grabbing; }
-.rank-tile.drop-target { outline: 2px solid var(--accent); outline-offset: 2px; }
-.rank-tile-head { display: flex; align-items: baseline; gap: 5px; }
-/* The grip: two columns of dots, so the tile looks draggable. */
-.rank-grip { flex: none; align-self: center; width: 8px; height: 12px; opacity: 0.4; background: radial-gradient(circle, currentColor 1.1px, transparent 1.5px) 0 0 / 4px 4px; }
-/* The narrowest tile fits "Trabajo anterior" on one line or, on a small phone, two. */
-.rank-tile-head .metric-label { flex: 1; min-width: 0; overflow-wrap: break-word; }
-.rank-num { flex: none; font-size: 11px; font-weight: 600; color: var(--text-muted); }
-.rank-tile-body { display: flex; align-items: center; gap: 2px; }
-.metric-figure { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 4px; }
-.metric-unit { font-size: 11px; color: var(--text-secondary); }
-.metric-note { margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--text-muted); }
-.metric.primary .metric-unit, .metric.primary .metric-note { color: inherit; opacity: 0.8; }
-/* The biggest step close to the level limit (within 5 levels) is amber, at the limit red. */
-.rank-tile.near { box-shadow: inset 0 0 0 1px var(--warning-text); }
-.rank-tile.at { box-shadow: inset 0 0 0 2px var(--danger-text); }
-.rank-tile.near .metric-note, .rank-tile.near .metric-unit { color: var(--warning-text); font-weight: 600; opacity: 1; }
-.rank-tile.at .metric-note, .rank-tile.at .metric-unit { color: var(--danger-text); font-weight: 600; opacity: 1; }
-/* The ranking in words under the tiles. */
-.rank-caption { margin: 8px 0 0; font-size: 12px; color: var(--text-secondary); }
-.rank-tile.primary .rank-num { color: inherit; }
-.metrics-box.updating .metric-value { opacity: 0.4; }
-.metric { background: var(--surface-alt); border-radius: var(--radius); padding: 10px; }
-.metric-label { font-size: 12px; color: var(--text-secondary); }
-.metric.primary { background: var(--accent-bg); color: var(--accent-text); }
-.metric.primary .metric-label { color: inherit; }
-.metric-value { font-size: 22px; font-weight: 600; }
-
+/* The ranking hotbar (Ranking.js renderMetrics): four game slots, a number in each corner (1 most important), rank 1 in the hotbar's
+   selection frame, the order's value in the bottom-right corner where the game puts a stack's count (white, with the game's shadow), the
+   name under each slot; the game's tooltip on hover or focus. Dragged, the slot lifts and the others slide aside (liftReorder). */
+.rank-bar { position: relative; display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0; padding: 0; list-style: none; }
+.rank-item { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; }
+.rank-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; box-sizing: border-box;
+    background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-white) var(--mc-white) var(--mc-slot-dark); cursor: grab; touch-action: none; }
+.rank-slot:hover { background: var(--mc-slot-hover); }
+.rank-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.rank-picture { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+.rank-number { position: absolute; left: 2px; top: 1px; font: 11px/1 var(--font-mc); color: var(--mc-white); text-shadow: 1px 1px 0 var(--mc-black), 0 0 2px var(--mc-black); pointer-events: none; }
+.rank-value { position: absolute; right: 2px; bottom: 1px; font: 12px/1 var(--font-mc); color: var(--mc-white); text-shadow: 1px 1px 0 var(--mc-text-shadow), 0 0 2px var(--mc-black); pointer-events: none; }
+.rank-ring { position: absolute; inset: -2px; pointer-events: none; box-shadow: 0 0 0 2px var(--mc-black), 0 0 0 4px var(--accent), 0 0 0 5px var(--mc-black); }
+.rank-name { font: 11px/1.2 var(--font-mc); color: var(--text-secondary); text-align: center; }
+.rank-tip-name { color: var(--mc-white); }
+.rank-tip-note { color: var(--mc-ench-dim); }
+/* (The tooltip is the step hotbar's, .hotbar-tip: fixed, placed by Results.js placeHotbarTip.) */
+.rank-slot:hover .hotbar-tip, .rank-slot:focus-visible .hotbar-tip { display: block; }
+@media (hover: none) { .rank-slot:hover .hotbar-tip { display: none; } }
+/* The biggest step near the limit: its corner number amber, red at the limit. */
+.rank-slot.near .rank-value, .rank-slot.near .rank-tip-note { color: var(--warning-text); }
+.rank-slot.at .rank-value, .rank-slot.at .rank-tip-note { color: var(--danger-text); }
+.metrics-box.updating .rank-value { opacity: 0.4; }
+/* Dragged: the slot's place a blank space, the lifted copy following the pointer. */
+.rank-item.drag-space > * { visibility: hidden; }
+.rank-item.lift-ghost { position: absolute; z-index: 40; margin: 0; pointer-events: none; }
+.rank-item.lift-ghost .rank-slot { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+.rank-item.lift-ghost .rank-tip { display: none; }
 .warning, .error, .note-box {
     padding: 8px 12px;
     border-radius: var(--radius);
@@ -2391,7 +2364,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     .item-dock { position: static !important; height: auto !important; background: none; }
     body { font-size: 12px; }
     .inputs, .collapse-toggle, .section-summary,
-    .header-actions, .order, .level-pop, .level-chip, .options-menu, .info-tip, .rank-move, .result-tools, .progress,
+    .header-actions, .order, .level-pop, .level-chip, .options-menu, .info-tip, .result-tools, .progress,
     .step-node input, .step-fold, .step-summary, .step-reset,
     .tree-step input, .mc-slot.glint::after, .tree-slot.glint::after,
     .toast, .show-done, .current-bar, .density { display: none !important; }
@@ -2413,8 +2386,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     .results-card { max-height: none; overflow: visible; border: none; padding: 0; display: block; }
     .steps-scroll { overflow: visible !important; max-height: none !important; }
     .stale { opacity: 1; }
-    .anvil-step, .tree-line, .metric { break-inside: avoid; }
-    .anvil-step.done .anvil-row { opacity: 1; }
+    .anvil-step, .tree-line,     .anvil-step.done .anvil-row { opacity: 1; }
     /* Game colors on paper: keep the slots and tooltips as drawn. */
     .mc-slot, .mc-tooltip, .tree-slot, .anvil-cost { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -2422,7 +2394,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
    the enchantment names keep room beside their level bars. */
 @media (max-width: 359px) {
     header .header-actions { gap: 4px; }
-    .header-control.copy-link, .feedback-open { padding: 0 6px; }
+    .header-control.copy-link { padding: 0 6px; }
     .language-button { padding: 0 6px; }
     .ench-row { column-gap: 6px; }
     .level-bar { --seg: 25px; }
@@ -2503,6 +2475,8 @@ button.entry-tab:focus-visible { outline: 2px solid var(--accent); outline-offse
 .line-icon { display: block; width: 14px; height: 14px; flex: none; }
 :is(.foot-icon, .icon-btn, .mini-reset) .line-icon { width: 16px; height: 16px; }
 .entry-card.opens-menu { cursor: pointer; }
+/* Settings' Feedback section: one button, at the start of its row. */
+.settings-feedback { justify-self: start; }
 /* A step's result: its prior work is its tooltip's last line (in Compact, the hover tooltip); the line under the slot shows only in Compact. */
 .timeline:not(.slots-mode) .result-work { display: none; }
 .anvil-cell.result .mc-tooltip .mc-ench.work-line { color: var(--mc-xp-amber); } /* (not dimmed like the lines a step left alone) */
@@ -2951,7 +2925,6 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .btn.small:disabled:not(.primary) { color: var(--text-muted); border-style: dashed; border-color: var(--border-strong); }
 
 /* The Feedback button (header) and its dialog (Feedback.js). */
-.feedback-open .feedback-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .feedback-dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); }
 .feedback-dialog::backdrop { background: var(--ink-40); }
 .feedback-form { padding: 16px; display: grid; gap: 12px; font: 14px var(--font-ui); }
@@ -3036,7 +3009,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
        units and notes, the limit's ends, the name box's count and "+1 level", "Prior work N", the Tree's step badges and the "?"s take 12px; the 10px uppercase
        slot labels 11px. */
     .round-label, .group-fold > summary, .ench-group-label, .picker-head, .presets-label, .presets-menu-title, .language-heading, .options-panel-title, .cluster-label,
-    .metric-unit, .metric-note, .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge, .part-badge, .current-bar-eyebrow { font-size: 12px; }
+    .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge, .part-badge, .current-bar-eyebrow { font-size: 12px; }
     .cell-label, .round-label .info-tip-button { font-size: 11px; }
     /* The item card's small buttons (26px tall: preset chips and their ×, + Save, Start over, Steps, a saved setup's ×, Try an example) reach 40px from an
        invisible ::after, up and down only, so neighbours in a row never overlap. */
@@ -3044,7 +3017,6 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     :is(.preset, .saved-chip-x, .reset-button, .foot-steps, .saved-delete, .btn.example)::after { content: ""; position: absolute; inset: -7px 0; }
     /* Section 4: the ranking arrows, the round labels, Show done steps and the Next step card's buttons reach 40px from an invisible ::after
        (up and down; the arrows also sideways a little), and the Share menu's items are 40px tall (they stack, so a hit area would overlap the next). */
-    .rank-move::after { inset: -12px -2px; }
     :is(.round-toggle, .show-done, .current-bar .btn) { position: relative; }
     :is(.round-toggle, .show-done)::after { content: ""; position: absolute; inset: -11px 0; }
     .current-bar .btn::after { content: ""; position: absolute; inset: -6px -2px; }
@@ -3066,8 +3038,8 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     :is(.mode-switch, .view-switch) > button, .cover-chip, .picker-more, .entry-popover .btn.small, .type-add .btn { position: relative; }
     :is(.mode-switch, .view-switch) > button::after, button.cover-chip::after, .picker-more::after, .entry-popover .btn.small::after, .type-add .btn::after { content: ""; position: absolute; inset: -8px 0; }
     /* The header's buttons (32px tall, icon-only and side by side under 600px) take taps 4px above and below too (40px). */
-    :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .language-button, .options-button) { position: relative; }
-    :is(.header-control.copy-link, .feedback-open, .presets-button, .tour-button, .language-button, .options-button)::after { content: ""; position: absolute; inset: -4px -2px; }
+    :is(.header-control.copy-link, .presets-button, .tour-button, .language-button, .options-button) { position: relative; }
+    :is(.header-control.copy-link, .presets-button, .tour-button, .language-button, .options-button)::after { content: ""; position: absolute; inset: -4px -2px; }
     /* Section 1: a chosen row's × (22px) and the group folds' headings reach 40px. */
     .ench-clear::after { inset: -9px; }
     .group-fold > summary { padding-top: 12px; padding-bottom: 12px; }
@@ -3086,7 +3058,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     .hotbar-slot::before { content: ""; position: absolute; inset: -4px -4px; }
 }
 /* One keyboard focus ring in Section 4: the accent's 2px ring, as on the hotbar, the receipt and the toolbar icons (these had the browser's thin default). */
-:is(.step-fold, .show-done, .rank-move, .step-words > summary, .share-menu .btn, .round-toggle, .step-reset):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(.step-fold, .show-done, .step-words > summary, .share-menu .btn, .round-toggle, .step-reset):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .step-node:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 50%; }
 /* The item card / bar is above every section and every section's popups: each column of sections is a stacking context of its own, so nothing in it
    (tooltips, bubbles, popovers, the Next step bar, whatever their z-index inside) can draw over the sticky bar (z-index 25). The few popups laid on

@@ -6,7 +6,6 @@
         "enchantments_heading": "Pilih pesona",
         "books_heading": "Tambahkan boekoe",
         "pick_item_first": "Pilih item doeloe",
-        "skip_steps": "Lompat ke langkah",
         "badge_done": "selesai",
         "badge_problem": "masaalah",
         "badge_searching": "mentjari",
@@ -339,9 +338,10 @@
                 "note": "pada hasil"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Naikkan peringkat {label}",
         "rank_lower_label": "Toeroenkan peringkat {label}",
-        "rank_caption": "{first} terendah menang; seri diputoeskan oleh {rest}.",
         "max_step_limited": "dalam satoe langkah (batas {limit})",
         "track_level": "Latjak level saja",
         "level_need_more": {

@@ -6,7 +6,6 @@
         "enchantments_heading": "Elige incantationes",
         "books_heading": "Adde libros",
         "pick_item_first": "Prius res elige",
-        "skip_steps": "Ad gradus",
         "badge_done": "perfectum",
         "badge_problem": "difficultas",
         "badge_searching": "quaerens",
@@ -339,9 +338,10 @@
                 "note": "in eventu"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "{label} superius ordina",
         "rank_lower_label": "{label} inferius ordina",
-        "rank_caption": "Minimum {first} vincit; paritates ad {rest} eunt.",
         "max_step_limited": "in uno gradu (finis {limit})",
         "track_level": "Gradum meum sequere",
         "level_need_more": {

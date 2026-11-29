@@ -8,7 +8,7 @@ import { keepResult, last_result, running, scheduleCalculation, refreshBreak } f
 import { saveToUrl } from "./Link.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { closeRow, inertCopy, openRow } from "./Motion.js";
-import { applyMods, commit, mod_pending, setAllowIncompatible, setEdition, setMod, setupMenuClosing, currentTheme, setTheme } from "./App.js";
+import { applyMods, commit, mod_pending, openFeedbackForm, setAllowIncompatible, setEdition, setMod, setupMenuClosing, currentTheme, setTheme } from "./App.js";
 
 // Kept in this browser only (not in share links): they are about the viewer, not the setup.
 const LEVEL_STORAGE_KEY = "enchantment-calculator-level";
@@ -56,7 +56,15 @@ export function renderSettings() {
                 optionRow([TEXT.ranking.show_motion, helpTip("motion-help", TEXT.ranking.show_motion_help_label, TEXT.ranking.show_motion_help)], motionSwitch()),
                 optionRow([TEXT.ranking.glints, helpTip("glint-help", TEXT.ranking.glints_help_label, TEXT.ranking.glints_help)], glintSwitch()),
                 optionRow([TEXT.ranking.descriptions, helpTip("descriptions-help", TEXT.ranking.descriptions_help_label, TEXT.ranking.descriptions_help)], descriptionsControl()),
-                optionRow(TEXT.ranking.theme, themeControl())))
+                optionRow(TEXT.ranking.theme, themeControl()))),
+        // Feedback: the header's form, from here too (the menu closes and the form opens).
+        h("section", { class: "settings-section" },
+            h("div", { class: "settings-section-head" }, h("div", { class: "settings-section-title" }, TEXT.page.feedback_button)),
+            h("div", { class: "options" },
+                h("button", {
+                    type: "button", class: "btn small settings-feedback", "data-focus": "settings-feedback",
+                    onclick: () => { $("#options-menu").open = false; openFeedbackForm(); }
+                }, TEXT.page.feedback_title + "…")))
     );
     const summary = TEXT.ranking.settings + ": " + optionsSummary();
     $("#options-summary").textContent = TEXT.ranking.settings;

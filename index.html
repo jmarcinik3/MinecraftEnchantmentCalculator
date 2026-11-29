@@ -38,10 +38,6 @@
 <body>
     <!-- Spoken updates (Results.js announce): progress while ticking steps. -->
     <div id="live" class="sr-only" role="status" aria-live="polite"></div>
-    <!-- Skip links (App.js setupSkipLinks): the first stops on the page, visible only while focused. Buttons, not #links, since the address's hash holds the setup. -->
-    <div class="skip-links">
-        <button type="button" class="skip-link" data-skip="steps" data-text="page.skip_steps"></button>
-    </div>
     <header class="site-header">
         <h1 data-text="page.heading"></h1>
         <!-- One toolbar: every control the same height (.header-control). On phones it is a
@@ -65,10 +61,6 @@
             <button id="tour" class="header-control tour-button" type="button" data-text-label="tour.button_help" data-text-title="tour.button_help">
                 <span class="tour-label" data-text="tour.button"></span>
                 <svg class="tour-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg>
-            </button>
-            <button id="feedback" class="header-control feedback-open" type="button" aria-haspopup="dialog">
-                <span class="feedback-label"></span>
-                <svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </button>
             <div id="language"></div>
         </div>
@@ -107,7 +99,6 @@
                             <button id="order-toggle" class="order-toggle" type="button" aria-expanded="false" aria-controls="order-panel">
                                 <img class="cost-line-orb" src="img/experience_orb.svg" alt="">
                                 <span id="order-levels" class="order-levels"></span>
-                                <span id="order-uses" class="order-uses"></span>
                                 <span class="order-caret fold-chevron" aria-hidden="true"></span>
                             </button>
                             <span id="anvil-risk"></span>

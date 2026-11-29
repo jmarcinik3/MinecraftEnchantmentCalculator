@@ -6,7 +6,6 @@
         "enchantments_heading": "Vyber očarovania",
         "books_heading": "Pridaj knihy",
         "pick_item_first": "Najprv vyber predmet",
-        "skip_steps": "Prejsť na kroky",
         "badge_done": "hotovo",
         "badge_problem": "problém",
         "badge_searching": "hľadanie",
@@ -371,9 +370,10 @@
                 "note": "na výsledku"
             }
         },
+        "rank_slot_label": "{rank}. {label}: {value}",
+        "rank_keys_help": "Drag a slot to change the order, or press Shift with ← or → on it",
         "rank_higher_label": "Radiť {label} vyššie",
         "rank_lower_label": "Radiť {label} nižšie",
-        "rank_caption": "Vyhráva najnižšia {first}; zhody idú na {rest}.",
         "max_step_limited": "v jednom kroku (limit {limit})",
         "track_level": "Sledovať moju úroveň",
         "level_need_more": {
