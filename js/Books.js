@@ -16,7 +16,8 @@ const BOOKS_VIEW_STORAGE_KEY = "enchantment-calculator-books-view";
 // (an inventory slot and a tooltip), two to a row where the section is wide enough. In
 // Custom mode the cards are editable (see entryCard) and the add bar under the cards adds an entry.
 // Cards slide to their new places when the list changes (animateCards).
-export function renderBooks() {
+// `scroll`: the scroll to keep; App.js `render` passes the one from before any section was emptied (WebKit has clamped it by now).
+export function renderBooks(scroll = scrollY) {
     const box = $("#books");
     const focus = focusState(box);
     // Switching Cards/Slots/List morphs each card into its new shape (animateCards).
@@ -37,7 +38,6 @@ export function renderBooks() {
     const old_height = old_grid ? old_grid.getBoundingClientRect().height : null;
     // Emptying the section shortens the page for a moment, and near its bottom the
     // browser scrolls up to fit; the scroll goes back once the cards are in again.
-    const scroll = scrollY;
     box.replaceChildren();
     $("#books-alert").replaceChildren();
     // With no item the card is just its heading and one muted line, its number greyed.

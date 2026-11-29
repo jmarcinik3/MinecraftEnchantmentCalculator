@@ -5,6 +5,7 @@ import { h, motionOk, scrollBehavior } from "./Dom.js";
 import { openSection, tryExample } from "./App.js";
 import { TEXT } from "./Text.js";
 import { showStepCards } from "./Results.js";
+import { expandWanted } from "./Wanted.js";
 
 // Each step's text is TEXT.tour.<key>_title / <key>_body (and <key>_short where a short phone needs it).
 const STEPS = [
@@ -61,6 +62,7 @@ function startTour() {
         const toggle = card.querySelector(".collapse-toggle");
         if (toggle && card.getClientRects().length) toggle.click(); else openSection(card.dataset.section);
     }
+    expandWanted(); // and every subsection of the Enchantments
     // The page can't be used while the tour runs, so nothing changes size under the spotlight; it still scrolls. The tour's layer takes the
     // pointer, so the page's hover tooltips stay hidden (CSS), and presses and clicks outside the bubble are stopped before the page sees them
     // (capture), so they neither act nor count as a click outside an open bubble (the step's "?" legend stays open), and the focus stays in it.
@@ -104,7 +106,7 @@ function go(by) {
     const step = STEPS[tour.index];
     if (by > 0 && step.end) { end(); return; }
     // Leaving the welcome: the example is loaded (unless an item is already chosen), so every part has something in it.
-    if (by > 0 && step.start && !document.querySelector(".layout.has-item")) tryExample();
+    if (by > 0 && step.start && !document.querySelector(".layout.has-item")) { tryExample(); expandWanted(); }
     let index = tour.index + by;
     tour.came_back = by < 0;
     // A step whose part isn't on the page (no order yet) is skipped; one in a section is decided in show (its part may only come once the example is in).
@@ -115,7 +117,7 @@ function go(by) {
 // A timeline number: straight to that step (leaving the welcome loads the example, as Next does).
 function jump(index) {
     if (!tour || index === tour.index) return;
-    if (STEPS[tour.index].start && !document.querySelector(".layout.has-item")) tryExample();
+    if (STEPS[tour.index].start && !document.querySelector(".layout.has-item")) { tryExample(); expandWanted(); }
     tour.came_back = index < tour.index;
     show(index);
 }

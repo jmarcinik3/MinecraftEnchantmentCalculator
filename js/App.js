@@ -197,7 +197,7 @@ function render() {
     renderItem();
     renderWanted();
     renderPresetsMenu();
-    renderBooks();
+    renderBooks(scroll);
     renderSettings();
     renderLevelPop();
     renderResults();

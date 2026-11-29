@@ -599,7 +599,7 @@ function chipRows(strip) {
 
 // How far a chip sits from the summary chip: the ones on its row slide out from under it,
 // the rows below drop from its row.
-const CHIP_ROLL_MS = 320; // "All N reached" opening or closing
+const CHIP_ROLL_MS = FOLD_MS; // "All N reached" opening or closing: the same timing as every fold and view switch
 function fromSummary(summary, chip) {
     const from = summary.getBoundingClientRect();
     const box = chip.getBoundingClientRect();
@@ -611,11 +611,11 @@ export function rollChipsIn(strip, old_height) {
     if (!motionOk()) return;
     const { summary, chips } = chipRows(strip);
     if (!summary || !chips.length) return;
-    // All at once and at an even pace: each chip travels in a straight line out of the summary while the strip grows with them.
-    growSmoothly(strip, old_height, { duration: CHIP_ROLL_MS, easing: "linear" });
+    // All at once, eased like a fold: each chip travels in a straight line out of the summary while the strip grows with them.
+    growSmoothly(strip, old_height, { duration: CHIP_ROLL_MS, easing: MORPH_EASING });
     for (const { chip } of chips) {
         const { dx, dy } = fromSummary(summary, chip);
-        chip.animate([{ opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.8)` }, { opacity: 1, transform: "none" }], { duration: CHIP_ROLL_MS, easing: "linear" });
+        chip.animate([{ opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.8)` }, { opacity: 1, transform: "none" }], { duration: CHIP_ROLL_MS, easing: MORPH_EASING });
     }
 }
 
@@ -628,11 +628,11 @@ export function rollChipsOut(strip, done) {
     for (const { chip } of chips) chip.style.display = "";
     strip.style.overflow = "hidden";
     strip.style.pointerEvents = "none";
-    // All at once and at an even pace, the reverse of opening: each chip goes back into the summary in a straight line while the strip shrinks.
-    strip.animate([{ height: open + "px" }, { height: closed + "px" }], { duration: CHIP_ROLL_MS, easing: "linear", fill: "forwards" });
+    // All at once, the reverse of opening: each chip goes back into the summary in a straight line while the strip shrinks.
+    strip.animate([{ height: open + "px" }, { height: closed + "px" }], { duration: CHIP_ROLL_MS, easing: MORPH_EASING, fill: "forwards" });
     for (const { chip } of chips) {
         const { dx, dy } = fromSummary(summary, chip);
-        chip.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.8)` }], { duration: CHIP_ROLL_MS, easing: "linear", fill: "forwards" });
+        chip.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.8)` }], { duration: CHIP_ROLL_MS, easing: MORPH_EASING, fill: "forwards" });
     }
     setTimeout(done, CHIP_ROLL_MS + 20);
 }

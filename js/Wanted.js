@@ -835,6 +835,9 @@ function foldWanted(open) {
     syncFoldToggle();
 }
 
+// Opens every box, group subsection and bracket in section 1 (the guided tour shows them all).
+export function expandWanted() { if (document.querySelector("#wanted .fold-toggle")) foldWanted(true); }
+
 // The "?" beside the fold buttons: what each kind of group means (a bubble that floats over the page, like the other tips).
 function groupLegend() {
     const item = (term, text) => h("span", { class: "legend-item" }, h("strong", {}, term), " ", text);
