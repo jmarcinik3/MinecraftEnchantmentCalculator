@@ -93,25 +93,20 @@
             <section class="card collapsible results-card" data-section="steps">
                 <h2 aria-labelledby="steps-title"><span class="step-badge" aria-hidden="true">4</span><span class="sr-only badge-state" id="steps-state"></span><span class="section-title" id="steps-title" data-text="page.steps_heading"></span><span class="section-summary" id="steps-summary"></span><button class="collapse-toggle" type="button" aria-expanded="true" aria-controls="steps-body"></button></h2>
                 <div id="steps-body" class="section-body">
-                    <!-- The receipt (renderStepsSummary fills it): the levels, the anvil uses and the wear; the strip opens the ranking tiles under it. Hidden until there is an order. -->
+                    <!-- Ranked by: a card that folds like a step (Ranking.js setupOrderPanel). Its head is the title, the "?" and the chevron; open, the ranking hotbar. Hidden until there is an order. -->
                     <div id="order" class="order" hidden>
                         <div class="order-receipt">
                             <button id="order-toggle" class="order-toggle" type="button" aria-expanded="false" aria-controls="order-panel">
-                                <img class="cost-line-orb" src="img/experience_orb.svg" alt="">
-                                <span id="order-levels" class="order-levels"></span>
-                                <span class="order-caret fold-chevron" aria-hidden="true"></span>
+                                <span class="order-title" data-text="ranking.order_title"></span>
                             </button>
-                            <span id="anvil-risk"></span>
+                            <span class="info-tip">
+                                <button id="rank-help" class="info-tip-button" type="button" aria-expanded="false"
+                                    aria-controls="rank-help-text" data-text-label="ranking.rank_help_label">?</button>
+                                <span id="rank-help-text" class="info-tip-bubble" role="tooltip" data-text="ranking.rank_by"></span>
+                            </span>
+                            <span class="order-caret" aria-hidden="true"><span class="fold-chevron"></span></span>
                         </div>
                         <div id="order-panel" class="order-panel" hidden>
-                            <div class="order-panel-head">
-                                <span class="order-panel-title" data-text="ranking.order_title"></span>
-                                <span class="info-tip">
-                                    <button id="rank-help" class="info-tip-button" type="button" aria-expanded="false"
-                                        aria-controls="rank-help-text" data-text-label="ranking.rank_help_label">?</button>
-                                    <span id="rank-help-text" class="info-tip-bubble" role="tooltip" data-text="ranking.rank_by"></span>
-                                </span>
-                            </div>
                             <div id="metrics" class="metrics-box"></div>
                         </div>
                     </div>

@@ -1496,24 +1496,23 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 }
 .anvil-name.renaming .rename-cost { display: inline-block; }
 
-/* Section 4's receipt, above the steps: a game tooltip strip (the levels in the cost's green, the anvil uses, then the anvil's wear); it is
-   the button for the panel of tiles under it. */
-.order { margin-bottom: 12px; }
-.order-receipt {
-    display: flex; align-items: center; gap: 8px; padding-right: 10px;
-    background: var(--mc-tooltip-bg); border: 2px solid var(--mc-tooltip-border); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--mc-tooltip-edge);
-}
-.order-toggle {
-    flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 10px;
-    border: none; background: none; font: 14px/1.2 var(--font-mc); color: var(--mc-gray); text-align: left; cursor: pointer;
-}
-.order-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-.order-levels { flex: none; color: var(--mc-green); white-space: nowrap; }
-@media (max-width: 359px) { .order-toggle { gap: 6px; font-size: 12px; } } /* a 320px phone: "66 Levels 7 steps" fits beside the wear pill */
-.order-caret { margin: 0 4px 0 auto; color: var(--mc-gray-dim); --chev-size: 6px; --chev-line: 2px; } /* the page's fold chevron (.fold-chevron): right while closed, down while open */
-.order-toggle:hover .order-caret, .order-toggle:focus-visible .order-caret { color: var(--mc-white); }
-.order-panel { margin-top: 8px; padding: 11px; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); } /* the outline is a shadow, not a border: a border never folds below 1px, so it would jump away at the end of the close */
-.order-panel-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); }
+/* Section 4's Ranked by: a card that folds like a step (the step's card, its head's title in the game font, the chevron at the right); open, the
+   ranking hotbar on the anvil panel's grey. The "?" sits by the title and shows folded too. */
+.order { position: relative; margin-bottom: 12px; padding: 8px 10px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-alt); }
+.order:not(.open) { padding-bottom: 4px; }
+.order-receipt { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
+.order-toggle { flex: none; padding: 3px 0; border: none; background: none; font: 13px/1.5 var(--font-mc); color: var(--text); text-align: left; cursor: pointer; }
+.order-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.order-caret { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: auto; border-radius: 6px; color: var(--text-muted); --chev-size: 5px; } /* the page's fold chevron (.fold-chevron), as a step's */
+.order.open .order-caret > .fold-chevron { transform: rotate(45deg); } /* (down while open, as a step's) */
+.order-receipt:hover .order-caret { background: var(--surface); color: var(--text); }
+.order-panel { margin-top: 8px; padding: 10px; border-radius: 4px; background: var(--gui-bg); box-shadow: inset 2px 2px 0 var(--gui-light), inset -2px -2px 0 var(--gui-dark); } /* the outline is a shadow, not a border: a border never folds below 1px, so it would jump away at the end of the close */
+.order-panel .rank-name { color: var(--gui-text); }
+/* Beside Set level: the order's levels and the anvil's wear, in the game font. */
+.order-cost { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: 13px/1.5 var(--font-mc); white-space: nowrap; }
+.order-cost .info-tip-bubble { white-space: normal; } /* (the line's nowrap would run it off the window) */
+.order-cost .cost-line-orb { width: 12px; height: 12px; image-rendering: pixelated; }
+.order-levels { flex: none; color: var(--mc-green); text-shadow: var(--step-cost-shadow); }
 /* Result tiles, which are also the ranking (drag or use the arrows). */
 .metrics-box { container: metrics / inline-size; }
 /* "?" next to the Best order heading, with a bubble shown on hover, focus or tap. */
@@ -1561,12 +1560,12 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
    selection frame, the order's value in the bottom-right corner where the game puts a stack's count (white, with the game's shadow), the
    name under each slot; the game's tooltip on hover or focus. Dragged, the slot lifts and the others slide aside (liftReorder). */
 .rank-bar { position: relative; display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0; padding: 0; list-style: none; }
-.rank-item { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; }
-.rank-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; box-sizing: border-box;
+.rank-item { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 56px; }
+.rank-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; box-sizing: border-box;
     background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-white) var(--mc-white) var(--mc-slot-dark); cursor: grab; touch-action: none; }
 .rank-slot:hover { background: var(--mc-slot-hover); }
 .rank-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.rank-picture { width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+.rank-picture { width: 36px; height: 36px; image-rendering: pixelated; pointer-events: none; }
 .rank-number { position: absolute; left: 2px; top: 1px; font: 11px/1 var(--font-mc); color: var(--mc-white); text-shadow: 1px 1px 0 var(--mc-black), 0 0 2px var(--mc-black); pointer-events: none; }
 .rank-value { position: absolute; right: 2px; bottom: 1px; font: 12px/1 var(--font-mc); color: var(--mc-white); text-shadow: 1px 1px 0 var(--mc-text-shadow), 0 0 2px var(--mc-black); pointer-events: none; }
 .rank-ring { position: absolute; inset: -2px; pointer-events: none; box-shadow: 0 0 0 2px var(--mc-black), 0 0 0 4px var(--accent), 0 0 0 5px var(--mc-black); }
@@ -1987,6 +1986,9 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 @media (max-width: 420px) {
     .mc-slot { width: 40px; height: 40px; }
     .mc-slot .item-icon { width: 30px; height: 30px; }
+    .rank-slot { width: 40px; height: 40px; }
+    .rank-picture { width: 30px; height: 30px; }
+    .rank-item { width: 48px; }
     /* Tighter edges on phones so two tooltips side by side fit names like
        "Feather Falling IV" on one line (the 16px page gutter stays). */
     .card { padding: 14px 10px; }
@@ -2199,18 +2201,19 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     gap: 4px;
     width: auto;
     height: 24px;
-    padding: 0 9px 0 5px;
+    padding: 0 4px;
     border: none;
-    border-radius: 12px;
-    font: 600 12px/1 system-ui, sans-serif;
+    border-radius: 4px;
+    font: 13px/1.5 var(--font-mc);
 }
 .anvil-risk-icon { width: 16px; height: 16px; image-rendering: pixelated; }
-.anvil-risk-label { margin: 0 4px 0 2px; font-weight: 600; }
+.anvil-risk-label { margin: 0; }
+.info-tip.anvil-risk .info-tip-button { gap: 0; }
+.info-tip.anvil-risk .anvil-risk-icon { margin-right: 6px; }
+.anvil-risk-label::after { content: "\00a0"; } /* (a real space, so the hover underline runs unbroken from "A" to "%") */
 @media (max-width: 600px) { .anvil-risk-label { display: none; } }
-.anvil-risk.risk-none .info-tip-button, .anvil-risk.risk-low .info-tip-button { background: var(--success-bg); color: var(--success-text); }
-.anvil-risk.risk-medium .info-tip-button { background: var(--warning-bg); color: var(--warning-text); }
-.anvil-risk.risk-high .info-tip-button { background: var(--danger-bg); color: var(--danger-text); }
-.info-tip.anvil-risk .info-tip-button:hover, .info-tip.anvil-risk.open .info-tip-button { box-shadow: inset 0 0 0 1px currentColor; }
+.info-tip.anvil-risk .info-tip-button { background: none; color: var(--text); } /* (white on the dark page; the bubble says the chance) */
+.info-tip.anvil-risk .info-tip-button:hover, .info-tip.anvil-risk.open .info-tip-button { text-decoration: underline; }
 .info-tip.anvil-risk .info-tip-bubble { font-weight: normal; }
 
 /* One row: the progress on the left, then the icons (Steps | Tree, Compact, fold all; Share) on the right. With no room the icons wrap under the progress. */

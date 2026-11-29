@@ -6,7 +6,7 @@ import { SLOW_SPLITS, language, logic, state } from "./Store.js";
 import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage, showToast } from "./Dom.js";
 import { easeHeight, FOLD_EASING, FOLD_MS, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
 import { renderMetrics } from "./Ranking.js";
-import { activeLevel, levelStatusText, spendLevels, levelChip, placeLevelPop, remainingLevels, updateLevelMeter } from "./Options.js";
+import { activeLevel, levelStatusText, spendLevels, levelChip, placeLevelPop, remainingLevels, resultNode, updateLevelMeter } from "./Options.js";
 import { cancelBreak, cancelCalculation, last_break, last_result, runCalculation, running, show_progress } from "./Calc.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { commit, renderStepsSummary } from "./App.js";
@@ -1139,6 +1139,7 @@ function stepProgress(steps, done, levels, order_key) {
         stepHotbar(steps, done, order_key, level_up),
         h("div", { class: "step-progress-main" },
             levelChip(),
+            orderCost(),
             count ? h("button", {
                 type: "button", class: "step-reset", title: TEXT.results.uncheck_all_help, "aria-label": TEXT.results.uncheck_all,
                 onclick: () => {
@@ -1156,6 +1157,16 @@ function stepProgress(steps, done, levels, order_key) {
             }, ICON.restart()) : null),
         level_status // (on its own row under the bar when there is a level to compare)
     );
+}
+
+// Beside Set level: the order's total levels (XP orb, the game's green) and the anvil's wear, whose "?" bubble says the chance it breaks.
+function orderCost() {
+    const node = resultNode();
+    if (!node) return null;
+    return h("span", { class: "order-cost" },
+        h("img", { class: "cost-line-orb", src: "img/experience_orb.svg", alt: "" }),
+        h("span", { id: "order-levels", class: "order-levels" }, TEXT.wanted.cost_meter({ levels: node.cumulative_levels })),
+        h("span", { id: "anvil-risk" }, anvilRisk(logic.collectSteps(node).length)));
 }
 
 // The inventory hotbar: one game slot per step showing its result (a glint when enchanted), the current step in the selection frame, done steps

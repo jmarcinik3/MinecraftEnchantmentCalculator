@@ -9,7 +9,7 @@ import { renderItem, renderPresetsMenu, renderWanted, setupConflictTips, setupIt
 import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } from "./Books.js";
 import { renderMetrics, setupOrderPanel } from "./Ranking.js";
 import { renderLevelPop, renderSettings, resultNode, setupLevelPop, setupOptionsMenu, syncRename } from "./Options.js";
-import { anvilRisk, renderResults, undoToast } from "./Results.js";
+import { renderResults, undoToast } from "./Results.js";
 import { resetWorkers, runCalculation, scheduleCalculation, startWorker } from "./Calc.js";
 import { currentLink, linkText, loadFromUrl, readLink, readSetup, saveToUrl, useLink } from "./Link.js";
 import { setupInfoTip } from "./Tips.js";
@@ -273,17 +273,12 @@ function renderSummaries() {
     $("#books-summary").textContent = state.auto_books ? TEXT.page.summary_automatic : TEXT.page.summary_entries({ count: entries });
 }
 
-// Section 4's receipt (above the steps, drawn once there is an order): the levels the order costs, its anvil uses and the anvil's
-// break risk (anvilRisk). The heading says the steps too, but only while the section is closed (CSS).
+// Section 4's Ranked by card (above the steps, shown once there is an order; its levels and the anvil's wear are by Set level, Results.js orderCost).
 export function renderStepsSummary() {
     const node = resultNode();
     const uses = node ? logic.collectSteps(node).length : 0;
     $("#steps-summary").textContent = node ? TEXT.page.summary_steps({ count: uses }) : TEXT.ranking.no_value;
     $("#order").hidden = !node;
-    if (node) {
-        $("#order-levels").textContent = TEXT.wanted.cost_meter({ levels: node.cumulative_levels });
-    }
-    $("#anvil-risk").replaceChildren(...(node ? [anvilRisk(uses)] : []));
     renderBadges();
 }
 

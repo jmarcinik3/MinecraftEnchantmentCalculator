@@ -53,6 +53,9 @@ export function setupOrderPanel() {
         panel.finishFold = () => { animation.cancel(); done(); };
         afterAnimation(animation, done, FOLD_MS + 150);
     });
+    $("#order .order-receipt").addEventListener("click", event => {
+        if (!event.target.closest(".info-tip, #order-toggle")) $("#order-toggle").click();
+    });
     showOrderPanel();
 }
 
