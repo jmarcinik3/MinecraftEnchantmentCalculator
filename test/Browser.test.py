@@ -392,7 +392,7 @@ def part_phone_scroll(browser, base):
     foot = lambda: p.evaluate("Math.round(document.documentElement.scrollHeight - innerHeight)")
     for mode in ("Custom", "Automatic"):
         p.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
-        frames(p, 4)
+        frames(p, 40)  # (the item bar chases the scroll for a while, and the page's length follows it: click once it has caught up, or the button is not where it was)
         was = p.evaluate("Math.round(scrollY)")
         p.evaluate("""() => { window.__t = []; const d = document.querySelector('#item-dock'); const rec = w => window.__t.push([w, Math.round(scrollY), document.documentElement.scrollHeight, d.offsetHeight, d.className.replace('item-dock', '').trim(), d.style.top]);
             if (!window.__hooked) { window.__hooked = true; addEventListener('scroll', () => rec('scroll')); new ResizeObserver(() => rec('resize')).observe(document.body); } rec('start'); }""")

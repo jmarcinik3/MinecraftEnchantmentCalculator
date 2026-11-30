@@ -392,6 +392,8 @@ export function setupItemDock() {
         const P = parts();
         // (Measuring shrinks the dock for a moment, and near the page's foot WebKit pulls the scroll up to fit, then keeps it there: put it back.)
         const scroll = scrollY;
+        // (The page keeps its length meanwhile: measuring takes the dock's height away for a moment, and the scroll was pulled up with it when the page was at its foot.)
+        layout.style.minHeight = layout.getBoundingClientRect().height + "px";
         clear(P);
         dock.classList.remove("condensed");
         dock.style.height = "";
@@ -416,6 +418,7 @@ export function setupItemDock() {
         dock.style.height = full.dock_h + "px";
         geo = { full, cond, border: P.item.clientLeft };
         lead = full.tip && cond.tip ? Math.max(0, Math.round(full.tip.y - cond.tip.y)) : 0;
+        layout.style.minHeight = "";
         if (scrollY !== scroll) scrollTo(scrollX, scroll);
     };
     const move = (el, from, to, s) => {
@@ -434,9 +437,9 @@ export function setupItemDock() {
         if (!pageRoom().fits) return geo.full.dock_h;
         // The dock's top is `-lead * (1 - s)` while it sticks (eased like the tooltip's box, so the tooltip's top never moves), so it sticks once the page has scrolled `start() - lead * s`; from there the box's bottom and the section under it
         // move together (`past - start`), less what the box gave up (`s`) and what the dock rose by (`lead * s`). `e` is the form shown, which chases the scroll, so a scroll that
-        // runs ahead of it (the wheel) keeps the distance too, and lets go of it only as the card finishes (the cap).
+        // runs ahead of it (the wheel) keeps the distance too, up to the range (the cap).
         const x = item_menu_open ? 0 : past() - start();
-        const stuck = Math.min(DOCK_RANGE + 400 * (1 - e), Math.max(-lead * s, x));
+        const stuck = Math.min(DOCK_RANGE, Math.max(-lead * s, x));
         const height = geo.full.dock_h - (geo.full.item_h - geo.cond.item_h) * s + lead * s + stuck;
         // The page keeps room to scroll through the whole change, as it has with the dock at full height (the foot of a short page: there the card ends up condensed, not tall): the
         // height never goes below what that takes, or the page's foot would sit inside the change and the scroll and the height would push each other.
@@ -557,9 +560,14 @@ export function setupItemDock() {
     reserveDock = () => { if (geo) setDockHeight(geo.cond.item_h); };
     // A scroll that stops part way through the range (no finger down) glides on to its nearer end, as a scroll snap would: half way, the card is
     // neither form (its words between their two places), and it would stay so.
-    let settle_timer = 0, touching = false;
+    // Only a scroll the reader made: a page that shrinks under the reader (the books go to Automatic at the page's foot) moves the scroll too, and gliding then would carry them to the top.
+    let settle_timer = 0, touching = false, user_scrolled = false;
+    for (const type of ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"]) addEventListener(type, () => { user_scrolled = true; }, { capture: true, passive: true });
     const settle = () => {
         settle_timer = 0;
+        const by_reader = user_scrolled;
+        user_scrolled = false;
+        if (!by_reader) return;
         if (touching || !geo || !narrow.matches || item_menu_open || !motionOk()) return;
         const at = past() - start(), range = pageRoom().range;
         if (at <= 1 || at >= range - 1) return;
@@ -569,7 +577,7 @@ export function setupItemDock() {
     addEventListener("touchend", () => { touching = false; clearTimeout(settle_timer); settle_timer = setTimeout(settle, DOCK_SETTLE_MS); }, { passive: true });
     addEventListener("scroll", () => {
         clearTimeout(settle_timer);
-        settle_timer = setTimeout(settle, DOCK_SETTLE_MS);
+        if (user_scrolled) settle_timer = setTimeout(settle, DOCK_SETTLE_MS);
         if (!geo || !motionOk()) { shown = target(); apply(shown); return; }
         dock.style.height = flowHeight(shown) + "px"; // (the sections under the card follow the scroll in this very frame; the card's own form chases it in `follow`)
         if (!following) { following = true; requestAnimationFrame(follow); }
