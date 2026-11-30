@@ -4,7 +4,7 @@ import { TEXT, localeOf } from "./Text.js";
 import { conflicts_toggled, item_menu_open, language, logic, setConflictsToggled, setItemMenuOpen, setWantedReshaped, state, wanted_reshaped } from "./Store.js";
 import { $, ICON, afterAnimation, showToast, closeDetails, closeOnOutside, enchLine, focusState, follow, keepTipInView, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
 import { hoverProgress, last_result, running, searchShare, searchShown } from "./Calc.js";
-import { changeLines, closeRow, easeHeight, LINE_TIMING, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, setFoldNow, growSmoothly, holdScroll, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
+import { changeLines, closeRow, easeHeight, LINE_TIMING, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, setFoldNow, growSmoothly, holdPlace, holdScroll, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
 import { anvilCell, foldIcon } from "./Results.js";
 import { nameField } from "./Options.js";
 import { floatBubble, infoTip } from "./Tips.js";
@@ -80,6 +80,10 @@ export function renderItem() {
     const animate = !dock.matches(".condensed, .morphing");
     resetDock();
     const old_preview = box.querySelector(".wanted-preview");
+    // Where the Enchantments section is on screen: the card above it changes height with its tooltip (and the bar's flow height with it), which
+    // would move the sections below; they are held in place (holdPlace, below) so the reader's place stays, tall card or sticky bar alike.
+    const wanted_card = document.querySelector('[data-section="wanted"]');
+    const place_top = old_preview && !dock.hidden && preview_shown.item === state.item && wanted_card ? wanted_card.getBoundingClientRect().top : null;
     const old_height = animate && old_preview && preview_shown.item === state.item ? old_preview.getBoundingClientRect().height : null;
     // The cost line of the preview's tooltip, so it can fold away in place if the redraw drops it.
     const old_cost_line = box.querySelector(".wanted-preview .cost-line:not(.idle)");
@@ -111,6 +115,7 @@ export function renderItem() {
     const new_cost_line = box.querySelector(".wanted-preview .cost-line");
     if (old_cost_copy && new_cost_line && new_cost_line.classList.contains("idle")) closeRow(new_cost_line.parentElement, old_cost_copy);
     restoreFocus(box, focus);
+    if (place_top != null) holdPlace('[data-section="wanted"]', place_top);
 }
 
 // Until an item is picked this section is the item picker, so it is "1 Item"; then the item has its own card (1) and this is

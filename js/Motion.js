@@ -838,6 +838,18 @@ export function keepInPlace(selector, redraw, eased = false, root = document.bod
     return takeScroll(follow, { root });
 }
 
+// Keeps the element matching `selector` where it is on screen (`top`, read before a redraw) for as long as the boxes in `root` ease, and a few frames
+// more (a layout that settles a frame later, such as the item bar's height). The item card above the sections grows and shrinks with its tooltip, and
+// would push everything below it: the reader's place is what stays. Lets go when the reader scrolls (takeScroll).
+export function holdPlace(selector, top, root = document.body) {
+    return takeScroll(() => {
+        const el = document.querySelector(selector);
+        if (!el) return false;
+        const shift = el.getBoundingClientRect().top - top;
+        if (Math.abs(shift) >= 1) scrollBy(0, shift);
+    }, { root, min: 50 });
+}
+
 // A level bar that changes length (switching Depth Strider, III, for Frost Walker, II, in a
 // "Pick one" group) rolls: segments it gains unroll from the left, one after another, and
 // segments it loses (`old_segments`, copies of the old bar's) roll up from the right end

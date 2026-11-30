@@ -363,6 +363,33 @@ function standUp(pts) {
 
 // Every group laid out on its own, then packed: columns as tall as the tallest group, side by side (the area scrolls sideways); each group goes
 // in the first column it fits under the ones already there (tallest groups first), and each column's stack is centred on the area's middle.
+// No line may run through another node, or it would hide the line from that node to one end (three in a row: the long edge covers the short one).
+// A node closer than EDGE_CLEAR to a line it is not on is moved sideways off it, a few rounds, since a move can bring it near another line.
+const EDGE_CLEAR = 9;
+function clearEdges(comp, local) {
+    for (let round = 0; round < 12; round++) {
+        let moved = false;
+        for (const [a, b] of comp.edges) {
+            const [x1, y1] = local.get(a), [x2, y2] = local.get(b), dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
+            if (len2 < 1e-6) continue;
+            for (const ns of comp.nodes) {
+                if (ns === a || ns === b) continue;
+                const pt = local.get(ns), t = ((pt[0] - x1) * dx + (pt[1] - y1) * dy) / len2;
+                if (t <= 0 || t >= 1) continue;
+                const px = x1 + t * dx, py = y1 + t * dy, d = Math.hypot(pt[0] - px, pt[1] - py);
+                if (d >= EDGE_CLEAR) continue;
+                const len = Math.sqrt(len2);
+                let nx = -dy / len, ny = dx / len; // (the side it is already on; either when exactly on the line)
+                if ((pt[0] - px) * nx + (pt[1] - py) * ny < 0) { nx = -nx; ny = -ny; }
+                const push = EDGE_CLEAR + 3 - d;
+                pt[0] += nx * push; pt[1] += ny * push;
+                moved = true;
+            }
+        }
+        if (!moved) break;
+    }
+}
+
 function packedLayout(nodes, edges) {
     const points = new Map(), prefer = new Map(), placed = [];
     let tallest = 0;
@@ -374,6 +401,7 @@ function packedLayout(nodes, edges) {
             const c = fan.nodes.reduce((m, ns) => [m[0] + local.get(ns)[0] / fan.nodes.length, m[1] + local.get(ns)[1] / fan.nodes.length], [0, 0]);
             for (const ns of fan.nodes) { const [lx, ly] = fan.local.get(ns), pt = local.get(ns); pt[0] = c[0] + lx; pt[1] = c[1] + ly; }
         }
+        clearEdges(comp, local);
         if (lay.shape === "bipartite") comp.nodes.forEach(ns => { if (lay.sides.get(ns) === 0) prefer.set(ns, "left"); });
         // Its bounding box, labels included.
         const labels = show_labels ? placeLabels(comp.nodes, local, prefer) : new Map();
@@ -425,7 +453,9 @@ function hitRadii(points) {
 // The drawing moves by a transform inside an area that never scrolls itself (an iPhone ignored setting the scroll of a box that takes every
 // touch, so a pan did nothing). `left`/`top` are what the scroll would be: how far the drawing's top left corner is past the area's, kept so its
 // corners (its margins included) never come inside the area's; a drawing smaller than the area sits in its middle.
-function viewOf(area) { return area.view ||= { left: 0, top: 0 }; }
+// (A redraw, such as choosing an enchantment from a node, builds a new area: the view it had, for the same layout, is carried over, or it would jump back to the left.)
+let kept_view = { key: "", left: 0, top: 0 };
+function viewOf(area) { return area.view ||= kept_view.key === layout.key ? { left: kept_view.left, top: kept_view.top } : { left: 0, top: 0 }; }
 function panTo(area, left, top) {
     const canvas = area.querySelector(".graph-canvas"), view = viewOf(area);
     if (!canvas) return;
@@ -433,6 +463,7 @@ function panTo(area, left, top) {
     view.left = w <= W ? (w - W) / 2 : Math.min(w - W, Math.max(0, left));
     view.top = hgt <= H ? (hgt - H) / 2 : Math.min(hgt - H, Math.max(0, top));
     canvas.style.transform = `translate(${-view.left}px, ${-view.top}px)`;
+    kept_view = { key: layout.key, left: view.left, top: view.top };
 }
 function panBy(area, dx, dy) { const view = viewOf(area); panTo(area, view.left + dx, view.top + dy); }
 
