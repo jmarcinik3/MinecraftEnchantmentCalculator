@@ -4,7 +4,7 @@ import { TEXT, localeOf } from "./Text.js";
 import { conflicts_toggled, item_menu_open, language, logic, setConflictsToggled, setItemMenuOpen, setWantedReshaped, state, wanted_reshaped } from "./Store.js";
 import { $, ICON, afterAnimation, showToast, closeDetails, closeOnOutside, enchLine, focusState, onViewportChange, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
 import { hoverProgress, last_result, running, searchShare, searchShown } from "./Calc.js";
-import { changeLines, closeRow, easeHeight, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, growSmoothly, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
+import { changeLines, closeRow, easeHeight, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, growSmoothly, holdScroll, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
 import { anvilCell, foldIcon } from "./Results.js";
 import { nameField } from "./Options.js";
 import { floatBubble, infoTip } from "./Tips.js";
@@ -227,15 +227,10 @@ export function setupItemDock() {
     // A page too short to scroll through the whole change (everything collapsed on a short window): its foot would leave the card half changed, stuck above the window. There the
     // change takes the scroll there is (`range`, ending at the foot) and the section under the card does not keep its distance (the page does not grow with the scroll, so the foot is
     // where the card has finished). `fits`: the page, with the gap kept, reaches the end of the change (the card ending as the bar, the page shorter by what it gave up).
-    // (The sticky card can't stay at the top once the box it sticks in ends less than its height below the window's top: the page's own 40px foot is given up as far as it takes.)
-    let foot_cut = 0;
-    const layoutFoot = cut => { if (cut !== foot_cut) { foot_cut = cut; layout.style.paddingBottom = cut ? 40 - cut + "px" : ""; } };
     const pageRoom = () => {
-        const rest = document.body.offsetHeight - dock.offsetHeight + foot_cut, above = scrollY + sentinel.getBoundingClientRect().top; // (the page without the dock, its full foot)
+        const rest = document.body.offsetHeight - dock.offsetHeight, above = scrollY + sentinel.getBoundingClientRect().top; // (the page without the dock)
         const fits = rest + geo.full.dock_h - (geo.full.item_h - geo.cond.item_h) + lead - innerHeight >= above + start();
-        const cut = fits ? 0 : Math.min(40, Math.max(0, geo.full.dock_h + 40 - innerHeight));
-        layoutFoot(cut);
-        return { fits, range: fits ? DOCK_RANGE : Math.max(1, Math.min(DOCK_RANGE, rest - cut + geo.full.dock_h - innerHeight - above - start())) };
+        return { fits, range: fits ? DOCK_RANGE : Math.max(1, Math.min(DOCK_RANGE, rest + geo.full.dock_h - innerHeight - above - start())) };
     };
     const target = () => {
         if (item_menu_open) return 0; // (the item grid is open in the card: it stays the full card while you scroll to an item)
@@ -626,6 +621,12 @@ export function renderWanted() {
             height: row ? row.getBoundingClientRect().height : null
         });
     }
+    // The section keeps its height while it is rebuilt: the build reads the layout, and with the box empty the page was short enough that the browser pulled the scroll up
+    // (the filter button, near the middle or foot of a long list, threw the page hundreds of pixels up). Let go once the new contents are in.
+    if (state.item) {
+        box.style.minHeight = box.getBoundingClientRect().height + "px";
+        queueMicrotask(() => { box.style.minHeight = ""; });
+    }
     box.replaceChildren();
     sectionHeading();
     if (!state.item) {
@@ -993,7 +994,14 @@ function wantedSearch() {
     const filter = h("button", {
         type: "button", class: "icon-btn chosen-filter" + (chosen_only ? " on" : ""), "data-focus": "chosen-filter", "aria-pressed": String(chosen_only),
         title: chosen_only ? TEXT.wanted.filter_chosen_on : TEXT.wanted.filter_chosen, "aria-label": TEXT.wanted.filter_chosen,
-        onclick: () => { chosen_only = !chosen_only; writeStorage(CHOSEN_ONLY_STORAGE_KEY, chosen_only); renderWanted(); }
+        onclick: () => {
+            // The list grows or shrinks by hundreds of pixels (its height eases): the scroll stays where it was, or at the page's new foot, since iPhone Safari let it fall to the top meanwhile.
+            const y = scrollY;
+            chosen_only = !chosen_only;
+            writeStorage(CHOSEN_ONLY_STORAGE_KEY, chosen_only);
+            renderWanted();
+            holdScroll(y);
+        }
     }, svgIcon("0 0 16 16", [["path", { d: "M2 3h12l-4.6 5.6V13l-2.8 1.4V8.6z" }]],
         chosen_only ? { fill: "currentColor", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" } : { fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" }));
     // What Enter would add, as cards, under the box.
