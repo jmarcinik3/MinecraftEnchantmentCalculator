@@ -224,9 +224,22 @@ export function setupItemDock() {
     // The dock is `dock_offset` below the sentinel when it is not stuck (measured in `measure`).
     let lead = 0, dock_offset = 0;
     const start = () => (geo ? dock_offset + lead : 0);
+    // A page too short to scroll through the whole change (everything collapsed on a short window): its foot would leave the card half changed, stuck above the window. There the
+    // change takes the scroll there is (`range`, ending at the foot) and the section under the card does not keep its distance (the page does not grow with the scroll, so the foot is
+    // where the card has finished). `fits`: the page, with the gap kept, reaches the end of the change (the card ending as the bar, the page shorter by what it gave up).
+    // (The sticky card can't stay at the top once the box it sticks in ends less than its height below the window's top: the page's own 40px foot is given up as far as it takes.)
+    let foot_cut = 0;
+    const layoutFoot = cut => { if (cut !== foot_cut) { foot_cut = cut; layout.style.paddingBottom = cut ? 40 - cut + "px" : ""; } };
+    const pageRoom = () => {
+        const rest = document.body.offsetHeight - dock.offsetHeight + foot_cut, above = scrollY + sentinel.getBoundingClientRect().top; // (the page without the dock, its full foot)
+        const fits = rest + geo.full.dock_h - (geo.full.item_h - geo.cond.item_h) + lead - innerHeight >= above + start();
+        const cut = fits ? 0 : Math.min(40, Math.max(0, geo.full.dock_h + 40 - innerHeight));
+        layoutFoot(cut);
+        return { fits, range: fits ? DOCK_RANGE : Math.max(1, Math.min(DOCK_RANGE, rest - cut + geo.full.dock_h - innerHeight - above - start())) };
+    };
     const target = () => {
         if (item_menu_open) return 0; // (the item grid is open in the card: it stays the full card while you scroll to an item)
-        const p = Math.min(1, Math.max(0, (past() - start()) / DOCK_RANGE));
+        const p = Math.min(1, Math.max(0, (past() - start()) / (geo ? pageRoom().range : DOCK_RANGE)));
         return motionOk() ? p : (p >= 0.5 ? 1 : 0);
     };
     const parts = () => {
@@ -423,6 +436,7 @@ export function setupItemDock() {
     const flowHeight = e => {
         e = Math.min(1, Math.max(0, e));
         const s = e * e * (3 - 2 * e);
+        if (!pageRoom().fits) return geo.full.dock_h;
         // The dock's top is `-lead * (1 - s)` while it sticks (eased like the tooltip's box, so the tooltip's top never moves), so it sticks once the page has scrolled `start() - lead * s`; from there the box's bottom and the section under it
         // move together (`past - start`), less what the box gave up (`s`) and what the dock rose by (`lead * s`). `e` is the form shown, which chases the scroll, so a scroll that
         // runs ahead of it (the wheel) keeps the distance too, and lets go of it only as the card finishes (the cap).
@@ -552,9 +566,9 @@ export function setupItemDock() {
     const settle = () => {
         settle_timer = 0;
         if (touching || !geo || !narrow.matches || item_menu_open || !motionOk()) return;
-        const at = past();
-        if (at <= 1 || at >= DOCK_RANGE - 1) return;
-        scrollTo({ top: scrollY + (at < DOCK_RANGE / 2 ? -at : DOCK_RANGE - at), behavior: "smooth" });
+        const at = past() - start(), range = pageRoom().range;
+        if (at <= 1 || at >= range - 1) return;
+        scrollTo({ top: scrollY + (at < range / 2 ? -at : range - at), behavior: "smooth" });
     };
     addEventListener("touchstart", () => { touching = true; clearTimeout(settle_timer); }, { passive: true });
     addEventListener("touchend", () => { touching = false; clearTimeout(settle_timer); settle_timer = setTimeout(settle, DOCK_SETTLE_MS); }, { passive: true });
