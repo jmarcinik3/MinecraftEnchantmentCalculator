@@ -95,6 +95,7 @@
     --mc-xp-track: #1b1b1b;
     --mc-xp-amber: #e0a23a;
     --mc-graph-node: #7b8794;
+    --graph-bg: color-mix(in srgb, var(--surface-alt) 82%, var(--text)); /* the conflict graph's canvas, darker than the card so its lines and dots stand out */
     --mc-tooltip-bg: rgba(16, 0, 16, 0.94);
     --mc-tooltip-edge: #2d0a63;
     --mc-tooltip-border: #100010;
@@ -2822,22 +2823,49 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .picker-search, .wanted-search { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 6px 8px; border: 1px solid var(--input-border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
 /* A fold-away box in section 1. */
 .fold-box { margin: 8px 0; border-top: 1px solid var(--border); }
-/* The conflict graph (prototype): a node per enchantment with a conflict, a line per conflict. */
-.graph-canvas { display: block; width: 100%; height: auto; max-height: 420px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-alt); }
-.graph-edge { stroke: var(--border-strong); stroke-width: 1; opacity: 0.45; }
-.graph-node circle.graph-dot { fill: var(--mc-graph-node); stroke: var(--surface); stroke-width: 1.5; cursor: pointer; }
+/* The conflict graph (Graph.js): a node per enchantment with a conflict (a dot with a book on it, its name beside it while the labels show),
+   a line per conflict, in an area as tall as its tallest group that pans and zooms (a drag, the wheel, a pinch; no scroll bar). */
+.graph-tools { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin: 0 0 6px; }
+.graph-tools .graph-zoom { display: inline-flex; align-items: center; justify-content: center; }
+.graph-tools .graph-zoom:disabled { opacity: 0.4; cursor: default; }
+.graph-scroll { box-sizing: content-box; overflow: hidden; position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--graph-bg); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.graph-scroll.dragging { cursor: grabbing; }
+.graph-scroll.zooming { cursor: ns-resize; }
+/* (Drawn at its own size, set by Graph.js, and moved by a transform: panTo.) */
+.graph-canvas { display: block; max-width: none; height: auto; margin: 0; transform-origin: 0 0; will-change: transform; }
+.graph-edge { stroke: var(--border-strong); stroke-width: 1.5; }
+/* A line whose end would replace a pick glows. */
+.graph-edge.replace { stroke: var(--text); stroke-width: 2; filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 3px var(--accent)); }
+.graph-node { transition: opacity 0.15s; }
+.graph-node circle.graph-dot { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; cursor: pointer; }
 /* (Its tap area: invisible, up to half the way to the nearest node, Graph.js hitRadii.) */
 .graph-node circle.graph-hit { fill: transparent; stroke: none; cursor: pointer; }
-.graph-node.chosen circle.graph-dot { fill: var(--accent); stroke: var(--text); stroke-width: 2; }
-.graph-node.blocked { opacity: 0.4; }
+.graph-book { image-rendering: pixelated; pointer-events: none; }
+.graph-label { font-family: var(--font-mc); font-size: 11px; fill: var(--text); pointer-events: none; paint-order: stroke; stroke: var(--graph-bg); stroke-width: 3px; stroke-linejoin: round; }
+.graph-node.chosen circle.graph-dot { fill: var(--accent); stroke-width: 2.5; }
+.graph-node.chosen .graph-label { fill: var(--accent); font-weight: bold; }
+.graph-node.curse circle.graph-dot { fill: var(--mc-curse-dim); }
+.graph-node.curse .graph-label { fill: var(--danger-text); }
+.graph-node.blocked { opacity: 0.45; }
 .graph-node:focus { outline: none; }
 .graph-node:focus circle.graph-dot { stroke: var(--text); stroke-width: 2.5; }
-.graph-canvas.focus .graph-edge { opacity: 0.06; }
-.graph-canvas.focus .graph-edge.hot { opacity: 0.95; stroke: var(--accent); stroke-width: 1.5; }
+.graph-canvas.focus .graph-edge { opacity: 0.2; }
+.graph-canvas.focus .graph-edge.hot { opacity: 1; stroke: var(--accent); }
+.graph-canvas.focus .graph-edge.hot:not(.replace) { stroke-width: 1.5; }
 .graph-canvas.focus .graph-node { opacity: 0.25; }
 .graph-canvas.focus .graph-node.self, .graph-canvas.focus .graph-node.near { opacity: 1; }
 .graph-canvas.focus .graph-node.self circle.graph-dot { stroke: var(--text); stroke-width: 2.5; }
 .graph-caption { margin-top: 6px; padding: 0 6px; min-height: 2.6em; font-size: 12px; color: var(--text-secondary); } /* (inset to the canvas box's rounded corner) */
+.graph-cap-name { font-family: var(--font-mc); font-weight: normal; color: var(--text); }
+/* The legend: what the marks mean. */
+.graph-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 6px 0; font-size: 11px; color: var(--text-secondary); }
+.graph-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.graph-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--mc-graph-node); }
+.graph-swatch.chosen { background: var(--accent); }
+.graph-swatch.blocked { position: relative; margin-right: 18px; opacity: 0.45; }
+.graph-swatch.blocked::after { content: ""; position: absolute; left: 12px; top: 4px; width: 14px; border-top: 2px solid var(--text); box-shadow: 0 0 3px 1px var(--accent); }
+.graph-swatch.curse { background: var(--mc-curse-dim); }
+.graph-swatch.edge { width: 16px; height: 0; border-radius: 0; border-top: 1.5px solid var(--border-strong); background: none; }
 /* A conflict bracket folds from its label: the chosen rows stay, the others hide. */
 .group-toggle { display: block; width: 100%; box-sizing: border-box; border: none; background: none; text-align: left; font-family: inherit; cursor: pointer; }
 /* The page's chevron (as .fold-chevron): down while open, right while folded. */

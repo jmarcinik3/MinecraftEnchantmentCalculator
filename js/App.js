@@ -13,6 +13,7 @@ import { renderResults, undoToast } from "./Results.js";
 import { resetWorkers, runCalculation, scheduleCalculation, startWorker } from "./Calc.js";
 import { currentLink, linkText, loadFromUrl, readLink, readSetup, saveToUrl, useLink } from "./Link.js";
 import { setupInfoTip } from "./Tips.js";
+import { GRAPH_LABELS_STORAGE_KEY } from "./Graph.js";
 
 const META_URL = "json/metadata.json";
 const MODS_URL = "json/mods/";
@@ -593,7 +594,7 @@ function setupTheme() {
 // Start over keeps what the Settings menu holds and the Dark/Light theme: the Display switches and the theme (kept in this browser) stay in storage, and
 // the game rules (edition, level limit, conflicts, mods), which live in the link the reload drops, cross it in this tab's session storage (`keptRules`,
 // read once by `init`).
-const KEPT_SETTINGS = new Set([MOTION_STORAGE_KEY, GLINT_STORAGE_KEY, THEME_STORAGE_KEY]);
+const KEPT_SETTINGS = new Set([MOTION_STORAGE_KEY, GLINT_STORAGE_KEY, THEME_STORAGE_KEY, GRAPH_LABELS_STORAGE_KEY]);
 const KEPT_RULES_KEY = "enchantment-calculator-kept-rules";
 const RESET_UNDO_KEY = "enchantment-calculator-reset-undo"; // (sessionStorage: what Start over cleared, read once after its reload)
 export function resetEverything() {
