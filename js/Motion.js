@@ -549,11 +549,12 @@ function morphCard(card, old, now, timing, how) {
 // at zero. A box that folds away must shrink all of these, not only its height: padding and borders
 // keep an element tall, and it would end its animation still that tall and then vanish with a jump.
 const BOX_SIDES = ["marginTop", "marginBottom", "paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"];
-const FOLDED = { height: "0px", ...Object.fromEntries(BOX_SIDES.map(side => [side, "0px"])) };
+// (`minHeight` folds too: a phone's Enchantments row has `min-height: 44px`, which held its height at 44px while it closed or opened, so it only faded.)
+const FOLDED = { height: "0px", minHeight: "0px", ...Object.fromEntries(BOX_SIDES.map(side => [side, "0px"])) };
 
 function boxOf(element) {
     const style = getComputedStyle(element);
-    return { height: element.getBoundingClientRect().height + "px", ...Object.fromEntries(BOX_SIDES.map(side => [side, style[side]])) };
+    return { height: element.getBoundingClientRect().height + "px", minHeight: style.minHeight === "auto" ? "0px" : style.minHeight, ...Object.fromEntries(BOX_SIDES.map(side => [side, style[side]])) };
 }
 
 // A section opening or closing: its body, and the gap under its heading, slide to or from no
