@@ -4,7 +4,7 @@ import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, priorWorkPenalty, roman,
 import { TEXT, localeOf } from "./Text.js";
 import { SLOW_SPLITS, language, logic, state } from "./Store.js";
 import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, follow, keepTipInView, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage, showToast } from "./Dom.js";
-import { easeHeight, FOLD_EASING, FOLD_MS, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
+import { easeHeight, FOLD_EASING, FOLD_MS, slideBetween, STEP_OVERHANG, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
 import { renderMetrics } from "./Ranking.js";
 import { resultNode } from "./Options.js";
 import { cancelBreak, cancelCalculation, last_break, last_result, runCalculation, running, show_progress } from "./Calc.js";
@@ -403,7 +403,7 @@ function easeFolds(heights, flipped = null) {
         if (!heights.has(number)) continue;
         // (Only a step whose fold changed: `heights` holds every step's, and the others keep their height.)
         if (el.matches(".anvil-step") && motionOk() && (flipped ? flipped.has(number) : Math.abs(el.getBoundingClientRect().height - heights.get(number)) > 30)) fadeFoldLook(el);
-        easeHeight(el, heights.get(number), { during: keepBranch(el), overhang: el.matches(".anvil-step") ? 40 : 0 }); // (a step's circle sits on the rail, outside its box)
+        easeHeight(el, heights.get(number), { during: keepBranch(el), overhang: el.matches(".anvil-step") ? STEP_OVERHANG : 0 }); // (a step's circle sits on the rail, outside its box)
     }
 }
 
@@ -1124,10 +1124,7 @@ let hotbar_key = null;
 function slideHotbarRing(from) {
     const ring = document.querySelector("#results .hotbar-ring");
     if (!ring || !from || from.key !== hotbar_key || !motionOk()) return;
-    const to = ring.getBoundingClientRect();
-    const dx = from.rect.left - to.left, dy = from.rect.top - to.top;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-    slideFrom(ring, dx, dy, { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" });
+    slideBetween(ring, from.rect, ring.getBoundingClientRect(), { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" }, 0.5);
 }
 
 const TIP_UNDER = { align: "center", gap: 8 }; // a slot's game tooltip: centred under it

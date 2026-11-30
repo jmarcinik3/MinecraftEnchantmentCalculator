@@ -423,5 +423,17 @@ Keep Engine.js DOM-free and UMD. Keep UI text short, and in `json/text/*.json`.
   - A done step dims part by part (the panel's colours mixed toward the card, its slots, labels, "+" and arrow by opacity, the tooltips only where
     they are part of the row, the cost chip until open), never with an opacity on a box that holds a popup; the compact tree's hover tooltips of
     done lines are whole.
+  - Shared pieces in Motion.js (review round): `styleWhile(el, styles)` sets inline styles for an animation and returns what puts the old values
+    back (`easeHeight` likewise restores what the element had, never blanks it); `foldBoxes(elements, { open, timing, sides, fade, place })` is
+    the one "open from nothing / close a copy where it was" (`openBox`/`closeBox`, so `openRow`/`closeRow`/`revealBar`/`leaveBar`, and
+    `openLines`/`closeLineCopies`): every size read before any write, copies marked `.leaving` without `data-ns`; `ghostAt(parent, copy, rect,
+    frames, timing, extra)` lays a show-only copy and removes it after its animation (rollLines, rollLevelBar); `slideBetween(el, was, now,
+    timing, min)` is the FLIP every slide uses (cards, chips, round labels, the hotbar ring, the reorders); `revealInView(el, { bottom_el, margin,
+    up })` is the one "scroll just enough" (`revealBelow` = up: false; Books `revealEntry`). `foldDetails` rides `easeHeight` (`done` runs only
+    when a slide ends by itself; a reversed one or `setFoldNow` leaves the box to what ended it), so a `<details>` has one owner like every box.
+    `slideWidth` has an owner too (`tooltip.width_slide.end()`). `wakeGlints(root)` returns the re-observe its caller runs when its slide ends.
+    `holdRepeat` ends on its own pointer's release or the window's blur. Left apart on purpose: the Ranked by panel's fold (it folds margins and
+    padding too, with its own reverse), `placeFloating` vs `keepTipInView` (fixed vs absolute), `scrubber`, and Section 2's `morphCard` vs
+    Section 4's view switch.
   - Breakpoints: a rule that ends where another begins stops 0.02px short (`max-width: 1359.98px` / `min-width: 1360px`, `max-width: 600px` /
     `min-width: 600.02px`), so a zoomed window's fractional width always falls in one; not the range syntax (Safari before 16.4 ignores it).

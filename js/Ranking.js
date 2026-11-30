@@ -3,7 +3,7 @@ import { movePriority } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { language, state } from "./Store.js";
 import { $, afterAnimation, h, motionOk, pointerDrag, readStorage, roving, writeStorage } from "./Dom.js";
-import { FOLD_EASING, FOLD_MS } from "./Motion.js";
+import { FOLD_EASING, FOLD_MS, slideBetween } from "./Motion.js";
 import { running } from "./Calc.js";
 import { resultNode, stepLimit } from "./Options.js";
 import { commit } from "./App.js";
@@ -91,9 +91,7 @@ export function liftReorder(event, item, from_index, { matches, onDrop, onCancel
         for (const other of others) other.lift_slide?.cancel();
         const after = new Map(others.map(other => [other, other.getBoundingClientRect()]));
         for (const other of others) {
-            const was = before.get(other), now = after.get(other);
-            const dx = was.left - now.left, dy = was.top - now.top;
-            if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) other.lift_slide = other.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: SLIDE_MS, easing: FOLD_EASING });
+            other.lift_slide = slideBetween(other, before.get(other), after.get(other), { duration: SLIDE_MS, easing: FOLD_EASING }, 0.5);
         }
     };
     const sliding = el => el.lift_slide?.playState === "running";

@@ -3,7 +3,7 @@ import { MAX_COPIES, MAX_PRIOR_WORK, clampCopies, maxPriorWork, movePriority, pr
 import { TEXT } from "./Text.js";
 import { logic, nextBookId, state } from "./Store.js";
 import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior, showToast, stickyTop, dragActive, keepTipInView, pointerDrag } from "./Dom.js";
-import { inertCopy, animateCards, cardCopy, closeLineCopies, easeHeight, leaveInGrid, openLines, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
+import { inertCopy, revealInView, animateCards, cardCopy, closeLineCopies, easeHeight, leaveInGrid, openLines, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
 import { levelBar } from "./Wanted.js";
 import { stepLimit } from "./Options.js";
 import { previewMerge } from "./Calc.js";
@@ -131,14 +131,7 @@ function revealEntry(id) {
     const card = document.querySelector(`#books .entry-card[data-key="${id}"]`);
     if (!card) return;
     flash(card);
-    const picker = document.querySelector("#books .entry-popover.enchant");
-    const top = card.getBoundingClientRect().top;
-    const bottom = (picker || card).getBoundingClientRect().bottom;
-    const margin = REVEAL_MARGIN_PX, ceiling = stickyTop() + margin;
-    let move = 0;
-    if (top < ceiling) move = top - ceiling;
-    else if (bottom > innerHeight - margin) move = Math.min(bottom - innerHeight + margin, top - ceiling);
-    if (Math.abs(move) > 1) scrollBy({ top: move, behavior: scrollBehavior() });
+    revealInView(card, { bottom_el: document.querySelector("#books .entry-popover.enchant") || card, margin: REVEAL_MARGIN_PX });
 }
 
 // What each entry held at the last draw (by id), to find it again after a change of mode, when

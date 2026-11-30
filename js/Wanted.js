@@ -775,7 +775,7 @@ const ROWS = ".ench-row[data-ns]:not(.preview-row, .leaving)";
 // lay its content out at the final size and the bar would jump there at once.
 function easeRowHeight(row, from) {
     easeHeight(row, from, {
-        duration: 250, easing: "ease-out",
+        ...LINE_TIMING,
         during() {
             if (getComputedStyle(row).gridTemplateRows.trim().split(/\s+/).length === 1) row.style.gridTemplateRows = "minmax(0, 1fr)";
             return () => { row.style.gridTemplateRows = ""; };
@@ -1336,14 +1336,14 @@ function fillCostMeter(line) {
         const after = mini_text.getBoundingClientRect().width;
         if (Math.abs(after - mini_before) > 0.5) {
             const fixed = width => ({ flexBasis: width + "px", flexGrow: 0, flexShrink: 0 });
-            mini_text.animate([fixed(mini_before), fixed(after)], { duration: 250, easing: "ease-out" });
+            mini_text.animate([fixed(mini_before), fixed(after)], LINE_TIMING);
         }
     }
     // New words flip in like the tooltip's rows (rollLines): the old ones leave through one edge of the row while the new come in
     // from the other, up for more levels, down for fewer.
     if (old_box) flipWords(line, text, old_words, words, old_box);
     // The line opens when a result arrives and folds away when there is none, so the tooltip eases to its new height.
-    easeHeight(line, before, { duration: 250, easing: "ease-out", fade: true });
+    easeHeight(line, before, { ...LINE_TIMING, fade: true });
 }
 
 function flipWords(line, text, old_words, words, old_box) {

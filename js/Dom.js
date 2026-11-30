@@ -222,7 +222,8 @@ const viewport_fns = new Set();
 let viewport_frame = 0;
 const POPUP_BOXES = ".options-panel, .language-panel, .presets-panel, .entry-popover, .copy-panel";
 const queueViewport = event => {
-    if (event.type === "scroll" && event.target.closest?.(POPUP_BOXES)) return;
+    // (Unless a popup follows something inside that box: the Settings panel scrolls, and its "?" bubbles follow their "?".)
+    if (event.type === "scroll" && event.target.closest?.(POPUP_BOXES) && !event.target.querySelector?.(".info-tip.floating")) return;
     if (!viewport_frame) viewport_frame = requestAnimationFrame(() => { viewport_frame = 0; for (const fn of [...viewport_fns]) fn(); });
 };
 export function onViewportChange(fn) {
@@ -444,14 +445,16 @@ const watched_glints = new WeakSet();
 
 // A box that is opening, or growing, brings its glints out of their pause before it shows them, on the page's clock: the observer above only
 // finds that a paused glint has come into view a frame or more after it has (a fold clips it until then), and it would show its old phase, then jump.
-// Once the slide is over the observer looks at each again (observe anew), so one that stayed hidden is paused again.
+// Returns what to run once the slide is over (the caller's, when its animation ends: a guessed 700ms was early for a slide that started late or
+// ran longer): the observer looks at each again (observe anew), so one that stayed hidden is paused again.
 export function wakeGlints(root) {
     const paused = [...root.querySelectorAll(".glint-paused")];
     if (root.classList.contains("glint-paused")) paused.push(root);
-    if (!paused.length) return;
+    if (!paused.length) return () => {};
     for (const el of paused) el.classList.remove("glint-paused");
     syncGlints();
-    setTimeout(() => { for (const el of paused) if (glint_watch && watched_glints.has(el)) { glint_watch.unobserve(el); glint_watch.observe(el); } }, 700);
+    let done = false;
+    return () => { if (done) return; done = true; for (const el of paused) if (glint_watch && watched_glints.has(el)) { glint_watch.unobserve(el); glint_watch.observe(el); } };
 }
 function watchGlints() {
     if (!glint_watch) return;
@@ -592,17 +595,21 @@ export function holdRepeat(event, act, { done, stop_on_leave = false } = {}) {
     let repeat = null;
     act();
     const delay = setTimeout(() => { repeat = setInterval(act, 70); }, 400);
-    const target = event.currentTarget;
+    const target = event.currentTarget, pointer = event.pointerId;
+    // (Ends on this pointer's release only, not another finger's, and when the window loses the focus: a release it never heard kept it repeating.)
+    const release = up => { if (up.pointerId === pointer) end(); };
     const end = () => {
         clearTimeout(delay);
         clearInterval(repeat);
-        removeEventListener("pointerup", end);
-        removeEventListener("pointercancel", end);
+        removeEventListener("pointerup", release);
+        removeEventListener("pointercancel", release);
+        removeEventListener("blur", end);
         if (stop_on_leave) target.removeEventListener("pointerleave", end);
         if (done) done();
     };
-    addEventListener("pointerup", end);
-    addEventListener("pointercancel", end);
+    addEventListener("pointerup", release);
+    addEventListener("pointercancel", release);
+    addEventListener("blur", end);
     if (stop_on_leave) target.addEventListener("pointerleave", end);
 }
 

@@ -7,6 +7,10 @@ const MORPH_MS = 360;
 const MORPH_EASING = "cubic-bezier(0.25, 0.8, 0.25, 1)";
 // Every fold (a section, a step, a group in section 1) takes this long and eases this way.
 export const FOLD_MS = MORPH_MS;
+// A level bar's levels to a row (Wanted.js levelBar, Books.js's prior work bar, rollLevelBar).
+export const LEVELS_PER_ROW = 5;
+// How far a Section 4 step draws outside its box on the left and top (its circle on the rail, the badge): kept unclipped while it folds or morphs.
+export const STEP_OVERHANG = 40;
 export const FOLD_EASING = MORPH_EASING;
 
 // How every view switch hides what goes (Section 2's Cards / Slots / List, Section 4's Steps / Slots / Tree). What comes is never faded in over
@@ -71,29 +75,68 @@ export function growSmoothly(element, from, timing = null) {
 export const LINE_TIMING = { duration: 250, easing: "ease-out" };
 const LINE_FADE = { duration: 350, easing: "ease-out" };
 
-// New lines open from no height in their own place (and fade in), so the lines below them slide down with the box, wherever in the list
-// they were added. Every height is read before any line is changed (a read after the last line's write laid the page out again, per line).
-export function openLines(lines) {
+// Inline styles set for the time of an animation and then put back as they were (not blanked: a value the element or another caller had
+// stays). Returns what puts them back (runs once). Every helper here that clips or fixes a box while it moves goes through it.
+export function styleWhile(el, styles) {
+    const had = {};
+    for (const name of Object.keys(styles)) had[name] = el.style[name];
+    Object.assign(el.style, styles);
+    let done = false;
+    return () => { if (done) return; done = true; Object.assign(el.style, had); };
+}
+
+// A copy laid where something was, for show only (absolute at `rect`, in `parent`'s coordinates, no pointer), playing `animate(copy)` (or the
+// keyframes `frames`, held at their end) and removed once it has. `extra`: more styles for it (a clip, a transform origin).
+export function ghostAt(parent, copy, rect, frames, timing, extra = {}) {
+    copy.setAttribute("aria-hidden", "true");
+    Object.assign(copy.style, { position: "absolute", left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px", margin: "0", pointerEvents: "none", ...extra });
+    parent.append(copy);
+    const animation = typeof frames === "function" ? frames(copy) : copy.animate(frames, { ...timing, fill: "forwards" });
+    afterAnimation(animation, () => copy.remove());
+    return animation;
+}
+
+// Boxes opening from nothing in their own place (and fading in), or copies of boxes that went closing to nothing where they were (and fading,
+// then removed), so what is below slides with them instead of jumping. Every size is read before anything is written (a read after a write
+// laid the page out again, per box). `sides`: the margins, paddings and borders fold too (BOX_SIDES), so nothing is left to vanish at the end;
+// false, the height alone (a tooltip line). `fade`: the opacity's own timing, longer than the height's (a line); else it fades with the height.
+// Closing: `place(copy)` lays each copy back where it was first; it is marked `.leaving` and loses `data-ns` (the next redraw's snapshot,
+// taken while it still closes, never takes it for a row that is there) and takes no pointer. Each clips (`overflow: clip`) while it moves.
+function foldBoxes(elements, { open, timing, sides = true, fade = null, place = null }) {
     if (!motionOk()) return;
-    lines = [...lines];
-    const heights = lines.map(line => line.getBoundingClientRect().height);
-    lines.forEach((line, index) => {
-        line.style.overflow = "clip"; // never over the lines beside it while it opens
-        afterAnimation(line.animate([{ height: "0px" }, { height: heights[index] + "px" }], LINE_TIMING), () => { line.style.overflow = ""; });
-        line.animate([{ opacity: 0 }, { opacity: 1 }], LINE_FADE);
+    elements = [...elements].filter(Boolean);
+    if (!elements.length) return;
+    if (!open) for (const copy of elements) {
+        copy.classList.add("leaving");
+        copy.removeAttribute("data-ns");
+        copy.style.pointerEvents = "none";
+        if (place) place(copy);
+    }
+    const sizes = elements.map(el => (sides ? boxOf(el) : { height: el.getBoundingClientRect().height + "px" }));
+    const none = sides ? FOLDED : { height: "0px" };
+    elements.forEach((el, index) => {
+        const restore = styleWhile(el, { overflow: "clip" }); // (never over what is beside it while it moves)
+        // (The opacity in the same keyframes as the height, or, with its own timing, an animation of its own.)
+        const shut = fade ? none : { ...none, opacity: 0 }, shown = fade ? sizes[index] : { ...sizes[index], opacity: 1 };
+        if (open) {
+            afterAnimation(el.animate([shut, shown], timing), restore);
+            if (fade) el.animate([{ opacity: 0 }, { opacity: 1 }], fade);
+        } else {
+            afterAnimation(el.animate([shown, shut], { ...timing, fill: "forwards" }), () => el.remove());
+            if (fade) el.animate([{ opacity: 1 }, { opacity: 0 }], { ...fade, fill: "forwards" });
+        }
     });
 }
 
-// Copies of lines that went, each laid back where it was by `place(copy)`, then all fold away together (shrinking and fading), so the lines
-// below slide up with the box instead of jumping.
+// New tooltip lines open from no height in their own place (and fade in, a little longer), so the lines below them slide down with the box,
+// wherever in the list they were added.
+export function openLines(lines) {
+    foldBoxes(lines, { open: true, timing: LINE_TIMING, sides: false, fade: LINE_FADE });
+}
+
+// Copies of lines that went, each laid back where it was by `place(copy)`, then all fold away together (shrinking and fading).
 export function closeLineCopies(copies, place) {
-    if (!motionOk() || !copies.length) return;
-    for (const copy of copies) { copy.style.pointerEvents = "none"; place(copy); }
-    const heights = copies.map(copy => copy.getBoundingClientRect().height);
-    copies.forEach((copy, index) => {
-        copy.style.overflow = "clip";
-        afterAnimation(copy.animate([{ height: heights[index] + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { ...LINE_TIMING, fill: "forwards" }), () => copy.remove());
-    });
+    foldBoxes(copies, { open: false, timing: LINE_TIMING, sides: false, place });
 }
 
 // A copy of a tooltip line that is going (rolling or folding away): for show only.
@@ -153,16 +196,17 @@ function rollLines(preview, old_lines) {
             line.style.overflow = "clip";
             afterAnimation(rollIn(line, up), () => { line.style.overflow = ""; });
         }
-        if (old && old.box) {
-            const ghost = retireLine(old.node);
-            Object.assign(ghost.style, { position: "absolute", left: old.box.left + "px", top: old.box.top + "px", width: old.box.width + "px", height: old.box.height + "px", margin: "0", pointerEvents: "none", overflow: "clip" });
-            tooltip.append(ghost);
-            afterAnimation(rollOut(ghost, up), () => ghost.remove());
-        }
+        if (old && old.box) ghostAt(tooltip, retireLine(old.node), old.box, ghost => rollOut(ghost, up), null, { overflow: "clip" });
     }
 }
 
 // FLIP: `el` slides from `dx`, `dy` px away (where it was drawn before a redraw) to where it is now.
+// `slideBetween(el, was, now, timing)`: the same, from two rects in one coordinate space (`left`/`top`), or nothing (null) when it moved less
+// than `min` px: every FLIP of the page (cards, chips, labels, the hotbar's ring, the reorders) goes through these.
+export function slideBetween(el, was, now, timing, min = 1) {
+    const dx = was.left - now.left, dy = was.top - now.top;
+    return Math.abs(dx) < min && Math.abs(dy) < min ? null : slideFrom(el, dx, dy, timing);
+}
 export function slideFrom(el, dx, dy, timing) {
     return el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], timing);
 }
@@ -181,8 +225,11 @@ export function rollOut(ghost, up) {
 
 // The tooltip is as wide as its longest line; when that changes, its width slides from the
 // old one (lines stay on one line meanwhile, so the height doesn't jump).
+// One slide per tooltip: a new one ends the one running first (its hold and styles, at once), so it measures the new width free of it (`from`
+// is the caller's, as drawn); a rename typed fast measured the held width, did nothing, and the old slide snapped at its end.
 export function slideWidth(tooltip, from, from_height = null) {
     if (!tooltip || from == null || !motionOk()) return;
+    tooltip.width_slide?.end();
     const rect = tooltip.getBoundingClientRect();
     const frames = [{}, {}];
     if (Math.abs(rect.width - from) >= 1) { frames[0].width = from + "px"; frames[1].width = rect.width + "px"; }
@@ -197,15 +244,15 @@ export function slideWidth(tooltip, from, from_height = null) {
     // Held at the end size until the lines closing in it (closeLines, rollLines) are gone,
     // which happens just after, so the box never flashes larger.
     const slide = tooltip.animate(frames, { ...LINE_TIMING, fill: "forwards" });
-    // (A slide started while one runs owns the styles: the earlier one's end leaves them to it.)
-    const token = tooltip.width_slide = {};
-    const finish = () => {
-        slide.cancel();
-        if (tooltip.width_slide !== token) return;
-        tooltip.width_slide = null;
-        style.boxSizing = style.overflow = style.whiteSpace = "";
+    const owner = tooltip.width_slide = {
+        end: () => {
+            if (tooltip.width_slide !== owner) return;
+            tooltip.width_slide = null;
+            slide.cancel();
+            style.boxSizing = style.overflow = style.whiteSpace = "";
+        }
     };
-    afterAnimation(slide, () => setTimeout(finish, 0)); // (a task later: after the closing lines' copies, which end with it, are gone)
+    afterAnimation(slide, () => setTimeout(owner.end, 0)); // (a task later: after the closing lines' copies, which end with it, are gone)
 }
 
 // A tooltip's enchantment lines before a redraw: `{ rect, lines: [{ ns, node, box }] }`, each line a copy (inert: nothing in it may take
@@ -372,10 +419,7 @@ export function animateCards(box, old_rects, old_height, morph = false, leaving 
             morphCard(card, old, now, timing, morph);
             continue;
         }
-        const dx = old.left - now.left;
-        const dy = old.top - now.top;
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-        slideFrom(card, dx, dy, timing);
+        slideBetween(card, old, now, timing);
     }
     for (const spec of leaving) leaveInGrid(grid, spec, timing);
     const add = grid.querySelector(":scope > .entry-add-card");
@@ -422,7 +466,7 @@ function morphCard(card, old, now, timing, how) {
     frame.style.left = frame.style.top = -now.chrome.width + "px";
     card.prepend(frame);
     card.classList.add("morphing");
-    wakeGlints(card); // (its slot's glint keeps its place on the page's clock while the card's clip and the slot's travel move it in and out of view)
+    const reobserve = wakeGlints(card); // (its slot's glint keeps its place on the page's clock while the card's clip and the slot's travel move it in and out of view)
     // The card is laid out at its new size, so the new contents are uncovered as the box grows
     // (clipped to it, like the frame) and can start to fade in early instead of waiting for it.
     // (-12px at the top and left: the drag grip hangs 9px and 6px outside the card's corner, and must not be cut off meanwhile.)
@@ -492,6 +536,7 @@ function morphCard(card, old, now, timing, how) {
     }
     // Back to the plain card once everything has played; the timer covers a hidden tab.
     afterAnimation(animations, () => {
+        reobserve();
         frame.remove();
         if (ghost) ghost.remove();
         for (const { wrap, button } of tool_flyers) { wrap.remove(); button.style.visibility = ""; }
@@ -528,12 +573,12 @@ export function slideSection(card, closing, apply) {
     if (card.finishSlide) card.finishSlide();
     if (!motionOk() || !body || !head) return apply();
     let from = { height: body.getBoundingClientRect().height, gap: gapOf(), opacity: 1 };
-    let to = { height: 0, gap: 0, opacity: 0 };
+    let to = { height: 0, gap: 0, opacity: 0 }, reobserve_body = () => {};
     if (closing) {
         card.classList.add("closing");
     } else {
         apply();
-        wakeGlints(body);
+        reobserve_body = wakeGlints(body);
         to = { height: body.getBoundingClientRect().height, gap: gapOf(), opacity: 1 };
         from = { height: 0, gap: 0, opacity: 0 };
     }
@@ -551,31 +596,16 @@ export function slideSection(card, closing, apply) {
         for (const element of fixed) element.style.flex = "";
         body.style.overflow = "";
         card.classList.remove("closing");
+        reobserve_body();
         if (closing) apply();
     });
 }
 
 // A box that has just appeared opens from no height and fades in; one that has gone (a copy of it,
 // laid where it was) closes the same way, so what follows slides with it.
-function openBox(element, duration, easing) {
-    if (!motionOk()) return;
-    const box = boxOf(element);
-    element.style.overflow = "clip";
-    const clear = () => { element.style.overflow = ""; };
-    afterAnimation(element.animate([{ ...FOLDED, opacity: 0 }, { ...box, opacity: 1 }], { duration, easing }), clear);
-}
-
-// (A copy on its way out is marked `.leaving` and has no `data-ns`, so the next redraw's snapshot, taken while it is still closing, never takes
-// it for a row that is there.)
-function closeBox(copy, duration, easing) {
-    copy.classList.add("leaving");
-    copy.removeAttribute("data-ns");
-    copy.style.overflow = "clip";
-    copy.style.pointerEvents = "none";
-    const box = boxOf(copy);
-    const remove = () => copy.remove();
-    afterAnimation(copy.animate([{ ...box, opacity: 1 }, { ...FOLDED, opacity: 0 }], { duration, easing, fill: "forwards" }), remove);
-}
+// A whole box opening from nothing, or a copy of one closing where it was (foldBoxes, with its margins, paddings and borders).
+const openBox = (element, duration, easing) => foldBoxes([element], { open: true, timing: { duration, easing } });
+const closeBox = (copy, duration, easing) => foldBoxes([copy], { open: false, timing: { duration, easing } });
 
 // Custom's coverage chips (revealBar) appear and (leaveBar: `old` is { box, clone }, from barSnapshot, and
 // the copy goes under `anchor`) go this way.
@@ -634,7 +664,8 @@ export function rollChipsIn(strip, old_height) {
 export function rollChipsOut(strip, done) {
     const { summary, chips } = chipRows(strip);
     if (!motionOk() || !summary || !chips.length) return done();
-    const open = strip.getBoundingClientRect().height;
+    const open = strip.getBoundingClientRect().height; // (as drawn: mid-way through the opening roll too)
+    strip.ease_height?.end(); // (that roll's ease ends first: it held the height, and its end cleared this one's clip)
     for (const { chip } of chips) chip.style.display = "none";
     const closed = strip.getBoundingClientRect().height;
     for (const { chip } of chips) chip.style.display = "";
@@ -712,7 +743,7 @@ export function animateChips(strip, old) {
         const dy = was.top - (box.top - base.top);
         const changed = was.short !== chip.classList.contains("short");
         if (!changed) {
-            if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) slideFrom(chip, dx, dy, timing);
+            slideBetween(chip, was, { left: box.left - base.left, top: box.top - base.top }, timing);
             continue;
         }
         // A chip that changed state crosses over: a copy of the old one travels to the new place and fades
@@ -770,15 +801,20 @@ export function slidePills(box, old) {
     }
 }
 
-// Scrolls down just enough to show `card` when it is below the window's foot; never up, and never its top under what sticks over it (the item
-// bar, and the card's own scroll margin: a step's is the step hotbar's height).
-export function revealBelow(card) {
-    const rect = card.getBoundingClientRect();
-    const over = Math.min(rect.bottom - innerHeight, rect.top - stickyTop() - (parseFloat(getComputedStyle(card).scrollMarginTop) || 0));
-    if (over <= 0) return;
+// Scrolls just far enough to show `el` (down to `bottom_el`'s foot: a card and the menu under it), never its top under what sticks over it (the
+// item bar, and the element's own scroll margin: a step's is the step hotbar's height), `margin` px clear of the edges. `up`: false, it only
+// ever scrolls down (ticking a step reveals the next one below, never an earlier one). Lets go of any scroll hold first.
+export function revealInView(el, { bottom_el = el, margin = 0, up = true } = {}) {
+    const top = el.getBoundingClientRect().top, bottom = bottom_el.getBoundingClientRect().bottom;
+    const ceiling = stickyTop() + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) + margin;
+    let move = 0;
+    if (top < ceiling) move = up ? top - ceiling : 0;
+    else if (bottom > innerHeight - margin) move = Math.min(bottom - innerHeight + margin, top - ceiling);
+    if (Math.abs(move) <= 1) return;
     releaseScroll();
-    scrollBy({ top: over, behavior: scrollBehavior() });
+    scrollBy({ top: move, behavior: scrollBehavior() });
 }
+export const revealBelow = card => revealInView(card, { up: false });
 
 // Runs `redraw` (which rebuilds the steps), then scrolls so the element matching `selector` is where it was on screen. Ticking or folding a
 // step folds or unfolds others too (ticking one ticks the steps it needs), which moves everything below them; without this the list would
@@ -817,11 +853,13 @@ export function rollLevelBar(bar, old_levels, old_segments) {
     // Five levels to a row. A bar that gains or loses a row (Sharpness V to Dullness X) grows or shrinks
     // smoothly, so the row, the card and everything below follow it instead of jumping. Every level that
     // comes or goes does so at the same moment (not one after another), and the bar clips while any moves.
-    const old_rows = Math.ceil(old_levels / 5);
-    const rows = Math.ceil(levels / 5);
+    const old_rows = Math.ceil(old_levels / LEVELS_PER_ROW);
+    const rows = Math.ceil(levels / LEVELS_PER_ROW);
     const { width, height } = segments[0].getBoundingClientRect();
+    const cellAt = index => ({ left: (index % LEVELS_PER_ROW) * width, top: Math.floor(index / LEVELS_PER_ROW) * height, width, height }); // (a level's cell in the bar)
+    let unclip = () => {};
     if (rows !== old_rows) {
-        bar.style.overflow = "clip";
+        unclip = styleWhile(bar, { overflow: "clip" });
         animations.push(bar.animate([{ height: old_rows * height + "px" }, { height: rows * height + "px" }], { duration: 260, easing: "ease-out" }));
     }
     for (let index = old_levels; index < levels; index++) {
@@ -832,36 +870,25 @@ export function rollLevelBar(bar, old_levels, old_segments) {
         const ghost = old_segments[index];
         if (!ghost) continue;
         ghost.removeAttribute("data-level");
-        ghost.setAttribute("aria-hidden", "true");
-        Object.assign(ghost.style, { position: "absolute", top: Math.floor(index / 5) * height + "px", left: (index % 5) * width + "px", width: width + "px", height: height + "px", transformOrigin: "left center", pointerEvents: "none" });
-        bar.append(ghost);
-        const remove = () => ghost.remove();
-        const out = ghost.animate([...roll].reverse(), { duration: 260, easing: "ease-in", fill: "forwards" });
-        afterAnimation(out, remove);
-        animations.push(out);
+        animations.push(ghostAt(bar, ghost, cellAt(index), [...roll].reverse(), { duration: 260, easing: "ease-in" }, { transformOrigin: "left center" }));
     }
     // The empty track after the last level fades with it: cells that were track fade out (a copy), and cells
     // that are track now fade in (cells that stay track do not move).
-    const old_track = old_rows * 5;
+    // (Section 1's bar of an enchantment whose max is I is one slot with no track: Silk Touch for Fortune had laid track copies over the new segments.)
+    const one_level = n => n === 1 && Boolean(bar.closest("#wanted"));
+    const old_track = one_level(old_levels) ? old_levels : old_rows * LEVELS_PER_ROW;
+    const new_track = one_level(levels) ? levels : rows * LEVELS_PER_ROW;
     const track = [...bar.querySelectorAll(".level-gap")];
-    for (let index = levels; index < rows * 5; index++) {
+    for (let index = levels; index < new_track; index++) {
         if (index >= old_levels && index < old_track) continue;
         const cell = track[index - levels];
         if (cell) animations.push(cell.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out", fill: "backwards" }));
     }
     for (let index = old_levels; index < old_track; index++) {
         if (index >= levels) continue;
-        const ghost = document.createElement("span");
-        ghost.className = "level-gap";
-        ghost.setAttribute("aria-hidden", "true");
-        Object.assign(ghost.style, { position: "absolute", top: Math.floor(index / 5) * height + "px", left: (index % 5) * width + "px", width: width + "px", height: height + "px", pointerEvents: "none" });
-        bar.append(ghost);
-        const remove = () => ghost.remove();
-        const out = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in", fill: "forwards" });
-        afterAnimation(out, remove);
-        animations.push(out);
+        animations.push(ghostAt(bar, h("span", { class: "level-gap" }), cellAt(index), [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in" }));
     }
-    afterAnimation(animations, () => { bar.style.overflow = ""; });
+    afterAnimation(animations, unclip);
 }
 
 // Eases `element` from the height it had (`from`) to its new one, like a section folding (FOLD_MS, FOLD_EASING); it clips while it
@@ -875,12 +902,16 @@ export function rollLevelBar(bar, old_levels, old_segments) {
 // or run its `during` restore while the new one plays. `from` is measured by the caller under the old ease, where the box is drawn, so
 // nothing jumps. `.resizing` marks the box meanwhile (Style.css: what may draw past its edge, `overflow-clip-margin`).
 const CLIP_MARGIN = CSS.supports("overflow-clip-margin", "1px");
-export function easeHeight(element, from, { duration = FOLD_MS, easing = FOLD_EASING, fade = false, during, overhang = 0 } = {}) {
+// `done`: runs when it ends by itself (not when a newer ease or `end()` ends it first). Returns whether it eases at all (false: no change of
+// height, or no motion).
+export function easeHeight(element, from, { duration = FOLD_MS, easing = FOLD_EASING, fade = false, during, overhang = 0, done = null } = {}) {
     element.ease_height?.end();
     const to = element.getBoundingClientRect().height;
-    if (Math.abs(to - from) < 1 || !motionOk()) return;
-    wakeGlints(element);
+    if (Math.abs(to - from) < 1 || !motionOk()) return false;
+    const reobserve = wakeGlints(element);
     element.classList.add("resizing");
+    // (What the element had inline before is put back at the end, not blanked: a caller's own clip, the view switch's, stays.)
+    const had = { overflow: element.style.overflow, overflowY: element.style.overflowY, overflowClipMargin: element.style.overflowClipMargin, clipPath: element.style.clipPath };
     if (overhang) {
         element.style.clipPath = `inset(-${overhang}px -${overhang}px 0 -${overhang}px)`;
         // A clip-path cuts only the painting: what is inside still hung below the shrinking box in the layout, so the page kept its old
@@ -893,18 +924,20 @@ export function easeHeight(element, from, { duration = FOLD_MS, easing = FOLD_EA
     const frame = height => ({ height: height + "px", ...(fade ? { opacity: height ? 1 : 0 } : {}) });
     const animation = element.animate([frame(from), frame(to)], { duration, easing });
     const owner = {
-        end: () => {
+        end: (natural = false) => {
             if (element.ease_height !== owner) return;
             element.ease_height = null;
             animation.cancel();
             element.classList.remove("resizing");
-            element.style.overflow = element.style.overflowY = element.style.overflowClipMargin = "";
-            element.style.clipPath = "";
+            Object.assign(element.style, had);
             if (restore) restore();
+            reobserve();
+            if (natural && done) done();
         }
     };
     element.ease_height = owner;
-    afterAnimation(animation, owner.end);
+    afterAnimation(animation, () => owner.end(animation.playState === "finished"));
+    return true;
 }
 
 // A summary's click: fold its `<details>` with the shared slide (foldDetails) instead of the browser's own jump. `remember(open)` saves the new state at
@@ -939,20 +972,18 @@ function relayoutClosed(details) {
 
 // Opens or closes a `<details>` at once, ending any slide it is in (the boxes inside one that folds, which just follow it).
 export function setFoldNow(details, open) {
-    if (details.folding) { details.folding.drop(); details.style.overflow = ""; }
+    details.ease_height?.end();
     details.wantOpen = undefined;
     details.open = open;
 }
 
+// The slide is `easeHeight`'s (one owner per box, its clip, `.resizing`, the glints woken): a second click mid-slide ends it where it is drawn and
+// eases back from there (nothing snaps), a click the same way changes nothing, and only a slide that ends by itself settles (`done`): one turned
+// back, or ended by setFoldNow, leaves the box to what ended it.
 export function foldDetails(details, open, inside = []) {
-    // A second click mid-slide turns the slide back from the height it has reached (the first slide is dropped, not finished, so
-    // nothing snaps); a click the same way as the slide changes nothing.
-    let from = null;
-    if (details.folding) {
-        if (details.folding.open === open) return;
-        from = details.getBoundingClientRect().height;
-        details.folding.drop();
-    } else if (details.open === open) return;
+    if (foldTarget(details) === open) return;
+    const from = details.getBoundingClientRect().height; // (as drawn: mid-slide too)
+    details.ease_height?.end();
     if (details.beforeFold) details.beforeFold(open);
     details.wantOpen = open; // where it is heading, for a second click mid-slide (foldTarget)
     // The boxes inside close first, while this one is still drawn: iPhone browsers (WebKit) don't lay out a <details> closed while it is hidden in a closed
@@ -961,32 +992,11 @@ export function foldDetails(details, open, inside = []) {
     // or closed by a script answered foldTarget with the old state.)
     const settle = () => { details.wantOpen = undefined; if (!open) for (const nested of inside) setFoldNow(nested, false); details.open = open; if (open) relayoutClosed(details); };
     if (!motionOk()) return settle();
-    if (from == null) from = details.getBoundingClientRect().height;
-    let to;
-    if (open) {
-        details.open = true;
-        relayoutClosed(details);
-        wakeGlints(details);
-        to = details.getBoundingClientRect().height;
-    } else {
-        details.open = false;
-        to = details.getBoundingClientRect().height;
-        details.open = true;
-    }
-    if (Math.abs(to - from) < 1) return settle();
-    details.style.overflow = "clip";
-    const animation = details.animate([{ height: from + "px" }, { height: to + "px" }], { duration: FOLD_MS, easing: FOLD_EASING });
-    let dropped = false;
-    const finish = afterAnimation(animation, () => {
-        if (dropped) return;
-        details.finishFold = null;
-        details.folding = null;
-        animation.cancel();
-        details.style.overflow = "";
-        settle();
-    });
-    details.finishFold = finish;
-    details.folding = { open, drop: () => { dropped = true; details.finishFold = null; details.folding = null; animation.cancel(); } };
+    // Measured at its new height (a closing box measured closed, then shown again while it slides: its content stays drawn until the end).
+    details.open = open;
+    if (open) relayoutClosed(details);
+    const easing = easeHeight(details, from, { done: settle, during: open ? undefined : () => { details.open = true; } });
+    if (!easing) settle();
 }
 
 // Section 4 switching between Steps, Slots and Tree (or Compact): each step travels from where it was to where it is
@@ -1156,6 +1166,7 @@ export function viewSnapshot(scroller) {
     current_morph?.end();
     // So does one that folds a step (its contents stay on show while it shrinks): it ends first, or they would be copied as if they stayed.
     // (Their cleanups run now, not a moment later as a cancelled animation's would: the copy below is taken at once.)
+    for (const details of scroller.querySelectorAll("details")) if (details.wantOpen !== undefined) setFoldNow(details, details.wantOpen); // ("In words" folding: copied as it ends)
     for (const eased of [scroller, ...scroller.querySelectorAll(".resizing")]) eased.ease_height?.end();
     for (const animation of scroller.getAnimations({ subtree: true })) if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.cancel();
     for (const folding of scroller.querySelectorAll(".folding")) { folding.classList.remove("folding"); folding.style.overflow = ""; }
@@ -1288,7 +1299,7 @@ function morphStep(box, was, now, origin, timing, same, follow, m) {
     box.classList.add("morphing");
     // Laid out at its new size and uncovered as the box grows (clipped to it, like the frame). The clip leaves room on
     // the left and above for the rail's node and the badge, which sit outside the box.
-    const cut = size => `inset(-14px ${now.width - size.width}px ${now.height - size.height}px -40px)`;
+    const cut = size => `inset(-14px ${now.width - size.width}px ${now.height - size.height}px -${STEP_OVERHANG}px)`;
     const animations = [
         box.animate([{ transform: `translate(${dx}px, ${dy}px)`, clipPath: cut(was) }, { transform: "none", clipPath: cut(now) }], timing),
         frame.animate([looks(was, was.chrome), looks(now, now.chrome)], { ...timing, fill: "forwards" })
@@ -1521,7 +1532,7 @@ export function morphView(scroller, container, old) {
     const same = old.timeline && Boolean(scroller.querySelector(".rounds.timeline"));
     // The steps scroll with the page (they have no scroll bar of their own): while the height eases below, what overflows is clipped, never given a bar
     // (one that came and went narrowed and widened every card).
-    scroller.style.overflowY = "hidden";
+    scroller.style.overflowY = "clip";
     // The scroller is made the container of everything laid over it before anything is: an absolute child of a scroller that is not positioned belongs
     // to something above it, and a flyer put there can lengthen the page and bring a scroll bar, narrowing everything by its width while the rest is measured.
     scroller.classList.add("morphing-view");
@@ -1903,8 +1914,7 @@ export function morphView(scroller, container, old) {
     if (same) labels.forEach((label, index) => {
         const was = old.shared[index];
         const now = label.getBoundingClientRect();
-        if (!was || Math.abs(was.top - (now.top - origin.top)) < 1 && Math.abs(was.left - (now.left - origin.left)) < 1) return;
-        m.add(slideFrom(label, was.left - (now.left - origin.left), was.top - (now.top - origin.top), timing));
+        if (was) m.add(slideBetween(label, was, { left: now.left - origin.left, top: now.top - origin.top }, timing));
     });
     // The old view's copy goes inside the scroller. Between Steps and Slots it is on the layer between the cards' boxes (-3) and the anvil panels (-1), so a
     // panel covers the old text it passes over, and it lays out as the old view did (the old width, bar excluded); between other views it is above
