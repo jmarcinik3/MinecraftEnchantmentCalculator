@@ -312,6 +312,7 @@ function drawResults() {
                 compact, fold_toggle),
             shareMenu(node, steps, done))
     ), hotbar);
+    watchToolRows(content.querySelector(".result-tools"));
     watchHotbar(hotbar, old_hotbar_left, old_hotbar_key === order_key);
 
     // Only the steps (or the tree) scroll, under the Steps/Tree row; on desktop they fill
@@ -1047,13 +1048,32 @@ function watchHotbar(bar, left, same_order) {
     requestAnimationFrame(reveal); // (laid out once it is in the page)
 }
 
-// Beside Set level: the order's total levels (XP orb, the game's green) and the anvil's wear, whose "?" bubble says the chance it breaks.
+// "66 Levels" as its number and the rest (the words, in the language's own order): where the toolbar has two rows the words go and only the number stays (`.two-rows`).
+function levelsText(levels) {
+    const full = TEXT.wanted.cost_meter({ levels }), number = String(levels), at = full.indexOf(number);
+    if (at < 0) return [full];
+    const word = text => (text ? h("span", { class: "levels-word" }, text) : null);
+    return [word(full.slice(0, at)), number, word(full.slice(at + number.length))].filter(Boolean);
+}
+
+// The toolbar wraps onto a second row (the cost and the wear on one, the buttons on the other) when it is narrow. Measured with the words shown, every time its size changes.
+function watchToolRows(tools) {
+    const measure = () => {
+        tools.classList.remove("two-rows");
+        const cost = tools.querySelector(".order-cost"), icons = tools.querySelector(".result-icons");
+        if (cost && icons && icons.getBoundingClientRect().top - cost.getBoundingClientRect().top > 12) tools.classList.add("two-rows");
+    };
+    new ResizeObserver(measure).observe(tools);
+    measure();
+}
+
+// Beside Uncheck all: the order's total levels (XP orb, the game's green) and the anvil's wear, whose "?" bubble says the chance it breaks.
 function orderCost() {
     const node = resultNode();
     if (!node) return null;
     return h("span", { class: "order-cost" },
         h("img", { class: "cost-line-orb", src: "img/experience_orb.svg", alt: "" }),
-        h("span", { id: "order-levels", class: "order-levels" }, TEXT.wanted.cost_meter({ levels: node.cumulative_levels })),
+        h("span", { id: "order-levels", class: "order-levels" }, ...levelsText(node.cumulative_levels)),
         h("span", { id: "anvil-risk" }, anvilRisk(logic.collectSteps(node).length)));
 }
 

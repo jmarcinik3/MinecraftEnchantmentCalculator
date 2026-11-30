@@ -2226,15 +2226,15 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 
 /* One row: the progress on the left, then the icons (Steps | Tree, Compact, fold all; Share) on the right. With no room the icons wrap under the progress. */
 .result-tools { flex-wrap: wrap; align-items: center; row-gap: 8px; }
-.result-icons { display: flex; align-items: center; gap: 6px; margin-left: auto; align-self: flex-start; padding-top: 4px; } /* level with the hotbar, whose text wraps under them */
-.view-group { display: flex; align-items: center; gap: 2px; }
+.result-icons { display: flex; align-items: center; gap: 4px; margin-left: auto; align-self: flex-start; padding-top: 4px; } /* level with the hotbar, whose text wraps under them */
+.view-group { display: flex; align-items: center; gap: 4px; }
 /* Phones: two rows. The order's cost, Uncheck all and the icons share the row (the progress box and its text row dissolve into the toolbar's own row). */
 @media (max-width: 600px) {
     .result-tools .step-progress, .result-tools .step-progress-main { display: contents; }
     .result-tools .step-reset { order: 2; }
     .result-tools .result-icons { order: 3; align-self: center; }
 }
-.view-group .segmented { margin-right: 4px; }
+.view-group .segmented { margin-right: 0; }
 /* Quiet icon buttons: no border until hovered or focused, lit while pressed (Compact on). */
 .icon-btn {
     display: inline-flex;
@@ -3216,3 +3216,4 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 }
 .hotbar-scroll::-webkit-scrollbar { display: none; }
 .hotbar-scroll .step-hotbar { flex-wrap: nowrap; width: max-content; max-width: none; }
+.result-tools.two-rows .levels-word { display: none; } /* (two rows: the order's levels show as the number alone) */
