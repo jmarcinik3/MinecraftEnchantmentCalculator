@@ -437,12 +437,12 @@ const setupNameTaken = (name, item) => readSaved().some(setup => setup.item === 
 // conflicts), or null.
 function sameSavedSetup() {
     if (!state.item) return null;
-    const mods = [...modsInEffect(state.edition, state.mods)].sort().join();
+    const mods = new Set(modsInEffect(state.edition, state.mods));
     return readSaved().find(setup => {
         if (setup.item !== state.item) return false;
         const saved = readSetup(setup.link);
         return saved && saved.edition === state.edition && saved.allow_incompatible === Boolean(state.allow_incompatible)
-            && [...modsInEffect(saved.edition, saved.mods_on)].sort().join() === mods && sameLevels(saved.wanted, state.wanted);
+            && [...neededMods(saved)].every(id => mods.has(id)) && sameLevels(saved.wanted, state.wanted);
     }) || null;
 }
 
@@ -482,14 +482,21 @@ export function setupFit(setup) {
     const rule = (name, value) => TEXT.wanted.rule_set({ rule: name, value });
     const onOff = on => (on ? TEXT.ranking.switch_on : TEXT.ranking.switch_off);
     if (saved.edition !== state.edition) changes.push(rule(TEXT.ranking.edition, TEXT.page.editions[saved.edition].label));
-    const now = new Set(state.mods || []), then = new Set(modsInEffect(saved.edition, saved.mods_on));
-    for (const id of MOD_IDS) {
-        if (now.has(id) === then.has(id) || (saved.edition !== "java" && !now.has(id))) continue;
-        changes.push(rule(mod_data[id] ? mod_data[id].label : id, onOff(then.has(id))));
-    }
+    // Mods change only when the setup needs one: a mod is turned on if one of its enchantments is chosen in the setup and it is off now. No mod is
+    // turned off, and one the setup saved but chooses nothing from stays as it is.
+    const now = new Set(state.mods || []);
+    const needed = neededMods(saved);
+    for (const id of MOD_IDS) if (needed.has(id) && !now.has(id)) changes.push(rule(mod_data[id] ? mod_data[id].label : id, onOff(true)));
     if (saved.allow_incompatible !== Boolean(state.allow_incompatible)) changes.push(rule(TEXT.ranking.allow_conflicts, onOff(saved.allow_incompatible)));
-    return { item: saved.item, wanted: saved.wanted, changes, usable: logic.enchantableItems().includes(saved.item) };
+    return { item: saved.item, wanted: saved.wanted, changes, needed_mods: [...needed], usable: logic.enchantableItems().includes(saved.item) };
 }
+
+// The mods a read setup (Link.js readSetup) needs on: those of its chosen enchantments (none in Bedrock, which has no mods).
+// (An enchantment's `mod` is its mod's label, so the ids are the mods whose label is among them.)
+const neededMods = saved => {
+    const labels = new Set(saved.edition === "java" ? Object.values(saved.mods) : []);
+    return new Set(MOD_IDS.filter(id => labels.has(MOD_LABELS[id]) || labels.has(mod_data[id]?.label)));
+};
 
 // Loads a saved setup: its item, enchantments, edition, mods and Allow conflicts (the books are kept, and checked against the new item and rules; the level
 // limit and the ranking stay). Its mods' files load first. Resolves to the fit (Wanted.js says which rules changed), or null if it can't load.
@@ -505,7 +512,8 @@ export async function applySetup(setup) {
     state.edition = loaded.edition;
     state.rename_to = cleanName(state.rename_to, state.edition);
     syncRename();
-    state.mods = loaded.mods.filter(id => loaded_mods.includes(id));
+    // The mods stay as they are, plus the ones the setup's enchantments need.
+    state.mods = MOD_IDS.filter(id => (state.mods || []).includes(id) || (fit.needed_mods.includes(id) && loaded_mods.includes(id)));
     state.allow_incompatible = loaded.allow_incompatible;
     state.item = loaded.item;
     state.wanted = loaded.wanted;
