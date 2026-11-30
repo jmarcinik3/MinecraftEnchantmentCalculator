@@ -287,16 +287,6 @@ export function setGlintsOn(on) {
     if (on) delete document.documentElement.dataset.glint;
     else document.documentElement.dataset.glint = "off";
 }
-// Section 2's enchantment descriptions: shown on hover (the default) or always, kept in this browser (`<html data-descriptions="always">`, set early by index.html).
-export const DESCRIPTIONS_STORAGE_KEY = "enchantment-calculator-descriptions";
-let descriptions_always = readStorage(DESCRIPTIONS_STORAGE_KEY, "hover") === "always";
-export const descriptionsAlways = () => descriptions_always;
-export function setDescriptionsAlways(always) {
-    descriptions_always = always;
-    writeStorage(DESCRIPTIONS_STORAGE_KEY, always ? "always" : "hover");
-    if (always) document.documentElement.dataset.descriptions = "always";
-    else delete document.documentElement.dataset.descriptions;
-}
 export function setMotionIgnored(ignored) {
     motion_ignored = ignored;
     writeStorage(MOTION_STORAGE_KEY, ignored);
@@ -338,7 +328,7 @@ export function wakeGlints(root) {
 }
 function watchGlints() {
     if (!glint_watch) return;
-    for (const el of document.querySelectorAll(".mc-slot.glint, .tree-slot.glint, .hotbar-slot.glint, .mini-slot.glint, .ench-row.chosen")) {
+    for (const el of document.querySelectorAll(".mc-slot.glint, .tree-slot.glint, .hotbar-slot.glint, .ench-row.chosen")) {
         if (watched_glints.has(el) || el.closest(".view-overlay, .card-ghost, .card-leaving, .bar-leaving")) continue; // (a copy for show only runs as long as it lives)
         watched_glints.add(el);
         glint_watch.observe(el);

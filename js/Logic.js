@@ -237,23 +237,6 @@ export function anvilBreakChance(uses) {
     return Math.max(0, 1 - survive);
 }
 
-// Follows the player's level through the steps in order (each step needs at least its
-// cost, which it then takes). When a step costs more than the player has, `short` is how
-// many levels to gain first; they are then assumed to have exactly enough, so 0 after.
-// Returns { steps: [{ before, after, short }], end, short } with the totals.
-export function levelTrack(costs, start_level) {
-    let level = Math.max(0, Math.floor(Number(start_level) || 0));
-    let total_short = 0;
-    const steps = costs.map(cost => {
-        const before = level;
-        const short = Math.max(0, cost - level);
-        total_short += short;
-        level = Math.max(0, level - cost);
-        return { before, after: level, short };
-    });
-    return { steps, end: level, short: total_short };
-}
-
 // Most groups of entries the search may remember (must match Engine.js): as many as
 // 20 all-different entries. Repeated entries add far fewer.
 export const MAX_GROUPS = 2 ** 20;

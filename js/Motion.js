@@ -943,7 +943,7 @@ export function foldDetails(details, open, inside = []) {
 
 // What travels with a step by name: the "+", the arrow, the cost, the rail's node and the head (Steps, Slots share all of these). The item icons are
 // not here: each is its own flyer (morphView), matched by item (`data-node`) across all three views.
-const STEP_BITS = { node: ".step-node", head: ".step-head", checkpoint: ".level-checkpoint", op: ".anvil-op", arrow: ".arrow-glyph", cost: ".anvil-cost" };
+const STEP_BITS = { node: ".step-node", head: ".step-head", op: ".anvil-op", arrow: ".arrow-glyph", cost: ".anvil-cost" };
 function stepSlots(box) {
     const found = new Map();
     if (!box.classList.contains("tree-line")) {
@@ -1406,7 +1406,7 @@ export function morphView(scroller, container, old) {
     scroller.classList.add("morphing-view");
     const timing = { duration: MORPH_MS, easing: MORPH_EASING };
     if (same) {
-        for (const part of copy.querySelectorAll(".round-label, .current-bar")) part.style.visibility = "hidden";
+        for (const part of copy.querySelectorAll(".round-label")) part.style.visibility = "hidden";
         copy.querySelector(".rounds.timeline").classList.add("no-rail");
     }
     growSmoothly(scroller, rect.height, timing); // first, so the boxes below are measured in the layout they are animated in

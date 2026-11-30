@@ -1,12 +1,12 @@
 // Section 4: the steps and the tree, ticking and folding, progress, and the text of the steps.
 import { updateCostMeter } from "./Wanted.js";
-import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, levelTrack, priorWorkPenalty, roman, searchSize } from "./Logic.js";
+import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, priorWorkPenalty, roman, searchSize } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { SLOW_SPLITS, language, logic, state } from "./Store.js";
 import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage, showToast } from "./Dom.js";
 import { easeHeight, FOLD_EASING, FOLD_MS, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
 import { renderMetrics } from "./Ranking.js";
-import { activeLevel, levelStatusText, spendLevels, levelChip, placeLevelPop, remainingLevels, resultNode, updateLevelMeter } from "./Options.js";
+import { resultNode } from "./Options.js";
 import { cancelBreak, cancelCalculation, last_break, last_result, runCalculation, running, show_progress } from "./Calc.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { commit, renderStepsSummary } from "./App.js";
@@ -50,32 +50,12 @@ function isFolded(order_key, number, done, by_default = false) {
     return folds.has(number) ? folds.get(number) : done.has(number) || by_default;
 }
 
-// Saves new ticks, forgetting the hand folding of the steps whose tick changed. With "Track my level" on, a step ticked spends its levels from
-// the tracked level and one unticked gives them back (`spendLevels`), as the anvil does.
+// Saves new ticks, forgetting the hand folding of the steps whose tick changed.
 function saveTicks(order_key, steps, done, next) {
     if (step_folds.key === order_key) {
         for (const step of steps) if (done.has(step.number) !== next.has(step.number)) step_folds.folded.delete(step.number);
     }
-    // Each tick records what it took from Your level (nothing while not tracking, less at level 0), and unticking gives back that,
-    // never more. (A checklist saved before this was kept counts each tick at its full cost, as it was charged then.)
-    const paid = loadPaid(order_key, steps);
-    for (const step of steps) {
-        const number = step.number;
-        if (done.has(number) === next.has(number)) continue;
-        if (next.has(number)) paid[number] = spendLevels(step.node.merge_levels);
-        else { if (paid[number]) spendLevels(-paid[number]); delete paid[number]; }
-    }
-    saveChecklist(order_key, next, paid);
-}
-
-// The levels each ticked step took from Your level, by step number.
-function loadPaid(order_key, steps) {
-    const saved = readStorage(CHECKLIST_STORAGE_KEY, null);
-    if (!saved || saved.key !== order_key) return {};
-    if (saved.paid && typeof saved.paid === "object") return { ...saved.paid };
-    const paid = {}; // (an older checklist)
-    for (const step of steps) if (Array.isArray(saved.done) && saved.done.includes(step.number)) paid[step.number] = step.node.merge_levels;
-    return paid;
+    saveChecklist(order_key, next);
 }
 
 // Set just before a redraw that changes the view (Steps, Slots, Tree, Compact) or folds every step, so the redraw
@@ -135,7 +115,6 @@ const tree_observer = new ResizeObserver(() => { if (tree_shown && tree_shown.is
 
 export function renderResults() {
     drawResults();
-    placeLevelPop(); // (the Your level popover follows the chip in the progress row, and goes when it is gone)
 }
 
 // A redraw rebuilds every control in the results, so the one with the focus went with it (Collapse all, Show done steps, Uncheck all, the view icons...):
@@ -185,32 +164,17 @@ function drawResults() {
     updateCostMeter();
     renderMetrics();
     renderStepsSummary();
-    updateLevelMeter();
     const box = $("#results");
     keepResultsFocus(box);
-    hideBarTip(); // (the Next step card is redrawn: its slot's tooltip goes with it)
     // Every step's height and fold before the redraw, for one that folds or unfolds with no `fold_change` of its own (a hotbar jump, Uncheck all, Undo...).
     const was_folded = !folding && !change ? new Map([...stepBoxes()].map(([number, el]) => [number, { height: el.getBoundingClientRect().height, folded: el.classList.contains("folded") }])) : null;
     const was_key = drawn_key;
     // The hotbar's selection frame, where it was: it slides from there to the new current step (`slideHotbarRing`).
     const old_ring = box.querySelector(".hotbar-ring");
     const ring_from = old_ring ? { rect: old_ring.getBoundingClientRect(), key: hotbar_key } : null;
+    const old_hotbar_left = box.querySelector(".hotbar-scroll")?.scrollLeft || 0, old_hotbar_key = hotbar_key;
     const old_scroll = box.querySelector(".steps-scroll");
     if (old_scroll) steps_scroll.top = old_scroll.scrollTop;
-    // The toolbar's level line ("Need 36 more levels") coming or going eases the toolbar's height (it moved every step 24px at once).
-    const old_tools = box.querySelector(".result-tools");
-    if (old_tools) {
-        const had_status = !!old_tools.querySelector(".level-status");
-        const tools_height = old_tools.getBoundingClientRect().height;
-        queueMicrotask(() => {
-            const tools = box.querySelector(".result-tools");
-            const status = tools?.querySelector(".level-status");
-            if (!tools || !!status === had_status) return;
-            growSmoothly(tools, tools_height, { duration: FOLD_MS, easing: FOLD_EASING });
-            if (status && motionOk()) status.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 80, easing: "ease-out", fill: "backwards" });
-        });
-    }
-    bar_was_shown = !!box.querySelector(".current-bar:not(.tucked)"); // (read before the redraw empties the box: `currentBar` starts the new one the same)
     // The box keeps its height while it is rebuilt: the build reads the layout, and an empty box there made the page short enough that the
     // browser pulled the scroll up (Expand all at the page's foot jumped hundreds of pixels). Let go once the new contents are in.
     box.style.minHeight = box.getBoundingClientRect().height + "px";
@@ -292,10 +256,6 @@ function drawResults() {
     // Only on paper: what is being made, since the inputs are not printed.
     content.append(h("p", { class: "print-only" }, wantedText(node)));
 
-    // With "Your level" filled in: the level before and after each step, in step order.
-    // Ticked steps are already paid for, so the level follows only the ones left.
-    const remaining = remainingLevels(steps);
-    const track = activeLevel() == null ? null : levelTrack(remaining.costs, activeLevel());
     // Only on paper: the anvil wear (on screen it is in the receipt above the toolbar, which isn't printed).
     content.append(h("p", { class: "print-only" }, TEXT.page.summary_steps({ count: steps.length }) + " · " + anvilRiskText(steps.length)));
 
@@ -339,9 +299,11 @@ function drawResults() {
         type: "button", class: "icon-btn fold-toggle", title: fold_label, "aria-label": fold_label, onclick: () => foldAll(!mostly_folded)
     }, foldIcon(mostly_folded));
 
-    // One row: the progress on the left; how the order is shown (Steps | Tree, Compact, fold all) and Share on the right, as quiet icons.
+    // One row: the order's cost and Uncheck all on the left; how the order is shown (Steps | Tree, Compact, fold all) and Share on the right, as quiet icons.
+    // Under it, the hotbar: one row that scrolls sideways and sticks under the item bar while the steps scroll.
+    const [progress, hotbar] = stepProgress(steps, done, order_key);
     content.append(h("div", { class: "toolbar result-tools" },
-        stepProgress(steps, done, remaining.needed, order_key),
+        progress,
         h("div", { class: "result-icons" },
             h("div", { class: "view-group", role: "group", "aria-label": TEXT.results.view_label },
                 segmented("view-icons", TEXT.results.view_label, [["steps", TEXT.results.view_steps], ["tree", TEXT.results.view_tree]].map(([view, label]) => ({
@@ -349,7 +311,8 @@ function drawResults() {
                 }))),
                 compact, fold_toggle),
             shareMenu(node, steps, done))
-    ));
+    ), hotbar);
+    watchHotbar(hotbar, old_hotbar_left, old_hotbar_key === order_key);
 
     // Only the steps (or the tree) scroll, under the Steps/Tree row; on desktop they fill
     // what is left of the window. See .steps-scroll.
@@ -376,7 +339,6 @@ function drawResults() {
                 round.length > 1 ? roundTip(index) : null),
             h("ol", { class: "anvil-steps" }, round.map(step =>
                 anvilStep(step, done, order_key, steps,
-                    track && !done.has(step.number) ? track.steps[step.number - 1] : null,
                     // Both views start with only the current step in full (the same steps, whichever view; see foldedByDefault).
                     step.number === current, isFolded(order_key, step.number, done, foldedByDefault(step.number)))))
         )));
@@ -404,9 +366,6 @@ function drawResults() {
                 onclick: () => foldSteps(done_steps, !hidden)
             }, hidden ? TEXT.results.show_done({ count: done_steps.length }) : TEXT.results.hide_done({ count: done_steps.length })));
         }
-        // The current step and a Done button stay at the bottom while scrolling (a bar on phones, a "Next step" card on wide windows).
-        if (current != null) scroller.append(currentBar(steps, done, order_key, current));
-        watchCurrentStep();
     }
 
     const scroll_key = (result_view === "steps" && isCompact() ? "slots" : result_view) + "|" + order_key;
@@ -681,14 +640,13 @@ export function loadChecklist(order_key) {
     return saved && saved.key === order_key && Array.isArray(saved.done) ? new Set(saved.done.filter(Number.isInteger)) : new Set();
 }
 
-export function saveChecklist(order_key, done, paid = {}) {
-    writeStorage(CHECKLIST_STORAGE_KEY, { key: order_key, done: [...done], paid });
+export function saveChecklist(order_key, done) {
+    writeStorage(CHECKLIST_STORAGE_KEY, { key: order_key, done: [...done] });
 }
 
 // The box for ticking off step `number`, in the Steps view and the Tree view alike (both
 // keep the same ticks). Ticking a step also ticks the steps it needs, and unticking one
-// unticks the steps that need it (Logic.js tickStep), so the redraw shows all of them;
-// it also updates what "Your level" has left.
+// unticks the steps that need it (Logic.js tickStep), so the redraw shows all of them.
 function stepTick(number, done, order_key, steps) {
     return h("input", {
         type: "checkbox",
@@ -719,9 +677,8 @@ function stepTick(number, done, order_key, steps) {
 }
 
 // One anvil step drawn like the game's anvil: [left] + [right] -> [result], with a box to tick it off.
-// `level`: { before, after, short } with "Your level" filled in, else null.
 // `folded`: shown as its head only (isFolded), in the Steps and Slots views alike.
-function anvilStep(step, done, order_key, steps, level = null, current = false, folded = false) {
+function anvilStep(step, done, order_key, steps, current = false, folded = false) {
     const number = step.number;
     const is_done = done.has(number);
     const tick = stepTick(number, done, order_key, steps);
@@ -730,8 +687,6 @@ function anvilStep(step, done, order_key, steps, level = null, current = false, 
     const changed = new Map(step.node.enchantments
         .filter(e => left_levels.get(e.namespace) !== e.level)
         .map(e => [e.namespace, left_levels.get(e.namespace)]));
-
-    const cost = step.node.merge_levels;
 
     // Every step folds and unfolds the same way: a click anywhere on its head or its chevron button. Folded, the head says what the step does.
     // The step's circle on the rail ticks it (its checkbox is inside, hidden: the keyboard and screen readers use it).
@@ -767,8 +722,6 @@ function anvilStep(step, done, order_key, steps, level = null, current = false, 
     },
         h("label", { class: "step-node", title: TEXT.results.step_done_help }, tick, h("span", { class: "step-node-mark", "aria-hidden": "true" }, is_done ? mcMark("check") : number)),
         head,
-        // With "Your level" filled in and too low: how many levels to gain before this step.
-        level && level.short ? h("div", { class: "level-checkpoint" }, TEXT.results.checkpoint({ count: level.short, level: cost })) : null,
         h("details", { class: "step-words", open: words_open, ontoggle: event => { words_open = event.target.open; } },
             // Opens and closes with the same slide as Section 1's boxes (Motion.js foldDetails), not the browser's jump.
             h("summary", { onclick: foldClick(open => { words_open = open; }) }, TEXT.results.step_words),
@@ -780,9 +733,7 @@ function anvilStep(step, done, order_key, steps, level = null, current = false, 
             anvilCell(step.right.node, null, "right", entryRef(step.right), entryHover(step.right.node), TEXT.results.slot_right),
             h("div", { class: "anvil-arrow" },
                 h("span", { class: "arrow-glyph", "aria-hidden": "true" }, "➔"),
-                costChip(step),
-                // A step you can't afford says so in the checkpoint above, not here too.
-                level && !level.short ? levelMeter(level) : null
+                costChip(step)
             ),
             anvilCell(step.node, changed, "result", h("span", { class: "cell-meta result-work" }, TEXT.results.result_work({ count: step.node.prior_work })), entryHover(step.node), TEXT.results.slot_result, step.node.prior_work)
         ),
@@ -840,38 +791,7 @@ function showCost(chip, bubble) {
     chip.classList.add("open");
     chip.setAttribute("aria-expanded", "true");
     // Below the chip, or above it when the window (or the Next step card) leaves no room below and there is room above.
-    placeFloating(bubble, chip.getBoundingClientRect(), { align: "center", floor: tipFloor() - 8 });
-}
-
-// The bar stands in for the current step while that step is off screen; while any of it
-// is on screen, the bar tucks away so it never covers the step (it is sticky inside the steps' box, so with the
-// step just peeking in at the bottom edge it would sit right over the step's head).
-let current_watch = [];
-const BAR_ROOM_PX = 110; // the bar's height and its gap from the bottom edge, with some to spare
-function watchCurrentStep() {
-    for (const watch of current_watch) watch.disconnect();
-    current_watch = [];
-    const bar = document.querySelector("#results .current-bar");
-    const step = document.querySelector("#results .anvil-step.current");
-    const list = document.querySelector("#results .steps-scroll");
-    if (!bar || !step || !list || typeof IntersectionObserver !== "function") return;
-    // Tucked while the step shows, and while the list's top is still in the bottom BAR_ROOM_PX of the window: the bar is sticky inside the
-    // list, so there it would be held at the list's top, over the first step's head.
-    // (Nothing changes until both have answered once: the first answer alone tucked a bar that was showing, and it blinked at each redraw.)
-    let step_shown = null;
-    let list_in_reach = null;
-    const update = () => { if (step_shown !== null && list_in_reach !== null) bar.classList.toggle("tucked", step_shown || !list_in_reach); };
-    const stepWatch = new IntersectionObserver(([entry]) => { step_shown = entry.isIntersecting; update(); });
-    const listWatch = new IntersectionObserver(([entry]) => { list_in_reach = entry.isIntersecting; update(); }, { rootMargin: `0px 0px -${BAR_ROOM_PX}px 0px` });
-    stepWatch.observe(step);
-    listWatch.observe(list);
-    current_watch = [stepWatch, listWatch];
-}
-
-// How far down a tooltip may reach: the window's foot, or the Next step card's top while it shows (a tooltip that would meet it goes above instead).
-function tipFloor() {
-    const card = document.querySelector("#results .current-bar:not(.tucked) .current-bar-card");
-    return Math.min(innerHeight, card ? card.getBoundingClientRect().top : Infinity);
+    placeFloating(bubble, chip.getBoundingClientRect(), { align: "center", floor: innerHeight - 8 });
 }
 
 // Compact Steps: a slot's tooltip goes above its slot when there is no room for it below (the window's foot, or the Next step card over it).
@@ -882,62 +802,9 @@ function placeSlotTip(cell) {
     if (getComputedStyle(tip).display === "none") return;
     const slot = cell.querySelector(".mc-slot") || cell;
     const box = tip.getBoundingClientRect(), at = slot.getBoundingClientRect(), base = cell.getBoundingClientRect();
-    if (box.bottom > tipFloor() - 4 && at.top - box.height - 6 >= 0) tip.style.top = at.top - base.top - box.height - 6 + "px";
+    if (box.bottom > innerHeight - 4 && at.top - box.height - 6 >= 0) tip.style.top = at.top - base.top - box.height - 6 + "px";
 }
 
-// Ticks a step (and the ones it needs) and brings the next step into view.
-function markStepDone(steps, done, order_key, number) {
-    fold_change = stepHeights();
-    saveTicks(order_key, steps, done, logic.tickStep(steps, done, number, true));
-    renderResults();
-    const show = () => {
-        const next = document.querySelector("#results .anvil-step.current");
-        if (next) scrollToView(next);
-    };
-    if (motionOk()) setTimeout(show, FOLD_MS + 40); else show();
-}
-
-// The current step and a Done button, kept at the bottom of the screen while the steps scroll: on phones a bar with the step's line
-// (in flow, sticky), on wide windows a "Next step" card with its three slots over the bottom of the steps column (a zero-high sticky
-// wrapper, so it adds nothing to the scroller's size). Either way it is tucked while its step shows (watchCurrentStep).
-let bar_was_shown = false; // whether the Next step bar was on screen before this redraw (drawResults)
-function currentBar(steps, done, order_key, current) {
-    const step = steps.find(entry => entry.number === current);
-    const card = () => document.querySelector(`#results .anvil-step[data-step-card="${current}"]`);
-    // Each slot shows the game's tooltip on hover (its name and enchantments), as the hotbar's do,
-    const mini = node => h("span", {
-        class: "mini-slot" + (node.enchantments.length ? " glint" : ""),
-        onpointerenter: event => showBarTip(event.currentTarget, node), onpointerleave: hideBarTip,
-        // and lights the Books and items cards that went into it, as the steps' and the hotbar's slots do
-        ...sourcesHover(node)
-    }, icon(node.item_namespace));
-    // It starts as the bar on screen was (tucked when there was none): its observers answer only after the first frame, and an untucked start
-    // flashed the card in and out each time a search finished.
-    return h("div", { class: "current-bar" + (bar_was_shown ? "" : " tucked") }, h("div", { class: "current-bar-card" },
-        h("div", { class: "current-bar-text" },
-            h("small", { class: "current-bar-eyebrow" }, TEXT.results.bar_next),
-            h("strong", {}, TEXT.results.bar_step({ number: current, total: steps.length })),
-            h("span", {}, stepLine(step))),
-        // Wide windows show the step as its three slots instead of the sentence (CSS).
-        h("span", { class: "current-bar-slots", "aria-hidden": "true" }, mini(step.left.node), h("i", {}, "+"), mini(step.right.node), h("i", {}, "➔"), mini(step.node)),
-        h("button", {
-            type: "button", class: "btn small", title: TEXT.results.bar_show, "aria-label": TEXT.results.bar_show,
-            onclick: () => { const el = card(); if (el) scrollToView(el, "center"); }
-        }, "↑"),
-        h("button", {
-            type: "button", class: "btn small primary",
-            onclick: () => markStepDone(steps, done, order_key, current)
-        }, TEXT.results.bar_done)));
-}
-
-// "Lv 30 → 28" with a small XP-style bar of what is left after the step. (A step you
-// can't afford gets the checkpoint above it instead.)
-function levelMeter(level) {
-    const share = level.before ? level.after / level.before : 0;
-    return h("span", { class: "level-track" },
-        h("span", { class: "level-meter", "aria-hidden": "true" }, h("span", { class: "level-meter-fill", style: `width: ${(share * 100).toFixed(1)}%` })),
-        TEXT.results.level_track({ before: level.before, after: level.after }));
-}
 
 // A folded step's line: "Thorns III + Mending · 2 levels". A name keeps its level, and a number the word either side of it ("step 4", "16 levels"),
 // and a "+" or "·" the word before it (a line never starts with one), each one unbreakable span (`.keep`): a phone wraps the line, and "Feather Falling / IV"
@@ -1123,22 +990,16 @@ function jumpToStep(order_key, number) {
 }
 
 // In the toolbar: the step hotbar (the progress; "3 of 7 done" is only said to screen readers, `announce`), Set level and ↺ to untick them all (shown once something is ticked; a toast's Undo brings the ticks back).
-function stepProgress(steps, done, levels, order_key) {
+function stepProgress(steps, done, order_key) {
     const total = steps.length;
     const count = steps.filter(step => done.has(step.number)).length;
     const level_up = total > 0 && count === total && celebrated !== order_key;
     celebrated = count === total ? order_key : null;
     const summary = count === total ? TEXT.results.progress_done({ total }) : TEXT.results.progress({ done: count, total });
     announce(summary, order_key, count);
-    // With "Your level" tracked: enough for what is left, or how many levels are missing.
-    const level = activeLevel();
-    const level_status = level != null && levels > 0
-        ? h("span", { class: "level-status " + (level >= levels ? "enough" : "short") },
-            levelStatusText(level, levels)) : null;
-    return h("div", { class: "step-progress" },
-        stepHotbar(steps, done, order_key, level_up),
+    const hotbar = h("div", { class: "hotbar-bar" }, h("div", { class: "hotbar-scroll" }, stepHotbar(steps, done, order_key, level_up)));
+    return [h("div", { class: "step-progress" },
         h("div", { class: "step-progress-main" },
-            levelChip(),
             orderCost(),
             count ? h("button", {
                 type: "button", class: "step-reset", title: TEXT.results.uncheck_all_help, "aria-label": TEXT.results.uncheck_all,
@@ -1147,16 +1008,43 @@ function stepProgress(steps, done, levels, order_key) {
                     saveTicks(order_key, steps, done, new Set());
                     renderResults();
                     undoToast(TEXT.results.unticked({ count: before.size }), () => {
-                        // (From the ticks as they are now: steps ticked again since are not charged twice. A different order on screen has its own ticks.)
+                        // (From the ticks as they are now. A different order on screen has its own ticks.)
                         const saved = readStorage(CHECKLIST_STORAGE_KEY, null);
                         if (saved && saved.key !== order_key) return;
                         saveTicks(order_key, steps, loadChecklist(order_key), before);
                         renderResults();
                     });
                 }
-            }, ICON.restart()) : null),
-        level_status // (on its own row under the bar when there is a level to compare)
-    );
+            }, ICON.restart()) : null)
+    ), hotbar];
+}
+
+// The hotbar is one row that scrolls sideways (no scroll bar). Where slots are out of view the edge fades: `--fade-left` / `--fade-right` (CSS mask) grow from 0 at an end.
+// A redraw of the same order keeps where it was scrolled, and the current step's slot is brought into view.
+const HOTBAR_FADE_PX = 28;
+function watchHotbar(bar, left, same_order) {
+    const scroll = bar.querySelector(".hotbar-scroll");
+    const fade = () => {
+        const max = scroll.scrollWidth - scroll.clientWidth;
+        // (Each fade grows with the distance scrolled from its end, up to its full width, so it never shows or hides abruptly.)
+        const at = Math.min(max, Math.max(0, scroll.scrollLeft));
+        scroll.style.setProperty("--fade-left", Math.min(HOTBAR_FADE_PX, at) + "px");
+        scroll.style.setProperty("--fade-right", Math.min(HOTBAR_FADE_PX, max - at) + "px");
+    };
+    scroll.addEventListener("scroll", fade, { passive: true });
+    new ResizeObserver(fade).observe(scroll);
+    const reveal = () => {
+        if (same_order) scroll.scrollLeft = left;
+        const slot = scroll.querySelector(".hotbar-slot.current");
+        if (slot) {
+            const room = HOTBAR_FADE_PX + 4, box = scroll.getBoundingClientRect(), at = slot.getBoundingClientRect();
+            if (at.left < box.left + room) scroll.scrollLeft += at.left - box.left - room;
+            else if (at.right > box.right - room) scroll.scrollLeft += at.right - box.right + room;
+        }
+        fade();
+    };
+    reveal();
+    requestAnimationFrame(reveal); // (laid out once it is in the page)
 }
 
 // Beside Set level: the order's total levels (XP orb, the game's green) and the anvil's wear, whose "?" bubble says the chance it breaks.
@@ -1210,19 +1098,7 @@ function slideHotbarRing(from) {
     slideFrom(ring, dx, dy, { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" });
 }
 
-// The Next step card's slot tooltip: on the page itself (fixed), since the card is a sticky box that clips and slides; placed like a hotbar slot's,
-// above the slot when there is no room below. It goes when the pointer leaves, or when the results redraw.
-function showBarTip(slot, node) {
-    hideBarTip();
-    if (matchMedia("(hover: none)").matches) return;
-    const tip = slotTooltip(node, " bar-tip");
-    document.body.append(tip);
-    placeFloating(tip, slot.getBoundingClientRect(), TIP_UNDER);
-}
 const TIP_UNDER = { align: "center", gap: 8 }; // a slot's game tooltip: centred under it
-function hideBarTip() {
-    for (const tip of document.querySelectorAll("body > .bar-tip")) tip.remove();
-}
 
 // Places a hotbar slot's tooltip: fixed to the window (so no box around the hotbar, such as the card, can cut it off), under the slot and centred on it,
 // moved left or right to stay inside the window, and above the slot when there is no room below.

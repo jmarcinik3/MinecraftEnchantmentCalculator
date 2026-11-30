@@ -3,12 +3,12 @@ import { clampStepLimit, cleanName, createLogic, editionMetadata, EDITIONS, link
 import { DEFAULT_LANGUAGE, LANGUAGES, RTL_LANGUAGES, TEXT, loadLanguage, localeOf } from "./Text.js";
 import { setupLanguagePicker } from "./Languages.js";
 import { language, logic, meta, mod_data, nextBookId, setConflictsToggled, setWantedReshaped, setItemMenuOpen, setLanguage, setLogic, setMeta, setModData, state } from "./Store.js";
-import { $, closeDetails, closeOnOutside, copyText, showToast, DESCRIPTIONS_STORAGE_KEY, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, readStorage, scrollToView, syncGearIcons, writeStorage } from "./Dom.js";
+import { $, closeDetails, closeOnOutside, copyText, showToast, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, readStorage, scrollToView, syncGearIcons, writeStorage } from "./Dom.js";
 import { slideSection } from "./Motion.js";
 import { renderItem, renderPresetsMenu, renderWanted, setupConflictTips, setupItemDock, setupItemMenu } from "./Wanted.js";
 import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } from "./Books.js";
 import { renderMetrics, setupOrderPanel } from "./Ranking.js";
-import { renderLevelPop, renderSettings, resultNode, setupLevelPop, setupOptionsMenu, syncRename } from "./Options.js";
+import { renderSettings, resultNode, setupOptionsMenu, syncRename } from "./Options.js";
 import { renderResults, undoToast } from "./Results.js";
 import { resetWorkers, runCalculation, scheduleCalculation, startWorker } from "./Calc.js";
 import { currentLink, linkText, loadFromUrl, readLink, readSetup, saveToUrl, useLink } from "./Link.js";
@@ -209,7 +209,6 @@ function render() {
     renderPresetsMenu();
     renderBooks(scroll);
     renderSettings();
-    renderLevelPop();
     renderResults();
     renderBadges();
     if (scrollY !== scroll) scrollTo(scrollX, scroll);
@@ -590,7 +589,7 @@ function setupTheme() {
 // Start over keeps what the Settings menu holds and the Dark/Light theme: the Display switches and the theme (kept in this browser) stay in storage, and
 // the game rules (edition, level limit, conflicts, mods), which live in the link the reload drops, cross it in this tab's session storage (`keptRules`,
 // read once by `init`).
-const KEPT_SETTINGS = new Set([MOTION_STORAGE_KEY, GLINT_STORAGE_KEY, DESCRIPTIONS_STORAGE_KEY, THEME_STORAGE_KEY]);
+const KEPT_SETTINGS = new Set([MOTION_STORAGE_KEY, GLINT_STORAGE_KEY, THEME_STORAGE_KEY]);
 const KEPT_RULES_KEY = "enchantment-calculator-kept-rules";
 const RESET_UNDO_KEY = "enchantment-calculator-reset-undo"; // (sessionStorage: what Start over cleared, read once after its reload)
 export function resetEverything() {
@@ -755,7 +754,6 @@ async function init() {
     setupConflictTips();
     setupEntryPopover();
     setupOptionsMenu();
-    setupLevelPop();
     setupOrderPanel();
     setupCollapsing();
     render();

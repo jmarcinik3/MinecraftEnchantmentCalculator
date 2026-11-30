@@ -288,11 +288,11 @@ def part_steps(browser, base):
 
     # Start over: one click clears the setup and bring the first screen back; saved setups stay.
     page.evaluate("localStorage.setItem('enchantment-calculator-saved', JSON.stringify([{name: 'Keep', item: 'sword', link: 'x'}]))")
-    # ...and the Settings menu's: a game rule (Bedrock) and a Display one (descriptions Always).
+    # ...and the Settings menu's: a game rule (Bedrock) and a Display one (glints off).
     page.evaluate("window.scrollTo(0, 0)")
     page.click("#options-menu > summary")
     page.click('[data-focus="edition-bedrock"]')
-    page.click('[data-focus="descriptions-always"]')
+    page.click('[data-focus="glints"]')
     page.click("#options-menu > summary")
     page.evaluate("localStorage.setItem('enchantment-calculator-theme', JSON.stringify('light'))")
     settle(page)
@@ -306,8 +306,8 @@ def part_steps(browser, base):
     check("Start over clears the ticks", page.evaluate("localStorage.getItem('enchantment-calculator-checklist')") is None)
     check("Start over keeps the Dark/Light theme", page.evaluate("document.documentElement.dataset.theme") == "light")
     page.click("#options-menu > summary")
-    check("Start over keeps the Settings menu: the game rules (Bedrock) and Display (descriptions Always)",
-          page.get_attribute('[data-focus="edition-bedrock"]', "aria-pressed") == "true" and page.get_attribute('[data-focus="descriptions-always"]', "aria-pressed") == "true")
+    check("Start over keeps the Settings menu: the game rules (Bedrock) and Display (glints off)",
+          page.get_attribute('[data-focus="edition-bedrock"]', "aria-pressed") == "true" and page.get_attribute('[data-focus="glints"]', "aria-checked") == "false")
     page.click("#options-menu > summary")
     return errors + errors2 + errors3
 
@@ -319,8 +319,8 @@ def part_section1(browser, base):
     page6.click('#wanted .item-grid button[data-focus="item-sword"]')
     choose_max(page6)
     page6.wait_for_selector("#wanted .ench-row.chosen")
-    rights = page6.evaluate("[...document.querySelectorAll('#wanted .ench-row .level-bar')].map(b => Math.round(b.getBoundingClientRect().right))")
-    check("every level bar ends at the same x", len(set(rights)) == 1, rights)
+    lefts = page6.evaluate("[...document.querySelectorAll('#wanted .ench-row .level-bar')].map(b => Math.round(b.getBoundingClientRect().left))")
+    check("every level bar starts at the same x (an enchantment of one level is one slot, so the right edges differ)", len(set(lefts)) == 1, lefts)
     check("rows describe their enchantment", page6.locator("#wanted .ench-desc").count() >= 5)
     check("chosen rows glint", page6.evaluate("getComputedStyle(document.querySelector('#wanted .ench-row.chosen'), '::after').animationName") == "row-glint")
     chosen_before = page6.locator("#wanted .ench-row.chosen").count()
@@ -451,14 +451,11 @@ def part_item_bar(browser, base):
     # Picking the example while scrolled down the long item grid: the page is already scrolled when the item appears, so the bar must condense then too.
     _, e, errs = open_page(browser, base, viewport={"width": 1100, "height": 700})
     errors += errs
-    e.evaluate("""window.bar_flash = 0; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1)
-        for (const bar of [n, ...n.querySelectorAll('.current-bar')]) if (bar.matches('.current-bar') && !bar.classList.contains('tucked')) bar_flash++; }).observe(document.body, { childList: true, subtree: true });""")
     e.evaluate("scrollTo(0, document.documentElement.scrollHeight)") # (scrolled to the foot of the long item grid first, as the old button sat there)
     try_example(e)
     settle(e)
     shown = e.evaluate("document.querySelector('.dock-sentinel').getBoundingClientRect().bottom > 0")
     check("picking the example while scrolled down condenses the bar", shown or e.locator("#item-dock.condensed").count() == 1, shown)
-    check("a finished search never flashes the Next step card (it starts tucked)", e.evaluate("bar_flash") == 0, e.evaluate("bar_flash"))
     return errors
 
 
@@ -897,6 +894,70 @@ def part_chip_drag(browser, base):
     return errors
 
 
+def part_quick_pick(browser, base):
+    """section 1's faster picking: a tap on a name sets max, one-slot bars, the funnel (only the chosen), and Enter in the search box with its card preview and its refusal"""
+    _, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 1200})
+    p.click('#wanted .item-grid button[data-focus="item-helmet"]')
+    clear_all(p)
+    settle(p)
+    state = lambda: p.evaluate("(async () => JSON.stringify((await import('/js/Store.js')).state.wanted))()")
+    wanted_now = lambda: json.loads(state())
+    row = lambda ns: p.locator('#wanted .ench-row[data-ns="%s"]' % ns)
+    # A tap on the name sets the max level, a second tap clears it.
+    row("thorns").locator(".ench-name").click()
+    settle(p)
+    check("a click on a row's name sets its max level", wanted_now().get("thorns") == 3, wanted_now())
+    row("thorns").locator(".ench-book").click()
+    settle(p)
+    check("a second click (on the book) clears it", "thorns" not in wanted_now(), wanted_now())
+    # An enchantment whose max is I is one slot, and every bar starts at the same x.
+    check("Mending is one slot", row("mending").locator(".level-bar.one-level .level-seg").count() == 1 and row("mending").locator(".level-gap").count() == 0)
+    row("mending").locator(".level-seg").click()
+    settle(p)
+    check("the slot toggles it on", wanted_now().get("mending") == 1 and row("mending").locator(".level-seg.filled").count() == 1)
+    lefts = p.evaluate("[...document.querySelectorAll('#wanted .ench-row .level-bar')].map(b => Math.round(b.getBoundingClientRect().left))")
+    check("one-slot and full bars start at the same x", len(set(lefts)) == 1, lefts)
+    # The funnel shows only the chosen enchantments, in one plain list.
+    row("unbreaking").locator(".level-seg").nth(1).click()
+    settle(p)
+    filter_button = p.locator("#wanted .chosen-filter")
+    filter_button.click()
+    settle(p)
+    check("the funnel shows only the chosen rows, with no group headings", p.locator("#wanted .ench-row").count() == 2 and p.locator("#wanted .group-fold").count() == 0 and filter_button.get_attribute("aria-pressed") == "true")
+    filter_button.click()
+    settle(p)
+    check("and a second click shows everything again", p.locator("#wanted .ench-row").count() > 5 and filter_button.get_attribute("aria-pressed") == "false")
+    clear_all(p)
+    settle(p)
+    # Enter adds what is typed, with a preview of cards; incompatible enchantments typed together are refused.
+    box = "#wanted .wanted-search"
+    p.fill(box, "prot 4, thorns 2, mending, zzz")
+    badges = p.locator("#wanted .search-preview .pv-badge").all_inner_texts()
+    check("typing shows a card for each enchantment, with what Enter does to it", len(badges) == 3 and badges[0] == "New" and badges[1] == "New" and p.locator("#wanted .search-preview .preview-bad").count() == 1, badges)
+    p.keyboard.press("Enter")
+    settle(p)
+    check("Enter adds them at the typed levels and clears the box", wanted_now() == {"protection": 4, "thorns": 2, "mending": 1} and p.input_value(box) == "", wanted_now())
+    p.fill(box, "thorns 3, mending, protection 2")
+    badges = p.locator("#wanted .search-preview .pv-badge").all_inner_texts()
+    check("a card says when the level changes or the enchantment is already chosen", badges[0] == "II → III" and badges[1] == "Already chosen", badges)
+    p.fill(box, "fire protection 3")
+    check("one that replaces an incompatible chosen enchantment says so", "Replaces Protection" in p.inner_text("#wanted .search-preview .pv-badge"), p.inner_text("#wanted .search-preview"))
+    p.fill(box, "thorns 1, fire protection 2, blast protection 2")
+    check("two typed together that conflict: the later one's card is refused", p.locator("#wanted .search-preview .preview-row.refused").count() == 1 and p.locator("#wanted .search-preview .preview-hint.error").count() == 1)
+    before = wanted_now()
+    p.keyboard.press("Enter")
+    p.wait_for_timeout(150)
+    check("Enter adds nothing, shakes the cards and says why", wanted_now() == before and p.locator("#wanted .search-preview .preview-row.shake").count() == 2 and "Nothing added" in p.inner_text(".toast") and p.input_value(box) != "", (wanted_now(), p.locator(".toast").all_inner_texts()))
+    p.evaluate("(async () => (await import('/js/App.js')).setAllowIncompatible(true))()")
+    settle(p)
+    p.fill(box, "fire protection 2, blast protection 2")
+    check("with Allow conflicts on there is no refusal", p.locator("#wanted .search-preview .preview-row.refused").count() == 0)
+    p.keyboard.press("Enter")
+    settle(p)
+    check("and Enter adds both", wanted_now().get("fire_protection") == 2 and wanted_now().get("blast_protection") == 2, wanted_now())
+    return errors
+
+
 def part_controls(browser, base):
     """the preset compare tooltip, the rename field (badge, count, cut length per edition), the typed level limit and the infinity button"""
     _, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 1000})
@@ -1030,7 +1091,7 @@ def part_anvil_uses(browser, base):
     p7.locator("#results .anvil-step").nth(2).locator(".anvil-cost").hover()
     check("the cost shows where its levels come from", p7.locator("#results .cost-breakdown").first.is_visible() or p7.locator("#results .has-breakdown.open").count() == 1)
     p7.mouse.move(0, 0)
-    check("the hotbar and the icons share one row", p7.evaluate("Math.abs(document.querySelector('.result-tools .step-hotbar').getBoundingClientRect().top - document.querySelector('.result-tools .result-icons').getBoundingClientRect().top) < 12"))
+    check("the hotbar is one row under the icons, and scrolls only sideways", p7.evaluate("(() => { const bar = document.querySelector('.hotbar-scroll'), icons = document.querySelector('.result-tools .result-icons'); const cs = getComputedStyle(bar); return bar.getBoundingClientRect().top >= icons.getBoundingClientRect().bottom - 1 && bar.getBoundingClientRect().height < 70 && cs.overflowX === 'auto' && cs.overflowY === 'hidden'; })()"))
     check("Copy and Print are in the Share menu of the toolbar's icons", p7.locator("#results .result-tools > .result-icons > .share-menu").count() == 1)
     check("the receipt has no step count, and the heading shows none while open", p7.locator("#order-uses").count() == 0 and "step" not in p7.inner_text("#order-toggle") and not p7.is_visible("#steps-summary"))
     p7.click("#results .density")
@@ -1086,7 +1147,7 @@ def part_anvil_uses(browser, base):
     settle(p9)
     check("a raised enchantment shows the level it had", p9.locator("#results .anvil-cell.result .mc-from").count() >= 1, p9.inner_text("#results .anvil-step"))
     p9.close()
-    # Phones: the current step and a Done button stay on screen.
+    # Phones: the Tree.
     ctx8 = browser.new_context(viewport={"width": 390, "height": 720}, is_mobile=True, has_touch=True)
     p8 = ctx8.new_page()
     errors8 = []
@@ -1096,22 +1157,6 @@ def part_anvil_uses(browser, base):
     choose_max(p8)
     p8.wait_for_selector("#results .anvil-step", timeout=8000)
     p8.locator("#results .anvil-step").first.scroll_into_view_if_needed()
-    try:
-        p8.locator("#results .current-bar").wait_for(state="hidden", timeout=3000) # an observer tucks it away
-    except Exception:
-        pass
-    check("the current-step bar tucks away while its step is on screen", not p8.locator("#results .current-bar").is_visible())
-    p8.set_viewport_size({"width": p8.viewport_size["width"], "height": 520})  # (short, so the current step leaves the window at the bottom)
-    p8.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
-    try:
-        p8.locator("#results .current-bar").wait_for(state="visible", timeout=3000)
-    except Exception:
-        pass
-    check("the current-step bar shows on a phone", p8.locator("#results .current-bar").is_visible())
-    p8.click("#results .current-bar .btn.primary")
-    settle(p8)
-    bar_text = p8.locator("#results .current-bar").text_content()
-    check("its Done button ticks the step and moves on", p8.locator('#results input[data-step="1"]').is_checked() and "Step 2" in bar_text, bar_text)
     # Tree on a phone: a tap folds a merge; no tooltip or path highlight is left stuck open.
     p8.click('#results [data-view="tree"]')
     check("the tree starts compact on a phone", p8.get_attribute("#results .density", "aria-pressed") == "true")
@@ -1277,8 +1322,8 @@ def part_sections_motion(browser, base):
 
 
 def part_ranking(browser, base):
-    """sections 3 and 4: ranking, Your level, the limit, copy menu, highlights, game rules"""
-    # Section 3: the ranking tiles and presets, Your level, the limit, and where merging breaks.
+    """sections 3 and 4: ranking, the limit, copy menu, highlights, game rules"""
+    # Section 3: the ranking tiles and presets, the limit, and where merging breaks.
     _, p10, errors10 = open_page(browser, base, viewport={"width": 1280, "height": 1100})
     p10.wait_for_selector("#wanted .item-grid")
     p10.click('#wanted .item-grid button[data-focus="item-boots"]')
@@ -1286,7 +1331,7 @@ def part_ranking(browser, base):
     p10.wait_for_selector("#results .anvil-step", timeout=8000)
     settle(p10)
     check("the game rules menu is among the header buttons", p10.locator(".header-actions #options-menu").count() == 1 and p10.locator("#metrics #options-menu, .section-head #options-menu").count() == 0)
-    check("Ranked by shows, the levels and the wear are by Set level, and the tiles are closed", p10.is_visible("#order-toggle") and "Level" in p10.inner_text("#results .order-cost #order-levels") and p10.is_visible("#anvil-risk .anvil-risk-label") and not p10.is_visible("#metrics") and p10.get_attribute("#order-toggle", "aria-expanded") == "false")
+    check("Ranked by shows, the levels and the wear are by Uncheck all, and the tiles are closed", p10.is_visible("#order-toggle") and "Level" in p10.inner_text("#results .order-cost #order-levels") and p10.is_visible("#anvil-risk .anvil-risk-label") and not p10.is_visible("#metrics") and p10.get_attribute("#order-toggle", "aria-expanded") == "false")
     p10.click("#order-toggle")
     settle(p10)
     check("the receipt opens the ranking and says so", p10.is_visible("#metrics .rank-slot") and p10.get_attribute("#order-toggle", "aria-expanded") == "true" and p10.evaluate("JSON.parse(localStorage.getItem('enchantment-calculator-order-open'))") is True)
@@ -1317,39 +1362,6 @@ def part_ranking(browser, base):
     for _ in range(3):
         p10.keyboard.press("Shift+ArrowLeft")
     check("and Shift+Left three times brings it back first", p10.locator("#metrics .rank-slot").first.get_attribute("data-criterion") == "levels")
-    p10.click("#results .level-chip")
-    check("not tracking, the chip says to set the level and the popover opens", p10.inner_text("#results .level-chip") == "Set level" and p10.is_visible("#level-pop") and p10.get_attribute("#results .level-chip", "aria-expanded") == "true")
-    p10.keyboard.press("Escape")
-    check("Escape closes it and the focus goes back to the chip", not p10.is_visible("#level-pop") and p10.evaluate("document.activeElement.classList.contains('level-chip')"))
-    p10.click("#results .level-chip")
-    p10.click('[data-focus="level-toggle"]')
-    settle(p10)
-    check("tracking your level says how many levels are missing", "more" in p10.inner_text("#level-status"), p10.inner_text("#level-status"))
-    p10.click("#level-set")
-    settle(p10)
-    check("setting it to what the order needs says it is enough", "enough" in p10.get_attribute("#level-status", "class") or "Enough" in p10.inner_text("#level-status"))
-    # Ticking a step spends its levels from the tracked level; unticking gives them back; Uncheck all and its Undo too.
-    p10.keyboard.press("Escape")
-    level = lambda: int(p10.input_value("#player-level"))
-    start = level()
-    cost = int(p10.evaluate("""(() => { const step = document.querySelector('#results [data-step-card="1"]'); return step.querySelector('.anvil-cost').textContent.match(/[0-9]+/)[0]; })()"""))
-    p10.locator('#results input[data-step="1"]').check(force=True)
-    settle(p10)
-    check("ticking a step spends its levels from the tracked level", level() == start - cost, (start, cost, level()))
-    p10.locator('#results input[data-step="1"]').uncheck(force=True)
-    settle(p10)
-    check("unticking it gives them back", level() == start, (start, level()))
-    p10.locator('#results input[data-step="1"]').check(force=True)
-    settle(p10)
-    p10.click("#results .step-reset")
-    settle(p10)
-    check("Uncheck all gives back every ticked step's levels", level() == start, (start, level()))
-    p10.click(".toast .link")
-    settle(p10)
-    check("and Undo spends them again", level() == start - cost, (start, level()))
-    p10.click("#results .step-reset")
-    settle(p10)
-    check("the chip shows the level and sits by the hotbar (beside it, or on the line under it with the levels and wear)", p10.inner_text("#results .level-chip").startswith("Lv ") and p10.evaluate("Math.abs(document.querySelector('#results .level-chip').getBoundingClientRect().top - document.querySelector('#results .step-hotbar').getBoundingClientRect().top) < 80"))
     p10.click("#options-menu summary")
     p10.locator("#limit-panel input[type=range]").fill("18")
     p10.keyboard.press("Escape")
@@ -1584,6 +1596,8 @@ def part_two_mods(browser, base):
     spellbound().locator(":scope > summary").click()
     settle(p14)
     curse = lambda: p14.locator("#wanted .ench-row", has_text="Curse of Vanishing").locator(".level-seg").first
+    p14.locator('#wanted .group-fold[data-fold="curses"] > summary').click()  # (Curses starts folded)
+    settle(p14)
     curse().click()
     settle(p14)
     check("a mod box the user closed stays closed when another pick (a curse) redraws the list", not spellbound().evaluate("d => d.open"))
@@ -1791,7 +1805,7 @@ def part_pick_side(browser, base):
     settle(p21)
     p21.fill(".wanted-search", "mod a2")
     settle(p21)
-    check("searching for one option shows the whole section, and nothing loose beside it", p21.locator("#wanted .pick-groups .switch-option").count() == 5 and p21.locator("#wanted .ench-row").count() == 0)
+    check("searching for one option shows the whole section, and nothing loose beside it", p21.locator("#wanted .pick-groups .switch-option").count() == 5 and p21.locator("#wanted .ench-row:not(.preview-row)").count() == 0)
     p21.fill(".wanted-search", "")
     settle(p21)
     check("no page errors in Pick a side", not errors21, errors21)
@@ -1899,6 +1913,9 @@ def part_several_groups(browser, base):
     check("the game's list has a No conflicts (lone enchantments) and a Pick one subsection, named by type and size", len(headers) == 3 and headers[0].startswith("no conflicts (") and headers[1].startswith("pick one (") and headers[2].startswith("curses ("), headers)
     # Round 2: the curses fold like the other groups, and every fold marker is the one chevron.
     curses = p.locator('#wanted .group-fold[data-fold="curses"]')
+    check("Curses starts folded", not p.evaluate("document.querySelector('#wanted .group-fold[data-fold=\"curses\"]').open"))
+    curses.locator("> summary").click(); settle(p)
+    check("and its header opens it", p.evaluate("document.querySelector('#wanted .group-fold[data-fold=\"curses\"]').open"))
     curses.locator("> summary").click(); settle(p)
     check("Curses is a fold-away group of its own, closed by its header", not p.evaluate("document.querySelector('#wanted .group-fold[data-fold=\"curses\"]').open"))
     check("the fold markers are one chevron (no text arrows), turning with the state", p.evaluate("""() => { const t = el => getComputedStyle(el, '::before').content; const summary = document.querySelector('#wanted .group-fold > summary'); const closed = document.querySelector('#wanted .group-fold[data-fold="curses"] > summary'); return t(summary) === '""' && t(document.querySelector('#steps .collapse-toggle, .collapse-toggle')) === '""' && getComputedStyle(summary, '::before').transform !== getComputedStyle(closed, '::before').transform; }"""))
@@ -2086,7 +2103,7 @@ def part_links(browser, base):
     check("a Bedrock link keeps Bedrock's own enchantments", p4.locator('#wanted .ench-row.chosen[data-ns="vanishing_curse"]').count() == 1)
 
     # Corrupt values in storage are ignored.
-    p4.evaluate("""() => { localStorage.setItem('enchantment-calculator-collapsed', '5'); localStorage.setItem('enchantment-calculator-level', '"x"');
+    p4.evaluate("""() => { localStorage.setItem('enchantment-calculator-collapsed', '5');
         localStorage.setItem('enchantment-calculator-language', '{"a": 1}'); localStorage.setItem('enchantment-calculator-checklist', '{"key": "k", "done": 5}'); }""")
     p4.goto(base)
     p4.wait_for_selector("#wanted .item-grid")
@@ -2290,31 +2307,24 @@ def part_stage_hotbar(browser, base):
     slots.nth(3).click()
     settle(page)
     check("a click on a slot goes to that step", page.evaluate("document.activeElement.closest('[data-step-card]')?.dataset.stepCard") == "4" and page.locator('#results [data-step-card="4"]:not(.folded)').count() == 1)
-    page.locator('#results input[data-step="1"]').check(force=True)
+    page.locator('#results input[data-step="1"]').evaluate("e => e.click()")  # (it may sit under the sticky hotbar)
     settle(page)
     check("a done step's slot is dimmed with a check and the selection moves on", "done" in slots.nth(0).get_attribute("class") and slots.nth(0).locator(".hotbar-check").count() == 1 and "current" in slots.nth(1).get_attribute("class"))
-    page.locator('#results input[data-step="1"]').uncheck(force=True)
+    page.locator('#results input[data-step="1"]').evaluate("e => e.click()")
     settle(page)
-    # The Next step card: while the current step is scrolled out of the steps' box, then tucked while it shows.
     page.click("#results .density")  # (full Steps again)
     page.click('#results [data-step-card="1"] .step-fold')  # (fold the current step to one short line)
     settle(page)
-    # One page scrollbar: the steps scroll with the page, and the card sticks to the window's bottom.
+    # One page scrollbar: the steps scroll with the page, and the toolbar (the hotbar) sticks under the item bar.
     check("the steps have no scrollbar of their own", page.evaluate("getComputedStyle(document.querySelector('#results .steps-scroll')).overflowY") == "visible")
-    page.evaluate("scrollTo(0, 0)")
+    page.set_viewport_size({"width": page.viewport_size["width"], "height": 520})  # (short, so the steps are taller than the window)
     frames(page, 3)
-    check("the Next step card is tucked while its step shows", page.evaluate("getComputedStyle(document.querySelector('#results .current-bar')).visibility") == "hidden")
-    page.set_viewport_size({"width": page.viewport_size["width"], "height": 520})  # (short, so Step 1 leaves the window at the bottom)
+    page.wait_for_function("() => { scrollTo(0, document.documentElement.scrollHeight); return true; }", polling=100)
     frames(page, 3)
-    # (scrolled again on every try: under load the resize can still be settling the page's length when the first scroll lands)
-    page.wait_for_function("() => { scrollTo(0, document.documentElement.scrollHeight); return getComputedStyle(document.querySelector('#results .current-bar')).visibility === 'visible'; }", polling=100)
-    card = page.locator("#results .current-bar-card")
-    inside = page.evaluate("() => { const c = document.querySelector('#results .current-bar-card').getBoundingClientRect(); return c.top >= 0 && c.bottom <= innerHeight + 1; }")
-    check("the card shows with the step's three slots and Done once the step is scrolled away", card.is_visible() and page.locator("#results .current-bar .mini-slot").count() == 3 and "Step 1 of" in card.inner_text() and inside, card.inner_text())
-    check("the right column ends at the window's bottom", page.evaluate("Math.abs(document.querySelector('.results-column').getBoundingClientRect().bottom - (innerHeight - 16)) < 3 || document.querySelector('.results-column').getBoundingClientRect().bottom <= innerHeight"))
-    page.click("#results .current-bar .btn.primary")
-    settle(page)
-    check("its Done button ticks the step like the step's own circle", page.locator('#results input[data-step="1"]').is_checked() and "Step 2 of" in page.locator("#results .current-bar-card").text_content(), page.locator("#results .current-bar-card").text_content())
+    stuck_at = page.evaluate("() => [Math.round(document.querySelector('#results .result-tools').getBoundingClientRect().top), Math.round(document.querySelector('#item-dock').getBoundingClientRect().bottom)]")
+    check("the hotbar's toolbar sticks under the item bar while the steps scroll", abs(stuck_at[0] - stuck_at[1]) <= 12 or stuck_at[0] <= stuck_at[1] + 12, stuck_at)
+    col_end = page.evaluate("Math.abs(document.querySelector('.results-column').getBoundingClientRect().bottom - (innerHeight - 16)) < 3 || document.querySelector('.results-column').getBoundingClientRect().bottom <= innerHeight")
+    check("the right column ends at the window's bottom", col_end, page.evaluate("[document.querySelector('.results-column').getBoundingClientRect().bottom, innerHeight, scrollY]"))
     # The header fits one line at 1100px.
     _, tab, errs = open_page(browser, base, viewport={"width": 1100, "height": 800})
     errors += errs
@@ -2384,11 +2394,6 @@ def part_layout(browser, base):
     check("Share holds the four actions", menu.locator(".copy-panel button").count() == 4)
     ph.keyboard.press("Escape")
     check("Escape closes the menu", not menu.evaluate("e => e.open"))
-    # The current-step bar never sits over the step it stands for: with the step peeking in at the bottom edge it is tucked.
-    ph.evaluate("""() => { const step = document.querySelector('#results .anvil-step.current'); window.scrollBy(0, step.getBoundingClientRect().top - (innerHeight - 40)); }""")
-    frames(ph, 3)  # (the observer that tucks the bar away reports after a paint)
-    covered = ph.evaluate("""() => { const bar = document.querySelector('#results .current-bar'); const head = document.querySelector('#results .anvil-step.current .step-head').getBoundingClientRect(); const b = getComputedStyle(bar).visibility === 'hidden' ? null : bar.getBoundingClientRect(); return Boolean(b && b.top < head.bottom && b.bottom > head.top && head.top < innerHeight); }""")
-    check("the current-step bar does not cover its step's head", not covered)
     # A wide window keeps the buttons and has no menu.
     _, wide, errs = open_page(browser, base, viewport={"width": 1280, "height": 900})
     errors += errs
@@ -2655,46 +2660,14 @@ def tick(page, number):
     settle(page)
 
 
-def stored_level(page):
-    return page.evaluate("JSON.parse(localStorage.getItem('enchantment-calculator-level'))")
-
-
 def part_audit_fixes(browser, base):
-    """the second audit's fixes: Your level refunds, typed copies, moves off a stack, focus after ×, one "?" at a time, the tour's timeline, names"""
+    """the second audit's fixes: typed copies, moves off a stack, focus after ×, one "?" at a time, the tour's timeline, names"""
     context, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 1000})
-    # Your level gives back only what a tick took.
     try_example(p)
     p.wait_for_selector("#results .anvil-step", timeout=8000)
     settle(p)
-    tick(p, 1)
-    p.evaluate("localStorage.setItem('enchantment-calculator-level-on', 'true'); localStorage.setItem('enchantment-calculator-level', '30')")
-    p.reload()
-    p.wait_for_selector("#results .anvil-step", timeout=8000)
-    settle(p)
-    tick(p, 1)
-    check("unticking a step ticked while not tracking gives nothing back", stored_level(p) == 30, stored_level(p))
-    p.evaluate("localStorage.setItem('enchantment-calculator-level', '1')")
-    p.reload()
-    p.wait_for_selector("#results .anvil-step", timeout=8000)
-    settle(p)
-    tick(p, 1)
-    after_tick = stored_level(p)
-    tick(p, 1)
-    check("at level 1 a 2+ level step takes the 1 there is, and unticking gives back that 1", after_tick == 0 and stored_level(p) == 1, (after_tick, stored_level(p)))
-    p.evaluate("localStorage.setItem('enchantment-calculator-level', '500')")
-    p.reload()
-    p.wait_for_selector("#results .anvil-step", timeout=8000)
-    settle(p)
-    tick(p, 1)
-    paid = 500 - stored_level(p)
-    p.click("#results .step-reset")
-    settle(p)
-    tick(p, 1)
-    p.click(".toast button")
-    settle(p)
-    check("Undo after Uncheck all, with the step ticked again meanwhile, doesn't charge it twice", stored_level(p) == 500 - paid, (stored_level(p), paid))
     check("a step's tick box is named by its step; its checked state says whether it is done", p.get_attribute('#results input[data-step="1"]', "aria-label") == "Step 1")
-    p.evaluate("localStorage.removeItem('enchantment-calculator-level-on'); localStorage.removeItem('enchantment-calculator-checklist')")
+    p.evaluate("localStorage.removeItem('enchantment-calculator-checklist')")
     context.close()
 
     # Typed copies belong to their piece; a count alone stays and says why.
@@ -2807,7 +2780,7 @@ def part_audit_fixes(browser, base):
     return errors
 
 
-PARTS = [part_search_tip, part_phone_morph, part_phone_scroll, part_stage_hotbar, part_wide_morph, part_rerun, part_item_bar, part_shelf, part_controls, part_typed_lines, part_chip_drag, part_offline, part_folds_motion, part_chips, part_pick_none, part_sections_motion, part_books_tail, part_books, part_books_views, part_keys, part_anvil_uses, part_section1_motion, part_ranking, part_settings_motion, part_fancy, part_links, part_section1, part_steps, part_two_mods, part_pick_side, part_narrow_results, part_layout, part_motion_access, part_level_rows, part_elytra, part_mod_off, part_cost_width, part_pick_each, part_plain_bracket, part_several_groups, part_fold_all, part_stray_groups, part_audit_fixes]  # longest first, so the long parts start together
+PARTS = [part_search_tip, part_phone_morph, part_phone_scroll, part_stage_hotbar, part_wide_morph, part_rerun, part_item_bar, part_shelf, part_controls, part_typed_lines, part_chip_drag, part_quick_pick, part_offline, part_folds_motion, part_chips, part_pick_none, part_sections_motion, part_books_tail, part_books, part_books_views, part_keys, part_anvil_uses, part_section1_motion, part_ranking, part_settings_motion, part_fancy, part_links, part_section1, part_steps, part_two_mods, part_pick_side, part_narrow_results, part_layout, part_motion_access, part_level_rows, part_elytra, part_mod_off, part_cost_width, part_pick_each, part_plain_bracket, part_several_groups, part_fold_all, part_stray_groups, part_audit_fixes]  # longest first, so the long parts start together
 
 
 class PartBrowser:

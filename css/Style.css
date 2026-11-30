@@ -480,6 +480,8 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     /* The item bar condenses and grows inside its dock (the dock keeps the full card's height), so only the dock is kept out of scroll anchoring:
        anchoring stays on for the rest of the page, so a section opening above the reader doesn't push their content off the screen. */
     .item-dock, .item-dock * { overflow-anchor: none; }
+    /* The dock's height in the page's flow follows the scroll while the card changes form (Wanted.js flowHeight): the browser must not "correct" the scroll for what moves. */
+    .layout { overflow-anchor: none; }
     .item-dock.condensed { background: none; }
     .item-dock.condensed #item { padding: 8px 14px; pointer-events: auto; }
     .item-dock.condensed #item > .wanted-head, .item-dock.condensed #item > .item-heading, .item-dock.condensed #item > .item-foot { display: none; }
@@ -721,19 +723,18 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
-/* Settings > Display > Show descriptions "On hover" (the default; "Always" is `<html data-descriptions="always">`): with a mouse, the line takes no room and
-   opens as a small bubble under the name while the row is hovered or has the keyboard focus, so the list doesn't move under the pointer. Touch screens,
-   with no hover, keep it under the name. */
+/* What an enchantment does shows only on hover: with a mouse the line takes no room and opens as a small bubble under the name while the row is hovered or has
+   the keyboard focus, so the list doesn't move under the pointer. A touch screen has no hover: a long press on the name shows it (`.show-desc`, below). */
 @media (hover: hover) {
-    html:not([data-descriptions="always"]) .ench-name { position: relative; align-items: center; } /* (the name alone beside its book: centred on it) */
-    html:not([data-descriptions="always"]) .ench-name > .ench-book { grid-row: 1; margin-top: 0; }
-    html:not([data-descriptions="always"]) .ench-name > .ench-desc {
+    .ench-name { position: relative; align-items: center; } /* (the name alone beside its book: centred on it) */
+    .ench-name > .ench-book { grid-row: 1; margin-top: 0; }
+    .ench-name > .ench-desc {
         position: absolute; z-index: 20; top: calc(100% + 2px); left: 29px; max-width: min(320px, calc(100% - 29px)); width: max-content;
         margin: 0; padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text-secondary);
         box-shadow: var(--shadow-pop); pointer-events: none; visibility: hidden; opacity: 0; transition: opacity 0.12s, visibility 0s 0.12s;
     }
-    html:not([data-descriptions="always"]) .ench-row:hover .ench-name > .ench-desc,
-    html:not([data-descriptions="always"]) .ench-row:focus-within .ench-name > .ench-desc { visibility: visible; opacity: 1; transition: opacity 0.12s 0.25s, visibility 0s 0.25s; }
+    .ench-row:hover .ench-name > .ench-desc,
+    .ench-row:focus-within .ench-name > .ench-desc { visibility: visible; opacity: 1; transition: opacity 0.12s 0.25s, visibility 0s 0.25s; }
 }
 
 /* The level bar: joined segments that fill up to the chosen level. Always five segments
@@ -1472,59 +1473,6 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .limit-value.unlimited { color: var(--mc-chip-purple); text-shadow: none; font-family: system-ui, sans-serif; font-size: 18px; }
 .limit-edit { border: 1px solid var(--accent); background: var(--surface); color: var(--text); padding: 0 4px; }
 
-/* Your level: a switch, then (while it is on) the number with its XP bar and a button, and a status line. */
-.level-control { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
-.level-toggle { min-height: 32px; }
-.level-body { display: grid; gap: 6px; justify-items: start; min-width: 0; }
-.level-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.level-status { margin: 0; min-height: 1.3em; font-size: 12px; color: var(--text-secondary); }
-.level-status.short { color: var(--danger-text); font-weight: 600; }
-.level-status.enough { color: var(--success-text); font-weight: 600; }
-.xp-box {
-    display: flex;
-    align-items: stretch;
-    height: 32px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    overflow: hidden;
-    background: var(--surface);
-}
-.xp-step {
-    width: 30px;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--text-secondary);
-    font: 16px/1 system-ui, sans-serif;
-    cursor: pointer;
-    touch-action: manipulation;
-    user-select: none;
-}
-.xp-step:hover { background: var(--surface-alt); color: var(--text); }
-.xp-field { position: relative; width: 56px; background: var(--mc-panel); }
-.xp-value {
-    width: 100%;
-    height: 100%;
-    padding: 0 0 6px;
-    border: none;
-    background: transparent;
-    color: var(--mc-green);
-    text-shadow: 1px 1px 0 var(--mc-green-shadow);
-    font: 15px/1 var(--font-mc);
-    text-align: center;
-    appearance: textfield;
-    -moz-appearance: textfield;
-}
-.xp-value::-webkit-outer-spin-button, .xp-value::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.xp-value::placeholder { color: var(--mc-placeholder); text-shadow: none; }
-.xp-value:focus { outline: none; }
-.xp-field:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
-/* The game's XP bar: dark track, green fill toward what the order needs. */
-.xp-bar { position: absolute; left: 5px; right: 5px; bottom: 4px; height: 4px; background: var(--mc-xp-track); border: 1px solid var(--mc-black); }
-.xp-fill { height: 100%; width: 0; background: var(--mc-xp-amber); transition: width 0.15s; }
-.xp-bar.enough .xp-fill { background: var(--mc-green); }
-.level-set { flex: none; white-space: nowrap; }
-
 /* Small controls keep their look but get a hit area of at least 24px (40px on touch
    screens), from an invisible ::after around them. */
 :is(.info-tip-button, .rule-switch, .ench-clear), .anvil-cost.has-breakdown, :is(.collapse-toggle, .step-fold, .step-reset) { position: relative; }
@@ -1593,7 +1541,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .order-receipt:hover .order-caret { background: var(--surface); color: var(--text); }
 .order-panel { margin-top: 8px; padding: 10px; border-radius: 4px; background: var(--gui-bg); box-shadow: inset 2px 2px 0 var(--gui-light), inset -2px -2px 0 var(--gui-dark); } /* the outline is a shadow, not a border: a border never folds below 1px, so it would jump away at the end of the close */
 .order-panel .rank-name { color: var(--gui-text); }
-/* Beside Set level: the order's levels and the anvil's wear, in the game font. */
+/* Beside Uncheck all: the order's levels and the anvil's wear, in the game font. */
 .order-cost { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: 13px/1.5 var(--font-mc); white-space: nowrap; }
 .order-cost .info-tip-bubble { white-space: normal; } /* (the line's nowrap would run it off the window) */
 .order-cost .cost-line-orb { width: 12px; height: 12px; image-rendering: pixelated; }
@@ -1905,7 +1853,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 /* A folded step's summary wraps (up to two lines) rather than cut off its cost, the one figure it gives. */
 .anvil-step.folded > .step-head .step-summary { white-space: normal; text-overflow: clip; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @media (max-width: 600px) { .anvil-step.folded > .step-head .step-summary { -webkit-line-clamp: 3; } }
-.step-summary .keep, .step-caption .keep, .current-bar .keep { white-space: nowrap; }
+.step-summary .keep, .step-caption .keep { white-space: nowrap; }
 /* Folded steps (done ones by default) show only their head; a done one opened again is faded. */
 /* The head sits at the same place folded or open (same top padding, same node), so it never shifts when a step folds; the bottom padding is what the folded step loses. */
 .anvil-step.folded { padding-bottom: 4px; }
@@ -2020,7 +1968,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .mc-slot .item-icon { width: 36px; height: 36px; }
 
 /* Enchantment glint: a purple sheen sweeping across the icon */
-.mc-slot.glint::after, .tree-slot.glint::after, .hotbar-slot.glint::after, .mini-slot.glint::after {
+.mc-slot.glint::after, .tree-slot.glint::after, .hotbar-slot.glint::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -2038,7 +1986,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     to { background-position: -166.667% 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .mc-slot.glint::after, .hotbar-slot.glint::after, .mini-slot.glint::after { animation: none; background-position: 50% 0; }
+    .mc-slot.glint::after, .hotbar-slot.glint::after { animation: none; background-position: 50% 0; }
 }
 
 /* Tooltip: near-black purple box with a purple inner border */
@@ -2206,20 +2154,6 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .saved-count { margin-left: auto; flex: none; color: var(--text-muted); font-size: 12px; }
 .saved-first { margin-top: 16px; max-width: 520px; }
 
-/* "Your level" and what it shows on each step */
-.level-track {
-    font-size: 11px;
-    white-space: nowrap;
-    color: var(--text-secondary);
-    font-family: system-ui, sans-serif;
-    /* What is left of your level after the step is a small XP-style bar under it. */
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-}
-.level-meter { display: block; width: 56px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--ink-25); }
-.level-meter-fill { display: block; height: 100%; background: var(--mc-green); }
 /* Under a slot's tooltip: the step that made it, or the result's
    prior work. */
 .cell-meta { font: 11px/1.3 var(--font-mc); color: var(--gui-text); text-align: center; } /* ("Prior work 1": the game font) */
@@ -2233,18 +2167,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 [data-entry-link] { cursor: pointer; }
 [data-entry-link]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* "Your level" in the progress row: a chip ("Lv 30", or "Set level" while not tracking) that opens a popover (Options.js renderLevelPop, placeLevelPop). */
-.level-chip { position: relative; flex: none; } /* (its look is the small-button one, at the end) */
-.level-chip::after { content: ""; position: absolute; inset: -4px -2px; }
-.level-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.level-pop {
-    position: fixed; z-index: 35; width: 300px; max-width: calc(100vw - 32px); max-height: calc(100vh - 24px); overflow-y: auto; padding: 12px 14px;
-    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-menu);
-}
-.level-pop[hidden] { display: none; }
-.level-pop-title { margin-bottom: 8px; font-size: 13px; font-weight: 600; }
-
-/* Progress: the step hotbar, then Set level and ↺ to untick them all. */
+/* Progress: the order's cost and ↺ to untick all the steps. */
 .step-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex: 1 1 0; min-width: 0; }
 /* Level up: the hotbar flashes bright and a glow rises once, as when the XP bar fills in the game. */
 .step-hotbar.level-up { animation: level-up 0.9s ease-out; }
@@ -2305,13 +2228,11 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .result-tools { flex-wrap: wrap; align-items: center; row-gap: 8px; }
 .result-icons { display: flex; align-items: center; gap: 6px; margin-left: auto; align-self: flex-start; padding-top: 4px; } /* level with the hotbar, whose text wraps under them */
 .view-group { display: flex; align-items: center; gap: 2px; }
-/* Phones: two rows. The hotbar takes the first; the second holds the text, Set level and the icons (the progress box and its text row dissolve into the toolbar's own row). */
+/* Phones: two rows. The order's cost, Uncheck all and the icons share the row (the progress box and its text row dissolve into the toolbar's own row). */
 @media (max-width: 600px) {
     .result-tools .step-progress, .result-tools .step-progress-main { display: contents; }
-    .result-tools .step-hotbar { order: 1; flex-basis: 100%; }
-    .result-tools .level-chip, .result-tools .step-reset { order: 2; }
+    .result-tools .step-reset { order: 2; }
     .result-tools .result-icons { order: 3; align-self: center; }
-    .result-tools .level-status { order: 4; flex-basis: 100%; }
 }
 .view-group .segmented { margin-right: 4px; }
 /* Quiet icon buttons: no border until hovered or focused, lit while pressed (Compact on). */
@@ -2452,10 +2373,10 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     .item-dock { position: static !important; height: auto !important; background: none; }
     body { font-size: 12px; }
     .inputs, .collapse-toggle, .section-summary,
-    .header-actions, .order, .level-pop, .level-chip, .options-menu, .info-tip, .result-tools, .progress,
+    .header-actions, .order, .options-menu, .info-tip, .result-tools, .progress,
     .step-node input, .step-fold, .step-summary, .step-reset,
     .tree-step input, .mc-slot.glint::after, .tree-slot.glint::after,
-    .toast, .show-done, .current-bar, .density { display: none !important; }
+    .toast, .show-done, .density { display: none !important; }
     /* On paper each step is its sentence (everything the slots show, in words), not the full-size cards. */
     .anvil-step .anvil-row, .anvil-step .step-words, .anvil-step .step-caption { display: none !important; }
     .anvil-step .step-print { display: block !important; font-weight: normal; margin: 0 0 4px; }
@@ -2558,7 +2479,7 @@ button.entry-tab:focus-visible { outline: 2px solid var(--accent); outline-offse
 @media (pointer: coarse) { .kind-option { height: 40px; } .entry-tab { padding: 12px 8px; } }
 /* Right-to-left languages (<html dir="rtl">): the page mirrors, but the game's anvil keeps its left and right slots, and the item
    card's morph into the bar is placed by left offsets, so both stay left to right (their words still read right to left). */
-[dir="rtl"] :is(.anvil-row, .item-dock, .current-bar-slots, .tree) { direction: ltr; }
+[dir="rtl"] :is(.anvil-row, .item-dock, .tree) { direction: ltr; }
 /* The line icons (Dom.js ICON): 14px in the small buttons, 16px in the menu's foot and toolbars. */
 .line-icon { display: block; width: 14px; height: 14px; flex: none; }
 :is(.foot-icon, .icon-btn, .mini-reset) .line-icon { width: 16px; height: 16px; }
@@ -2691,8 +2612,6 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 /* The Slots view's caption under its row. */
 .step-caption { display: none; }
 .anvil-step.flash { animation: entry-flash 1.4s ease-out; }
-.step-progress > .level-status { flex-basis: 100%; }
-.level-checkpoint { display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: 10px; background: var(--warning-bg); color: var(--warning-text); font-size: 12px; }
 .mc-from { font-size: 11px; color: var(--mc-from); }
 /* Lines this step did not change: a muted colour, not opacity (which falls under 4.5:1 on the tooltip). */
 .anvil-cell.result .mc-ench:not(.changed) { color: var(--mc-ench-dim); }
@@ -2731,27 +2650,6 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .cost-row { display: flex; align-items: center; gap: 6px; }
 .cost-row b { margin-left: auto; font-weight: 600; }
 .cost-dot { flex: none; width: 8px; height: 8px; border-radius: 2px; }
-/* The current step and Done, kept on screen while its own card is scrolled away (Results.js currentBar, watchCurrentStep tucks it while the step shows).
-   Phones: a bar in the flow, sticky at the bottom of the page. Wide windows: a "Next step" card with the step's three slots, laid over the bottom of
-   the steps' box by a zero-high sticky wrapper, so it never changes the scroller's size. */
-.current-bar { position: sticky; bottom: 8px; z-index: 40; transition: opacity 0.15s, transform 0.15s, visibility 0.15s; }
-.current-bar-card { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-menu-deep); }
-.current-bar.tucked { opacity: 0; visibility: hidden; transform: translateY(8px); pointer-events: none; }
-.current-bar-text { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 12px; }
-.current-bar-text > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-family: var(--font-mc); color: var(--text-secondary); overflow-wrap: anywhere; } /* the step's line in the game font, like the folded steps (only the line itself: a -webkit-box on its .keep spans put each on a row of its own) */
-.current-bar-eyebrow, .current-bar-slots { display: none; }
-@media (max-width: 899px) { .current-bar { margin-top: 10px; } }
-@media (min-width: 900px) {
-    .current-bar { bottom: 0; height: 0; }
-    .current-bar-card { position: absolute; left: 0; right: 4px; bottom: 8px; padding: 6px 10px; }
-    .current-bar-text > span { display: none; }
-    .current-bar-eyebrow { display: block; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
-    .current-bar-slots { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
-    .current-bar-slots i { font-style: normal; }
-}
-.mini-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-slot-light) var(--mc-slot-light) var(--mc-slot-dark); overflow: hidden; box-sizing: border-box; flex: none; }
-.mini-slot .item-icon { width: 22px; height: 22px; }
-
 /* The step hotbar (Results.js stepHotbar): an inventory row, one slot per step, in every view; it is the progress display. */
 .step-hotbar { position: relative; display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 3px; max-width: 100%; padding: 5px 5px 4px; box-sizing: border-box; }
 .hotbar-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; box-sizing: border-box; background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-slot-light) var(--mc-slot-light) var(--mc-slot-dark); cursor: pointer; overflow: visible; }
@@ -2767,8 +2665,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .hotbar-check { position: absolute; right: 0; top: 0; bottom: auto; font-size: 12px; line-height: 1; font-weight: 700; color: var(--mc-green); text-shadow: 1px 1px 0 var(--mc-black); pointer-events: none; }
 /* A slot's game tooltip (Results.js stepHotbar): fixed to the window and placed by placeHotbarTip (under the slot, centred, inside the window); shown on hover or keyboard focus. */
 .hotbar-tip { display: none; position: fixed; z-index: 60; width: max-content; max-width: min(280px, calc(100vw - 16px)); text-align: left; white-space: nowrap; pointer-events: none; }
-.hotbar-slot:hover .hotbar-tip, .hotbar-slot:focus-visible .hotbar-tip { display: block; }
-.bar-tip { display: block; } /* (the Next step card's slot tooltip exists only while shown) */
+.hotbar-slot:hover .hotbar-tip, .hotbar-slot:focus-visible .hotbar-tip { display: block; } /* (the Next step card's slot tooltip exists only while shown) */
 .hotbar-slot:hover, .hotbar-slot:focus-visible { z-index: 50; } /* above the round labels and steps below the row while its tooltip shows */
 @media (hover: none) { .hotbar-slot:hover .hotbar-tip { display: none; } }
 /* The Slots view: a step is one line of slots; tooltips show on hover or focus. */
@@ -2960,13 +2857,13 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 @media (prefers-reduced-motion: no-preference) {
     html[data-motion="off"] .mc-slot.glint::after { animation: glint 3s linear infinite !important; }
     html[data-motion="off"] .tree-slot.glint::after { animation: glint 3s linear infinite !important; }
-    html[data-motion="off"] .hotbar-slot.glint::after, html[data-motion="off"] .mini-slot.glint::after { animation: glint 3s linear infinite !important; }
+    html[data-motion="off"] .hotbar-slot.glint::after { animation: glint 3s linear infinite !important; }
     html[data-motion="off"] .ench-row.chosen::after { animation: row-glint 7s linear infinite !important; }
 }
 /* A glint that is off screen waits (Dom.js keepGlintsInStep) and comes back in step. */
 .glint-paused::after { animation-play-state: paused !important; }
 /* Glints off: the slots keep a still band (as with reduced motion), the rows' sheen goes. */
-html[data-glint="off"] .mc-slot.glint::after, html[data-glint="off"] .tree-slot.glint::after, html[data-glint="off"] .hotbar-slot.glint::after, html[data-glint="off"] .mini-slot.glint::after { animation: none !important; background-position: 50% 0; }
+html[data-glint="off"] .mc-slot.glint::after, html[data-glint="off"] .tree-slot.glint::after, html[data-glint="off"] .hotbar-slot.glint::after { animation: none !important; background-position: 50% 0; }
 html[data-glint="off"] .ench-row.chosen::after { display: none; }
 /* "Several groups": a block for each part (a small label, then its lanes), nested as the conflicts nest. */
 .pick-groups > .ench-group-label { padding-left: 4px; }
@@ -2993,9 +2890,9 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 
 
 /* One small-button look (ghost): no fill, a subtle border, one height/radius/size, accent on hover and focus.
-   Start over, Try an example, See the order, Show N done steps, Set level, and every other small text button.
+   Start over, Try an example, See the order, Show N done steps, and every other small text button.
    The primary Done/Raise buttons, the header controls and the true chips (presets, coverage, cost) keep their own looks. */
-.btn.small:not(.primary), .btn.example, .reset-button, .level-chip, .show-done {
+.btn.small:not(.primary), .btn.example, .reset-button, .show-done {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     height: 26px; padding: 0 10px; box-sizing: border-box;
     border: 1px solid var(--border); border-radius: var(--radius);
@@ -3004,13 +2901,10 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     text-decoration: none; white-space: nowrap; cursor: pointer;
 }
 .btn.small:not(.primary):not(:disabled):active { box-shadow: none; transform: none; }
-.btn.small:not(.primary):hover, .btn.example:hover, .reset-button:hover, .level-chip:hover, .show-done:hover,
-.btn.small:not(.primary):focus-visible, .btn.example:focus-visible, .reset-button:focus-visible, .level-chip:focus-visible, .show-done:focus-visible,
-.level-chip[aria-expanded="true"] {
+.btn.small:not(.primary):hover, .btn.example:hover, .reset-button:hover, .show-done:hover,
+.btn.small:not(.primary):focus-visible, .btn.example:focus-visible, .reset-button:focus-visible, .show-done:focus-visible {
     background: transparent; color: var(--accent-text); border-color: var(--accent);
 }
-.level-chip.on { background: var(--success-bg); color: var(--success-text); border-color: transparent; }
-.level-chip.on:hover, .level-chip.on:focus-visible { border-color: var(--accent); }
 .show-done { display: flex; width: max-content; }
 .btn.small:disabled:not(.primary) { color: var(--text-muted); border-style: dashed; border-color: var(--border-strong); }
 
@@ -3048,7 +2942,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 /* Menus, panels and popovers open with a short fade and a 4px drop instead of appearing in one frame (`translate`, not `transform`, so
    the places their scripts give them are kept). They close at once. The motion switch and reduced motion turn it off with every animation. */
 @keyframes pop-in { from { opacity: 0; translate: 0 -4px; } }
-.presets-menu[open] > .presets-panel, .options-menu[open] > .options-panel, .language-panel:not([hidden]), .level-pop:not([hidden]),
+.presets-menu[open] > .presets-panel, .options-menu[open] > .options-panel, .language-panel:not([hidden]),
 .has-breakdown.open .cost-breakdown, .compare-tip { animation: pop-in 0.14s ease-out; }
 /* While the item grid is open in the card, the card scrolls with the page instead of sticking (and never condenses: Wanted.js setupItemDock),
    so every item can be reached however tall the grid is. */
@@ -3101,7 +2995,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
        units and notes, the limit's ends, the name box's count and "+1 level", "Prior work N", the Tree's step badges and the "?"s take 12px; the 10px uppercase
        slot labels 11px. */
     .round-label, .group-fold > summary, .ench-group-label, .picker-head, .presets-label, .presets-menu-title, .language-heading, .options-panel-title, .cluster-label,
-    .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge, .part-badge, .current-bar-eyebrow { font-size: 12px; }
+    .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge, .part-badge { font-size: 12px; }
     .cell-label, .round-label .info-tip-button { font-size: 11px; }
     /* The item card's small buttons (26px tall: preset chips and their ×, + Save, Start over, Steps, a saved setup's ×, Try an example) reach 40px from an
        invisible ::after, up and down only, so neighbours in a row never overlap. */
@@ -3109,9 +3003,8 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     :is(.preset, .saved-chip-x, .reset-button, .foot-steps, .saved-delete, .btn.example)::after { content: ""; position: absolute; inset: -7px 0; }
     /* Section 4: the ranking arrows, the round labels, Show done steps and the Next step card's buttons reach 40px from an invisible ::after
        (up and down; the arrows also sideways a little), and the Share menu's items are 40px tall (they stack, so a hit area would overlap the next). */
-    :is(.round-toggle, .show-done, .current-bar .btn) { position: relative; }
+    :is(.round-toggle, .show-done) { position: relative; }
     :is(.round-toggle, .show-done)::after { content: ""; position: absolute; inset: -11px 0; }
-    .current-bar .btn::after { content: ""; position: absolute; inset: -6px -2px; }
     .share-menu .btn.small { min-height: 40px; }
     /* The header's buttons (icon-only under 600px), each step's fold button and the Presets menu's rows reach 40px. */
     .step-fold { min-width: 40px; min-height: 40px; }
@@ -3141,10 +3034,9 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     /* Settings: Java | Bedrock and the other switches (32px) take taps 4px above and below. */
     #limit-panel .segmented > button { position: relative; }
     #limit-panel .segmented > button::after { content: ""; position: absolute; inset: -4px 0; }
-    /* (moved here from their sections: Section 2's tooltip lines, a step's circle, Your level's chip, the step hotbar's slots) */
+    /* (moved here from their sections: Section 2's tooltip lines, a step's circle, the step hotbar's slots) */
     .entry-line::after, .entry-add::after { inset: -12px 0; } /* (16px lines: 40px; a line's area overlaps its neighbours', and each opens the same menu) */
     .step-node::after { inset: -9px; }
-    .level-chip::after { inset: -9px -4px; }
     .hotbar-slot::before { content: ""; position: absolute; inset: -4px -4px; }
 }
 /* One keyboard focus ring in Section 4: the accent's 2px ring, as on the hotbar, the receipt and the toolbar icons (these had the browser's thin default). */
@@ -3161,7 +3053,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 /* ...and a column holding something open (a pinned "?" bubble, a menu, a popover, a cost breakdown, a pinned conflict) stays on top of it, whatever is hovered:
    hovering the other column had lifted that one over the open bubble. */
 :is(.inputs, .results-column):has(.info-tip.open, details[open] > .copy-panel, .entry-popover, .anvil-cost.open, .conflict-chip[aria-pressed="true"]) { z-index: 3; }
-.search-tip, .bar-tip, .conflict-tip { z-index: 24; }
+.search-tip, .conflict-tip { z-index: 24; }
 
 /* The guided tour (js/Tour.js). The dim layer is the spotlight's own shadow; the tour's layer takes the pointer (no hover tooltips), and Tour.js stops presses and clicks. */
 .tour { position: fixed; inset: 0; z-index: 1000; } /* (it takes the pointer, so the page shows no hover tooltips during the tour; it still scrolls under it) */
@@ -3236,3 +3128,91 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     .tour-card:not(.centred) .tour-buttons .btn { min-height: 36px; padding: 0 12px; }
     .tour-card:not(.centred) .tour-close { top: 4px; right: 4px; }
 }
+
+/* ---- Section 1: picking faster ---- */
+/* A tap on a row's name or book sets its max level. */
+.ench-name { cursor: pointer; }
+.ench-name:hover .ench-title { text-decoration: underline dotted; text-underline-offset: 3px; }
+/* An enchantment whose max is I is one slot, and every bar starts at the same left edge, so the I of Mending lines up with the other bars' I. */
+.level-bar.short { grid-template-columns: repeat(var(--cols), var(--seg)); width: calc(var(--cols) * var(--seg)); }
+.level-bar.one-level .level-seg { min-width: var(--seg); }
+@container wanted (min-width: 431px) {
+    .ench-row { grid-template-columns: minmax(0, 1fr) 46px 150px 22px; }
+}
+.ench-row > .level-bar { justify-self: start; }
+.search-row .fold-buttons { margin-left: auto; }
+/* The box and the buttons stay on one row at every width: the box gives up its width (no minimum) for the buttons and the "?"; the preview of what Enter adds takes the line under. */
+.search-row .wanted-search { flex: 1 1 0; min-width: 0; }
+.search-row .fold-buttons { flex: none; }
+/* A long text fades out at the end that goes out of sight (Wanted.js fadeSearchEnds sets --fade-left and --fade-right). */
+.wanted-search {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent 100%);
+}
+.search-row .fold-buttons .group-legend { margin-left: 0; } /* (the "?" sits the same 4px from the button before it as the buttons from each other) */
+/* The funnel (the chosen filter): hollow while it shows everything, solid while it filters. */
+.chosen-filter svg { display: block; width: 16px; height: 16px; }
+.chosen-filter.on { color: var(--accent-text); }
+/* The search row stays at the top of the window, under the item bar, while the list scrolls. */
+.search-row { position: sticky; top: var(--dock-h, 0px); z-index: 22; margin: 0; padding: 8px 0 6px; background: var(--surface); }
+
+/* What Enter would add, as cards under the search box (Wanted.js fillTypedPreview). */
+.search-preview { flex: 1 1 100%; display: block; margin-top: 2px; }
+.search-preview[hidden] { display: none; }
+.preview-rows { padding: 2px 0; border: 1px dashed var(--accent); border-radius: 8px; background: var(--accent-bg); }
+.preview-row, .preview-row .level-bar { pointer-events: none; }
+.preview-row + .preview-row { border-top: 1px solid var(--border); }
+.preview-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.preview-bad { font: 13px/1.2 var(--font-mc); color: var(--danger-text); }
+.preview-hint { margin-left: auto; font: 12px/1.2 var(--font-ui); color: var(--text-muted); white-space: nowrap; }
+.preview-hint kbd { font: 11px/1 var(--font-mc); padding: 2px 5px; border: 1px solid var(--input-border); border-radius: 4px; background: var(--surface-alt); color: var(--text-secondary); }
+.preview-hint.error { color: var(--danger-text); font-weight: 600; white-space: normal; text-align: right; }
+/* What Enter does to each: new (accent), another level or a replacement (the warning colours), the same (quiet), refused (the danger colours). The badge sits under the name. */
+.pv-badge { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 9px; font: 11px/15px var(--font-ui); white-space: normal; max-width: 100%; }
+.preview-row .ench-title { flex-direction: column; align-items: flex-start; gap: 2px; }
+.pv-new { background: var(--accent-bg); border-color: var(--accent); color: var(--accent-text); }
+.pv-change, .pv-replace { background: var(--warning-bg); border-color: var(--warning-text); color: var(--warning-text); }
+.pv-replace::before { content: "\21c4"; font-size: 12px; }
+.pv-same { color: var(--text-muted); }
+.pv-refused { background: var(--danger-bg); border-color: var(--danger-text); color: var(--danger-text); }
+.pv-refused::before { content: "\2298"; font-size: 12px; }
+.preview-row.refused { background: var(--danger-bg); box-shadow: inset 3px 0 0 var(--danger-text); }
+.preview-row.refused::after { display: none; }
+.preview-row.refused .ench-title, .preview-row.refused .ench-cost-col { opacity: 0.6; }
+.preview-row.refused .pv-badge { opacity: 1; }
+.preview-row.refused .level-bar { opacity: 0.35; filter: grayscale(1); }
+.preview-row.shake { animation: pv-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes pv-shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
+
+/* One-line rows on a phone: the name on the left with its cost under it, a compact bar on the right (the bar's column is five segments wide, so a one-slot bar starts
+   where the others do); the description stays behind a long press. */
+@media (max-width: 599px) {
+    .ench-row {
+        grid-template-columns: minmax(0, 1fr) 120px 22px; grid-template-areas: "name bar clear" "cost bar clear";
+        row-gap: 0; column-gap: 6px; align-items: center; min-height: 44px; padding: 4px 2px 4px 8px;
+    }
+    .ench-row > .ench-cost-col { align-self: start; text-align: left; padding-left: 29px; font-size: 12px; line-height: 1.1; }
+    .ench-row:not(.chosen) > .ench-cost-col { display: none; }
+    .ench-row .level-bar { --seg: 24px; grid-auto-rows: 28px; height: calc(var(--rows, 1) * 28px); }
+    .ench-row .level-seg { font-size: 11px; }
+    .ench-row .ench-name { grid-template-columns: 22px minmax(0, 1fr); align-items: center; }
+    .ench-row .ench-title { font-size: 13px; }
+}
+@media (hover: none) {
+    .ench-row .ench-desc { display: none; }
+    .ench-row.show-desc .ench-desc {
+        display: block; position: absolute; z-index: 20; left: 8px; right: 8px; top: calc(100% - 4px); margin: 0; padding: 5px 8px; border: 1px solid var(--border-strong);
+        border-radius: 6px; background: var(--surface); color: var(--text-secondary); box-shadow: var(--shadow-pop); pointer-events: none;
+    }
+}
+
+/* The step hotbar, under the toolbar: one row that scrolls sideways and sticks under the item bar while the steps scroll; the edge fades where slots are out of view (Results.js watchHotbar). */
+.hotbar-bar { position: sticky; top: var(--dock-h, 0px); z-index: 6; margin: 4px -4px 0; padding: 4px 4px 6px; background: var(--surface); }
+.hotbar-scroll {
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+    --fade-left: 0px; --fade-right: 0px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent 100%);
+}
+.hotbar-scroll::-webkit-scrollbar { display: none; }
+.hotbar-scroll .step-hotbar { flex-wrap: nowrap; width: max-content; max-width: none; }

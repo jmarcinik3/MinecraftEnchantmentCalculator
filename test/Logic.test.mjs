@@ -10,7 +10,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 // data: URLs too (a data: URL has no folder to resolve "./" against).
 const moduleUrl = path => "data:text/javascript," + encodeURIComponent(read(path)
     .replace(/from "\.\/([A-Za-z]+\.js)"/g, (_, file) => `from "${moduleUrl("../js/" + file)}"`));
-const { createLogic, clampCopies, priorWorkPenalty, MAX_STEP_LEVELS, editionMetadata, levelTrack, anvilBreakChance, cleanName, MAX_NAME_LENGTH, MAX_COPIES, normalizePriority, movePriority, clampStepLimit, maxPriorWork, searchSize, MAX_GROUPS, CRITERIA, EDITIONS, MOD_IDS, withMods, modNames, linkMods, linkEdition, roman, MAX_PRIOR_WORK, applyRename, experienceFromLevel, LINK_RENAMES, wholeNumber } = await import(moduleUrl("../js/Logic.js"));
+const { createLogic, clampCopies, priorWorkPenalty, MAX_STEP_LEVELS, editionMetadata, anvilBreakChance, cleanName, MAX_NAME_LENGTH, MAX_COPIES, normalizePriority, movePriority, clampStepLimit, maxPriorWork, searchSize, MAX_GROUPS, CRITERIA, EDITIONS, MOD_IDS, withMods, modNames, linkMods, linkEdition, roman, MAX_PRIOR_WORK, applyRename, experienceFromLevel, LINK_RENAMES, wholeNumber } = await import(moduleUrl("../js/Logic.js"));
 const meta = JSON.parse(read("../json/metadata.json"));
 const { TEXT, LANGUAGES, SEARCH_NAMES, compileText, setText } = await import(moduleUrl("../js/Text.js"));
 const TEXTS = Object.fromEntries(Object.keys(LANGUAGES).map(code => [code, JSON.parse(read(`../json/text/${code}.json`))]));
@@ -217,7 +217,7 @@ test("text templates fill in values, plurals and lists in the language's way", (
     assert.strictEqual(english.results.round({ number: 2, steps: 3 }), "Round 2 · any order");
     assert.strictEqual(english.books.fix_replaces({ names: ["A", "B", "C"] }), "Replaces A, B, and C, no longer needed");
     assert.strictEqual(spanish.books.fix_replaces({ names: ["A", "B"] }), "Sustituye a A y B, que ya no hacen falta");
-    assert.strictEqual(spanish.ranking.level_short_of({ short: 1, needed: 9 }), "Falta 1 nivel: este orden necesita 9");
+    assert.strictEqual(spanish.books.merge_levels({ levels: 1 }), "1 nivel al combinar");
     assert.strictEqual(english.names.items.boots, "Boots"); // names are kept as they are
     // TEXT is filled in place, so modules holding it see the language change.
     const held = TEXT;
@@ -234,19 +234,6 @@ test("names come from the language's text, in every helper", () => {
     assert.strictEqual(logic.displayName("protection", 4), "Protection IV");
     assert.strictEqual(createLogic(meta).itemName("boots"), "boots"); // no names: the namespace
     assert.ok(logic.isItem("boots") && !logic.isItem("boot"));
-});
-
-test("level track: the level before and after each step, and what is short", () => {
-    assert.deepStrictEqual(levelTrack([3, 5, 10], 30), {
-        steps: [{ before: 30, after: 27, short: 0 }, { before: 27, after: 22, short: 0 }, { before: 22, after: 12, short: 0 }],
-        end: 12, short: 0
-    });
-    // 4 short at the last step, then 0 left; starting at 18 (the total) would be enough.
-    const short = levelTrack([3, 5, 10], 14);
-    assert.deepStrictEqual(short.steps[2], { before: 6, after: 0, short: 4 });
-    assert.strictEqual(short.short, 4);
-    assert.strictEqual(levelTrack([3, 5, 10], 18).short, 0);
-    assert.strictEqual(levelTrack([2], "").steps[0].short, 2); // blank counts as 0
 });
 
 test("anvil break chance: 3 or more damages at 12% per use", () => {

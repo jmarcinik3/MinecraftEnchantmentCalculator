@@ -2,7 +2,7 @@
 import { EDITIONS, roman, sameLevels, enchantmentList } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { conflicts_toggled, item_menu_open, language, logic, setConflictsToggled, setItemMenuOpen, setWantedReshaped, state, wanted_reshaped } from "./Store.js";
-import { $, ICON, afterAnimation, closeDetails, closeOnOutside, enchLine, focusState, onViewportChange, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
+import { $, ICON, afterAnimation, showToast, closeDetails, closeOnOutside, enchLine, focusState, onViewportChange, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
 import { hoverProgress, last_result, running, searchShare, searchShown } from "./Calc.js";
 import { changeLines, closeRow, easeHeight, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, growSmoothly, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
 import { anvilCell, foldIcon } from "./Results.js";
@@ -219,15 +219,21 @@ export function setupItemDock() {
     const narrow = matchMedia("(max-width: 1359px)");
     let geo = null, shown = 0, following = false, last_frame = 0;
     const past = () => -sentinel.getBoundingClientRect().top;
+    // The change starts once the tall card's tooltip has scrolled up to where the bar's tooltip is (not as soon as the card reaches the window's top): until then the card
+    // scrolls away as it always did. `lead`: how far above the window's top the tall card is then (the dock sticks that far up, and eases down to 0 as the card becomes the bar).
+    // The dock is `dock_offset` below the sentinel when it is not stuck (measured in `measure`).
+    let lead = 0, dock_offset = 0;
+    const start = () => (geo ? dock_offset + lead : 0);
     const target = () => {
         if (item_menu_open) return 0; // (the item grid is open in the card: it stays the full card while you scroll to an item)
-        const p = Math.min(1, Math.max(0, past() / DOCK_RANGE));
+        const p = Math.min(1, Math.max(0, (past() - start()) / DOCK_RANGE));
         return motionOk() ? p : (p >= 0.5 ? 1 : 0);
     };
     const parts = () => {
         const item = $("#item");
         return {
             item,
+            tip: item.querySelector(".wanted-preview .mc-tooltip"), mini_tip: item.querySelector(".item-mini .mini-text"), // the tooltip's box in each form
             slot: item.querySelector(".wanted-preview .item-menu-button"), // the slot with its menu caret, which fades
             name: item.querySelector(".wanted-preview .mc-name"),
             cost: item.querySelector(".wanted-preview .cost-line:not(.idle)"),
@@ -373,7 +379,7 @@ export function setupItemDock() {
         if (!state.item || dock.hidden || !narrow.matches) {
             // (a window widened past the narrow layout mid-morph: everything the morph moved, hid or laid over the card goes back first)
             if ($("#item")) clear(parts());
-            geo = null; dock.style.height = ""; return;
+            geo = null; dock.style.height = ""; dock.style.top = ""; return;
         }
         const P = parts();
         // (Measuring shrinks the dock for a moment, and near the page's foot WebKit pulls the scroll up to fit, then keeps it there: put it back.)
@@ -381,19 +387,27 @@ export function setupItemDock() {
         clear(P);
         dock.classList.remove("condensed");
         dock.style.height = "";
+        // Where the dock sits when it is not stuck, below the sentinel (it is made a plain block for a moment: sticking moves it).
+        const position = dock.style.position, top = dock.style.top;
+        dock.style.position = "relative";
+        dock.style.top = "";
+        dock_offset = dock.getBoundingClientRect().top - sentinel.getBoundingClientRect().top;
+        dock.style.position = position;
+        dock.style.top = top;
         const base = () => P.item.getBoundingClientRect();
         const rel = el => {
             if (!el || !el.getClientRects().length) return null; // (not offsetWidth: an <svg> has none)
             const r = el.getBoundingClientRect(), b = base();
             return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
         };
-        const full = { dock_h: dock.offsetHeight, item_h: P.item.offsetHeight, slot: rel(P.slot), reset: rel(P.reset), reset_icon: rel(P.reset && P.reset.querySelector(".reset-icon")), steps: rel(P.steps) };
+        const full = { dock_h: dock.offsetHeight, item_h: P.item.offsetHeight, tip: rel(P.tip), slot: rel(P.slot), reset: rel(P.reset), reset_icon: rel(P.reset && P.reset.querySelector(".reset-icon")), steps: rel(P.steps) };
         dock.classList.add("condensed");
         const row = rel(P.row);
-        const cond = { item_h: P.item.offsetHeight, slot: rel(P.mini_slot), reset: rel(P.mini_reset), reset_icon: rel(P.mini_reset && P.mini_reset.querySelector(".reset-icon")), steps: rel(P.mini_steps), row, row_w: P.row.offsetWidth };
+        const cond = { item_h: P.item.offsetHeight, tip: rel(P.mini_tip), slot: rel(P.mini_slot), reset: rel(P.mini_reset), reset_icon: rel(P.mini_reset && P.mini_reset.querySelector(".reset-icon")), steps: rel(P.mini_steps), row, row_w: P.row.offsetWidth };
         dock.classList.remove("condensed");
         dock.style.height = full.dock_h + "px";
         geo = { full, cond, border: P.item.clientLeft };
+        lead = full.tip && cond.tip ? Math.max(0, Math.round(full.tip.y - cond.tip.y)) : 0;
         if (scrollY !== scroll) scrollTo(scrollX, scroll);
     };
     const move = (el, from, to, s) => {
@@ -401,7 +415,30 @@ export function setupItemDock() {
         el.style.transformOrigin = "0 0";
         el.style.transform = `translate(${(to.x - from.x) * s}px, ${(to.y - from.y) * s}px) scale(${1 + (to.h / from.h - 1) * s})`;
     };
+    // The dock is sticky and keeps its clip's full size, so the card's visible box shrinks while the section under it would only scroll: the distance between them would
+    // grow. The dock's height in the page's flow gives up what the box gives up, less what the page has scrolled since the dock stuck (`stuck`: it sticks once the sentinel is
+    // `dock_offset` above the window's top, its place when not stuck measured in `measure`), so the section under the card keeps the same distance from its bottom through the whole
+    // change, in both directions and wherever a scroll stops. It never shortens the page below the scroll or below
+    // the room the change needs (the foot of a short page).
+    const flowHeight = e => {
+        e = Math.min(1, Math.max(0, e));
+        const s = e * e * (3 - 2 * e);
+        // The dock's top is `-lead * (1 - s)` while it sticks (eased like the tooltip's box, so the tooltip's top never moves), so it sticks once the page has scrolled `start() - lead * s`; from there the box's bottom and the section under it
+        // move together (`past - start`), less what the box gave up (`s`) and what the dock rose by (`lead * s`). `e` is the form shown, which chases the scroll, so a scroll that
+        // runs ahead of it (the wheel) keeps the distance too, and lets go of it only as the card finishes (the cap).
+        const x = item_menu_open ? 0 : past() - start();
+        const stuck = Math.min(DOCK_RANGE + 400 * (1 - e), Math.max(-lead * s, x));
+        const height = geo.full.dock_h - (geo.full.item_h - geo.cond.item_h) * s + lead * s + stuck;
+        // The page keeps room to scroll through the whole change, as it has with the dock at full height (the foot of a short page: there the card ends up condensed, not tall): the
+        // height never goes below what that takes, or the page's foot would sit inside the change and the scroll and the height would push each other.
+        const rest = document.body.offsetHeight - dock.offsetHeight; // (the page without the dock)
+        const room = Math.min(geo.full.dock_h, DOCK_RANGE + innerHeight - rest);
+        return Math.max(height, room, scrollY + innerHeight - rest);
+    };
+    // The dock sticks `lead` above the window's top while the card is tall, and at the top once it is the bar.
+    const stick = e => { e = Math.min(1, Math.max(0, e)); dock.style.top = (lead ? -Math.round(lead * (1 - e * e * (3 - 2 * e)) * 100) / 100 + "px" : ""); };
     const apply = e => {
+        if (geo) stick(e); else dock.style.top = "";
         if (!geo) {
             dock.classList.toggle("condensed", Boolean(state.item) && past() > 0);
             setDockHeight(0);
@@ -411,6 +448,7 @@ export function setupItemDock() {
         if (e <= 0 || e >= 1) {
             clear(P);
             dock.classList.toggle("condensed", e >= 1);
+            dock.style.height = flowHeight(e) + "px";
             setDockHeight(e >= 1 ? geo.cond.item_h : 0);
             return;
         }
@@ -454,7 +492,13 @@ export function setupItemDock() {
             flyer.style.color = `color-mix(in srgb, ${colors.from} ${(1 - s) * 100}%, ${colors.to})`;
             flyer.style.textShadow = s < 0.5 ? colors.shadow_from : colors.shadow_to;
         }
-        for (const el of P.fade_out) el.style.opacity = Math.max(0, 1 - 2 * s);
+        // What is above the tooltip only fades: the dock's rise (`lead * s`) and its stick (the scroll since it started) are taken back, so each element keeps moving with the page
+        // as it scrolled, not with the bar.
+        const carry = -(Math.max(0, past() - start()) + lead * s);
+        for (const el of P.fade_out) {
+            el.style.opacity = Math.max(0, 1 - 2 * s);
+            if (el !== P.tip && !el.classList.contains("item-menu-caret")) el.style.transform = `translateY(${carry}px)`;
+        }
         for (const el of P.fade_in) el.style.opacity = Math.max(0, 2 * s - 1);
         if (P.mini_slot) P.mini_slot.style.opacity = 0;
         if (!frames) makeFrames(P);
@@ -485,6 +529,7 @@ export function setupItemDock() {
             to_el.style.opacity = 0;
             if (key === "reset" && P.reset_label) P.reset_label.style.opacity = Math.max(0, 1 - 2 * s); // the words fade as the box closes round the arrow
         }
+        dock.style.height = flowHeight(e) + "px";
         setDockHeight(cond.item_h);
     };
     const follow = now => {
@@ -517,6 +562,7 @@ export function setupItemDock() {
         clearTimeout(settle_timer);
         settle_timer = setTimeout(settle, DOCK_SETTLE_MS);
         if (!geo || !motionOk()) { shown = target(); apply(shown); return; }
+        dock.style.height = flowHeight(shown) + "px"; // (the sections under the card follow the scroll in this very frame; the card's own form chases it in `follow`)
         if (!following) { following = true; requestAnimationFrame(follow); }
     }, { passive: true });
     narrow.addEventListener("change", syncDock);
@@ -686,6 +732,12 @@ function wantedList() {
     // side" card stays whole when any of its options match, a bracket keeps just the matching rows, and a mod's section opens.
     const query = plain(wanted_query);
     const matches = searchMatcher() || (() => true);
+    // The funnel button: just the chosen enchantments, in one plain list (no sections, no "Conflicts with" badge), by name.
+    if (chosen_only) {
+        const picked = Object.keys(state.wanted).filter(ns => logic.applicable(state.item).includes(ns) && matches(ns))
+            .sort((a, b) => logic.enchName(a).localeCompare(logic.enchName(b), localeOf(language)));
+        return { list: h("div", { class: "wanted-list chosen-list" }, picked.length ? picked.map(ns => wantedRow(ns, short.get(ns))) : h("p", { class: "hint" }, query ? TEXT.wanted.search_none : TEXT.wanted.nothing_chosen)), mod_boxes: [] };
+    }
     const shown = group => {
         if (!query) return group;
         const hits = group.members.filter(matches);
@@ -807,6 +859,23 @@ function wantedList() {
 // What is typed in section 1's search box (kept across redraws and items), and the text without case or accents.
 let wanted_query = "";
 
+// The funnel button's state: only the chosen enchantments (kept in this browser).
+const CHOSEN_ONLY_STORAGE_KEY = "enchantment-calculator-chosen-only";
+let chosen_only = readStorage(CHOSEN_ONLY_STORAGE_KEY, false) === true;
+
+// A tap and hold on a touch screen: `fn` after 450ms, unless the finger moves or lifts first (`el.long_press` stamps it, so the click that follows is ignored).
+function longPress(el, fn) {
+    let timer = 0;
+    const stop = () => clearTimeout(timer);
+    el.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "touch") return;
+        stop();
+        timer = setTimeout(() => { el.long_press = Date.now(); fn(); }, 450);
+    });
+    for (const type of ["pointerup", "pointercancel", "pointermove", "pointerleave"]) el.addEventListener(type, stop);
+}
+const justHeld = el => el.long_press && Date.now() - el.long_press < 800;
+
 // The test the search applies to an enchantment (its name or description has the typed text), or null with no search.
 function searchMatcher() {
     const query = plain(wanted_query);
@@ -906,8 +975,17 @@ function wantedSearch() {
         // (Disabled once it has cleared everything, so the focus goes to the search box beside it, not the page's top.)
         onclick: () => { const had = document.activeElement?.classList.contains("clear-all"); state.wanted = {}; commit(); if (had) document.querySelector("#wanted .wanted-search")?.focus(); }
     }, clearIcon());
-    return h("div", { class: "search-row" }, searchInput(),
-        h("span", { class: "fold-buttons" }, clear, toggle, groupLegend()));
+    // The filter funnel: hollow while the list shows everything, solid while it shows only the chosen enchantments.
+    const filter = h("button", {
+        type: "button", class: "icon-btn chosen-filter" + (chosen_only ? " on" : ""), "data-focus": "chosen-filter", "aria-pressed": String(chosen_only),
+        title: chosen_only ? TEXT.wanted.filter_chosen_on : TEXT.wanted.filter_chosen, "aria-label": TEXT.wanted.filter_chosen,
+        onclick: () => { chosen_only = !chosen_only; writeStorage(CHOSEN_ONLY_STORAGE_KEY, chosen_only); renderWanted(); }
+    }, svgIcon("0 0 16 16", [["path", { d: "M2 3h12l-4.6 5.6V13l-2.8 1.4V8.6z" }]],
+        chosen_only ? { fill: "currentColor", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" } : { fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" }));
+    // What Enter would add, as cards, under the box.
+    const preview = h("div", { class: "search-preview", role: "status", "aria-live": "polite" });
+    fillTypedPreview(preview);
+    return h("div", { class: "search-row" }, searchInput(), h("span", { class: "fold-buttons" }, filter, clear, toggle, groupLegend()), preview);
 }
 
 // A small × in a circle: Remove all.
@@ -915,11 +993,50 @@ function clearIcon() {
     return svgIcon("0 0 16 16", ["M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13", "M5.5 5.5l5 5M10.5 5.5l-5 5"].map(d => ["path", { d }]), { class: "clear-icon", "aria-hidden": "true" });
 }
 
+// The box's text fades out at an end where more of it lies out of sight (a long text, or the caret in the middle of one), as the item bar's list and the Tree's captions do.
+function fadeSearchEnds(input) {
+    const update = () => {
+        const more_right = input.scrollLeft + input.clientWidth < input.scrollWidth - 1;
+        input.style.setProperty("--fade-left", input.scrollLeft > 0 ? "22px" : "0px");
+        input.style.setProperty("--fade-right", more_right ? "22px" : "0px");
+    };
+    for (const type of ["input", "scroll", "focus", "blur", "keyup", "click"]) input.addEventListener(type, update);
+    if (typeof ResizeObserver === "function") new ResizeObserver(update).observe(input);
+    requestAnimationFrame(update);
+    return input;
+}
+
 function searchInput() {
-    return h("input", {
+    return fadeSearchEnds(h("input", {
         type: "search", class: "wanted-search", value: wanted_query, placeholder: TEXT.wanted.search, "aria-label": TEXT.wanted.search, "data-focus": "wanted-search",
+        // Enter adds what is typed ("prot 4, mending", "thorns III": each piece through parseBooks, the max level when none is typed) and clears the box. Incompatible
+        // enchantments typed together are not added at all: the cards involved shake, a toast says why, and the text stays.
+        onkeydown: event => {
+            if (event.key !== "Enter" || !event.target.value.trim()) return;
+            event.preventDefault();
+            const { next, picks } = typedPicks(event.target.value);
+            const refused = picks.filter(pick => pick.refused);
+            if (refused.length) {
+                const involved = new Set(refused.flatMap(pick => [pick.ns, ...pick.refused]));
+                for (const row of document.querySelectorAll("#wanted .preview-row")) {
+                    if (!involved.has(row.dataset.ns)) continue;
+                    row.classList.remove("shake");
+                    void row.offsetWidth; // (restarts the shake)
+                    row.classList.add("shake");
+                    setTimeout(() => row.classList.remove("shake"), 600);
+                }
+                showToast(TEXT.wanted.add_refused_toast({ pairs: refused.map(pick => TEXT.wanted.add_conflict_pair({ name: logic.enchName(pick.ns), others: pick.refused.map(logic.enchName) })) }), null, 6000);
+                return;
+            }
+            if (!picks.length) return;
+            wanted_query = "";
+            state.wanted = next;
+            commit();
+            document.querySelector("#wanted .wanted-search")?.focus();
+        },
         oninput: event => {
             wanted_query = event.target.value;
+            fillTypedPreview(document.querySelector("#wanted .search-preview"));
             const section = document.querySelector("#wanted");
             const before = section.getBoundingClientRect().height; // (the list filters, and the section eases to its new height)
             const { list, mod_boxes } = wantedList();
@@ -930,7 +1047,7 @@ function searchInput() {
             restoreConflicts();
             growSmoothly(section, before, { duration: 200, easing: "ease-out" });
         }
-    });
+    }));
 }
 
 // "Conflicts with N" chips on the rows of a conflict bracket. Hovering (or keyboard-focusing) a chip lights the rows it
@@ -1022,7 +1139,7 @@ export function setupConflictTips() {
 // The conflict brackets the user folded (by their first enchantment), in this visit.
 const folded_groups = new Set();
 // A Pick one or nested group is a subsection under its section (Enchantments, a mod's), folded away by its header (kept across redraws).
-const closed_groups = new Set();
+const closed_groups = new Set(["curses"]); // (the Curses group starts folded)
 function groupFold(title, key, content) {
     const remember = open => {
         if (wanted_query.trim()) return; // opened by the search, not by the user
@@ -1640,10 +1757,12 @@ function wantedRow(ns, short = null, chip = false) {
 
     // In a conflict bracket: a chip with how many it conflicts with (hover it for which).
     const rivals = chip ? logic.conflictsWith(ns, state.item).length : 0;
-    return h("div", { "data-ns": ns, class: "ench-row" + (blocker ? " conflict" : "") + (chosen ? " chosen" : "") + (logic.isCurse(ns) ? " curse" : "") },
+    const max = logic.maxLevel(ns);
+    const row = h("div", { "data-ns": ns, class: "ench-row" + (blocker ? " conflict" : "") + (chosen ? " chosen" : "") + (logic.isCurse(ns) ? " curse" : "") },
         // Columns (CSS grid, so every row lines up): the name with what it does under it,
         // the cost once chosen, the level bar, and a × that clears it.
-        h("div", { class: "ench-name" },
+        // A tap on the name or the book sets the max level, and a second tap clears it (the level bar still sets the others).
+        h("div", { class: "ench-name", onclick: event => { if (event.target.closest("button, a") || justHeld(row)) return; setWanted(ns, chosen ? 0 : max); } },
             // A small enchanted book that glints once the enchantment is chosen.
             h("span", { class: "ench-book" + (chosen ? " lit" : ""), "aria-hidden": "true" }, h("img", { src: "img/book.svg", alt: "" })),
             h("span", { class: "ench-title" },
@@ -1668,6 +1787,9 @@ function wantedRow(ns, short = null, chip = false) {
             }
         }, ICON.close()) : h("span", { class: "ench-clear-slot" })
     );
+    // On a phone the description (one line of rows) stays behind a long press on the name.
+    longPress(row.querySelector(".ench-name"), () => { for (const other of document.querySelectorAll("#wanted .ench-row.show-desc")) other.classList.remove("show-desc"); row.classList.add("show-desc"); });
+    return row;
 }
 
 // The levels as one bar of joined segments (I up to the max) that fill up to the chosen
@@ -1678,17 +1800,19 @@ function wantedRow(ns, short = null, chip = false) {
 export function levelBar(ns, chosen, blockers, onChoose = level => setWanted(ns, level), focus = "bar-") {
     const max = logic.maxLevel(ns);
     const segments = [];
+    // Section 1's rows only (the entry menu's bars keep their shape): an enchantment whose max is I (Mending, the curses, Silk Touch) is one slot, lit while it is on.
+    const one = focus === "bar-" && max === 1;
     for (let level = 1; level <= max; level++) segments.push(h("span", { class: "level-seg", "data-level": level }, roman(level)));
     const bar = h("div", {
-        class: "level-bar", role: "slider", tabindex: "0", "data-focus": focus + ns,
+        class: "level-bar" + (one ? " one-level short" : ""), role: "slider", tabindex: "0", "data-focus": focus + ns,
         "aria-label": TEXT.wanted.level_label({ name: logic.enchName(ns) }),
         "aria-valuemin": "0", "aria-valuemax": String(max),
         title: blockers.length ? TEXT.wanted.replaces({ name: blockers.map(logic.enchName) }) : null,
         // Five levels to a row: a longer bar (Dullness goes to X) wraps onto more rows.
-        style: `--rows: ${Math.ceil(max / 5)}`
+        style: `--rows: ${Math.ceil(max / 5)}; --cols: ${Math.min(5, max)}`
     }, segments,
     // The levels this enchantment doesn't have in its last row: a faint empty track, so every bar is the same width.
-    Array.from({ length: Math.ceil(max / 5) * 5 - max }, () => h("span", { class: "level-gap", "aria-hidden": "true" })));
+    Array.from({ length: one ? 0 : Math.ceil(max / 5) * 5 - max }, () => h("span", { class: "level-gap", "aria-hidden": "true" })));
 
     const show = level => {
         bar.setAttribute("aria-valuenow", String(level));
@@ -1740,4 +1864,67 @@ export function levelBar(ns, chosen, blockers, onChoose = level => setWanted(ns,
         cancel: () => show(chosen)
     });
     return bar;
+}
+
+
+// What Enter in the search box would add: each piece of the typed text ("prot 4, mending", "thorns III") through parseBooks (a name's start, then an optional level, Arabic or
+// Roman; the max when left out, cut to the max). `picks` are the enchantments in order (`was`: the level already chosen, `took`: the chosen enchantments it replaces; `refused`: the earlier
+// typed ones it conflicts with, so it can't be added with them, unless Allow conflicts is on), `bad` the pieces it can't read, `next` the choice as it would stand.
+function typedPicks(text) {
+    const next = { ...state.wanted };
+    const picks = [];
+    const bad = [];
+    for (const piece of text.split(/[,;+]+/).map(part => part.trim()).filter(Boolean)) {
+        const found = logic.parseBooks(piece, state.item);
+        if (found.unknown.length || !found.books.length) { bad.push(piece); continue; }
+        for (const [ns, level] of Object.entries(found.books[0])) {
+            const first = picks.filter(pick => !pick.refused && pick.ns !== ns && clashes(pick.ns, ns));
+            if (first.length) { picks.push({ ns, level, was: state.wanted[ns] || 0, took: [], refused: first.map(pick => pick.ns) }); continue; }
+            const took = [];
+            for (const other of Object.keys(next)) {
+                if (!clashes(other, ns)) continue;
+                if (other in state.wanted) took.push(other);
+                delete next[other];
+            }
+            next[ns] = level;
+            picks.push({ ns, level, was: state.wanted[ns] || 0, took });
+        }
+    }
+    return { next, picks, bad };
+}
+
+// One enchantment to be added, as its card: the same row as the list's (book, name, "+N", level bar, here not clickable), with a badge for what Enter does to it:
+// "New" (not chosen now), "II -> IV" (chosen at another level), "Already chosen" (the same level), "Replaces X" (an incompatible chosen one goes) or "Not added" (it conflicts with an earlier typed one).
+function previewRow({ ns, level, was, took, refused }) {
+    const status = refused ? "refused" : took.length ? "replace" : !was ? "new" : was === level ? "same" : "change";
+    const label = {
+        refused: TEXT.wanted.add_refused({ names: (refused || []).map(logic.enchName) }), replace: TEXT.wanted.replaces({ name: took.map(logic.enchName) }),
+        new: TEXT.wanted.add_new, same: TEXT.wanted.add_same, change: roman(was) + " \u2192 " + roman(level)
+    }[status];
+    const bar = levelBar(ns, level, [], () => {}, "preview-bar-");
+    bar.tabIndex = -1;
+    return h("div", { class: "ench-row chosen preview-row" + (refused ? " refused" : "") + (logic.isCurse(ns) ? " curse" : ""), "data-ns": ns, "data-status": status },
+        h("div", { class: "ench-name" },
+            h("span", { class: "ench-book lit", "aria-hidden": "true" }, h("img", { src: "img/book.svg", alt: "" })),
+            h("span", { class: "ench-title" }, logic.enchName(ns), h("span", { class: "pv-badge pv-" + status }, label)),
+            logic.describe(ns) ? h("span", { class: "ench-desc", title: logic.describe(ns) }, logic.describe(ns)) : null),
+        h("span", { class: "ench-cost-col" }, h("span", { class: "anvil-cost ench-cost" }, TEXT.wanted.cost({ levels: logic.bookCost(ns, level) }))),
+        bar,
+        h("span", { class: "ench-clear-slot" }));
+}
+
+// Under the search box while what is typed would add something: those enchantments as cards, what can't be read, and the Enter hint (or why it won't add).
+function fillTypedPreview(box) {
+    if (!box) return;
+    const text = wanted_query.trim();
+    const { picks, bad } = text ? typedPicks(text) : { picks: [], bad: [] };
+    box.hidden = !picks.length && !bad.length;
+    if (box.hidden) { box.replaceChildren(); return; }
+    box.replaceChildren(
+        picks.length ? h("div", { class: "preview-rows" }, picks.map(previewRow)) : null,
+        h("div", { class: "preview-foot" },
+            ...bad.map(piece => h("span", { class: "preview-bad" }, "\u201c" + piece + "\u201d?")),
+            picks.some(pick => pick.refused)
+                ? h("span", { class: "preview-hint error" }, TEXT.wanted.add_conflict_hint)
+                : picks.length ? h("span", { class: "preview-hint" }, h("kbd", {}, "\u21b5 Enter"), " " + TEXT.wanted.add_enter_hint) : null));
 }
