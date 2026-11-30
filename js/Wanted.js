@@ -814,8 +814,8 @@ function animatePick(group, old) {
     if (getComputedStyle(group).borderColor !== old.border) group.animate([{ borderColor: old.border }, {}], { duration: 300, easing: "ease-out" });
 }
 
-// What a whole group is, by the first level of its conflict tree: "one" (every pair conflicts), "side" (the first level is a Pick a side: its
-// sides are parts that all conflict with each other, whatever is nested inside them) or "any" (the first level is parts that never conflict:
+// What a whole group is, by the first level of its conflict tree: "one" (every pair conflicts), "side" (the first level is a Pick a tree: its
+// lanes are parts that all conflict with each other, whatever is nested inside them) or "any" (the first level is parts that never conflict:
 // pick from any of them; a connected bracket never has this at the top, so it is only here for completeness).
 function groupKind(tree) {
     if (tree.kind === "each") return "any";
@@ -837,6 +837,19 @@ function wantedList() {
             .sort((a, b) => logic.enchName(a).localeCompare(logic.enchName(b), localeOf(language)));
         return { list: h("div", { class: "wanted-list chosen-list" }, picked.length ? picked.map(ns => wantedRow(ns, short.get(ns))) : h("p", { class: "hint" }, query ? TEXT.wanted.search_none : TEXT.wanted.nothing_chosen)), mod_boxes: [] };
     }
+    // The layers button: every applicable enchantment as a plain row, one fold per source (Minecraft first, then each mod by name), the curses in a
+    // fold of their own; no conflict groups.
+    if (by_mod) {
+        const all = logic.applicable(state.item).filter(matches);
+        const sorted = list => list.sort((a, b) => logic.enchName(a).localeCompare(logic.enchName(b), localeOf(language)));
+        const source_of = ns => logic.modOf(ns) || "";
+        const sources = [...new Set(all.filter(ns => !logic.isCurse(ns)).map(source_of))].sort((a, b) => (a !== "") - (b !== "") || a.localeCompare(b, localeOf(language)));
+        const fold = (label, key, list) => groupFold(TEXT.wanted.group_titled({ label, count: list.length }), key, h("div", { class: "by-mod-rows" }, list.map(ns => wantedRow(ns, short.get(ns), true))));
+        const folds = sources.map(source => fold(source || TEXT.wanted.source_minecraft, "by-mod|" + source, sorted(all.filter(ns => !logic.isCurse(ns) && source_of(ns) === source))));
+        const curses = sorted(all.filter(ns => logic.isCurse(ns)));
+        if (curses.length) folds.push(fold(TEXT.wanted.curses, "curses", curses));
+        return { list: h("div", { class: "wanted-list by-mod-list" }, folds.length ? folds : h("p", { class: "hint" }, TEXT.wanted.search_none)), mod_boxes: [] };
+    }
     const shown = group => {
         if (!query) return group;
         const hits = group.members.filter(matches);
@@ -856,7 +869,10 @@ function wantedList() {
         }
         const several = severalOf(group);
         if (several) {
-            const label = { one: TEXT.wanted.group_pick_one, side: TEXT.wanted.group_pick_side, any: TEXT.wanted.group_pick_part }[groupKind(several.tree)];
+            const kind = groupKind(several.tree);
+            const label = { one: TEXT.wanted.group_pick_one, side: TEXT.wanted[splitWords(splitHeight(several.tree))[0]], any: TEXT.wanted[splitWords(laneHeight(several.tree) + 1)[2]] }[kind];
+            // (A Pick any forest always has a fold of its own, in line with Curses, even as its section's only group.)
+            if (kind === "any") return groupFold(TEXT.wanted.group_titled({ label, count: members.length }), members[0], pickGroupsSection(members, several, short, label));
             return fold(TEXT.wanted.group_titled({ label, count: members.length }), members[0], pickGroupsSection(members, several, short, label));
         }
         if (members.length === 1) return wantedRow(members[0], short.get(members[0]));
@@ -961,6 +977,8 @@ let wanted_query = "";
 // The funnel button's state: only the chosen enchantments (kept in this browser).
 const CHOSEN_ONLY_STORAGE_KEY = "enchantment-calculator-chosen-only";
 let chosen_only = readStorage(CHOSEN_ONLY_STORAGE_KEY, false) === true;
+const BY_MOD_STORAGE_KEY = "enchantment-calculator-by-mod";
+let by_mod = readStorage(BY_MOD_STORAGE_KEY, false) === true; // the layers button: every enchantment by its source, no conflict groups
 
 // A tap and hold on a touch screen: `fn` after 450ms, unless the finger moves or lifts first (`el.long_press` stamps it, so the click that follows is ignored).
 function longPress(el, fn) {
@@ -999,7 +1017,9 @@ function setBracket(group, folded) {
 const showsNow = node => { for (let up = node.parentElement.closest("details"); up; up = up.parentElement.closest("details")) if (!foldTarget(up)) return false; return true; };
 function mostFolded() {
     const states = [...[...document.querySelectorAll(FOLDS)].filter(showsNow).map(details => foldTarget(details)),
-        ...[...document.querySelectorAll("#wanted .ench-group[data-group]")].filter(group => group.querySelector(":scope > .group-toggle") && showsNow(group)).map(group => !group.classList.contains("folded"))];
+        ...[...document.querySelectorAll("#wanted .ench-group[data-group]")].filter(group => group.querySelector(":scope > .group-toggle") && showsNow(group)).map(group => !group.classList.contains("folded")),
+        // (The lanes of the splits, Forest 1 to Leaf 2, count too.)
+        ...[...document.querySelectorAll("#wanted .side-lane")].filter(showsNow).map(lane => !lane.classList.contains("lane-folded"))];
     const open = states.filter(Boolean).length;
     return open < states.length - open;
 }
@@ -1030,6 +1050,14 @@ function foldWanted(open) {
     const brackets = [...document.querySelectorAll("#wanted .ench-group[data-group]")].filter(group => group.classList.contains("folded") === open && group.querySelector(":scope > .group-toggle"));
     const free = brackets.filter(group => !outer(group)).map(group => [group, group.getBoundingClientRect().height]);
     const run = () => { for (const [group, from] of free) easeHeight(group, from); };
+    // Every lane of the splits (forests to leaves) opens or folds with them, and stays so across redraws (`folded_lanes`).
+    for (const lane of document.querySelectorAll("#wanted .side-lane")) {
+        const title = lane.querySelector(":scope > .lane-title");
+        const key = title?.dataset.focus?.slice("lane-".length);
+        lane.classList.toggle("lane-folded", !open);
+        title?.setAttribute("aria-expanded", String(open));
+        if (key) { if (open) folded_lanes.delete(key); else folded_lanes.add(key); }
+    }
     if (open) {
         for (const details of changing) if (outer(details)) setFoldNow(details, true);
         for (const group of brackets) setBracket(group, false);
@@ -1051,11 +1079,11 @@ function groupLegend() {
     const item = (term, text) => h("span", { class: "legend-item" }, h("strong", {}, term), " ", text);
     const tip = infoTip("groups-legend", "?", TEXT.wanted.legend_label, [
         item(TEXT.wanted.group_pick_one, TEXT.wanted.legend_one),
-        item(TEXT.wanted.group_pick_side, TEXT.wanted.legend_side),
-        item(TEXT.wanted.group_pick_part, TEXT.wanted.legend_part),
+        item(TEXT.wanted.group_pick_tree + ", " + TEXT.wanted.group_pick_branch + ", " + TEXT.wanted.group_pick_twig + ", " + TEXT.wanted.group_pick_leaf, TEXT.wanted.legend_side),
+        item(TEXT.wanted.group_pick_forest, TEXT.wanted.legend_part),
         item(TEXT.wanted.group_pick_any, TEXT.wanted.legend_any),
         item("⇄", TEXT.wanted.legend_stray),
-        item(TEXT.wanted.group_side_n({ n: 1 }) + ", " + TEXT.wanted.group_part_n({ n: 2 }), TEXT.wanted.legend_badges)
+        item(TEXT.wanted.group_forest_n({ n: 2 }) + " › " + TEXT.wanted.group_tree_n({ n: 1 }) + " › " + TEXT.wanted.group_leaf_n({ n: 1 }), TEXT.wanted.legend_badges)
     ], "group-legend");
     tip.querySelector(".info-tip-bubble").setAttribute("role", "tooltip");
     floatBubble(tip);
@@ -1088,10 +1116,23 @@ function wantedSearch() {
         }
     }, svgIcon("0 0 16 16", [["path", { d: "M2 3h12l-4.6 5.6V13l-2.8 1.4V8.6z" }]],
         chosen_only ? { fill: "currentColor", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" } : { fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" }));
+    // The layers button: the conflict groups, or every enchantment by its source (Minecraft, each mod, the curses apart). Solid while by source.
+    const layers = h("button", {
+        type: "button", class: "icon-btn by-mod-toggle" + (by_mod ? " on" : ""), "data-focus": "by-mod", "aria-pressed": String(by_mod),
+        title: by_mod ? TEXT.wanted.by_mod_on : TEXT.wanted.by_mod, "aria-label": TEXT.wanted.by_mod,
+        onclick: () => {
+            const y = scrollY;
+            by_mod = !by_mod;
+            writeStorage(BY_MOD_STORAGE_KEY, by_mod);
+            renderWanted();
+            holdScroll(y, document.querySelector("#wanted"));
+        }
+    }, svgIcon("0 0 16 16", [["path", { d: "M8 2 1.5 5.2 8 8.4l6.5-3.2z" }], ["path", { d: "m1.5 8 6.5 3.2L14.5 8" }], ["path", { d: "m1.5 10.8 6.5 3.2 6.5-3.2" }]],
+        { fill: by_mod ? "currentColor" : "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round", "aria-hidden": "true" }));
     // What Enter would add, as cards, under the box.
     const preview = h("div", { class: "search-preview", role: "status", "aria-live": "polite" });
     fillTypedPreview(preview);
-    return h("div", { class: "search-row" }, searchInput(), h("span", { class: "fold-buttons" }, filter, clear, toggle, groupLegend()), preview);
+    return h("div", { class: "search-row" }, searchInput(), h("span", { class: "fold-buttons" }, layers, filter, clear, toggle, groupLegend()), preview);
 }
 
 // A small × in a circle: Remove all.
@@ -1662,10 +1703,29 @@ function askSavedMods() {
     loadSavedMods().then(any => { if (any) { renderItem(); renderWanted(); renderPresetsMenu(); } });
 }
 
-// The conflict tree of a bracket (Logic conflictTree) drawn as nested sections: one code for Pick a side, Pick any and their mixtures, nested or not. A "side" node is a Pick one
-// (all leaves) or a Pick a side (a lane for each part, holding that part's own groups); an "each" node is its loose enchantments in one
-// lane and its other parts as blocks. A stray (set apart so the rest splits) shows in every lane holding something it conflicts with,
+// The words of a split by how deep it sits: Pick a tree (Tree 1, Tree 2), inside a tree Pick a branch (Branch 1...), then Pick a twig, deeper Pick a leaf (Leaf 1...).
+// (A group whose first level is parts that never conflict is a Pick any forest: its parts are lanes Forest 1, Forest 2..., holding trees.)
+// The level words, named from the bottom up: the lowest split of a group is a Leaf, the one above it a Twig, then Branch, Tree and Forest
+// (anything higher stays Forest). [Pick a X, X N, Pick any X] for each.
+const SPLIT_WORDS = [["group_pick_leaf", "group_leaf_n", "group_pick_any_leaf"], ["group_pick_twig", "group_twig_n", "group_pick_any_twig"],
+    ["group_pick_branch", "group_branch_n", "group_pick_any_branch"], ["group_pick_tree", "group_tree_n", "group_pick_any_tree"],
+    ["group_pick_a_forest", "group_forest_n", "group_pick_forest"]];
+const splitWords = height => SPLIT_WORDS[Math.max(0, Math.min(height, SPLIT_WORDS.length) - 1)];
+// How many levels of lanes a section draws, counted as pickGroupsSection draws them: a lone enchantment or a Pick one 0; any other section
+// is a split, 1 more than the tallest of its lanes; a lane holding parts that never conflict ("each") draws each part as a section.
+const isPickOneNode = node => node.kind === "side" && node.children.every(child => child.kind === "leaf");
+const splitHeight = node => (node.kind === "leaf" || isPickOneNode(node) ? 0 : 1 + Math.max(0, ...node.children.map(laneHeight)));
+const laneHeight = node => (node.kind === "each" ? Math.max(0, ...node.children.map(splitHeight)) : splitHeight(node));
+// The lanes (Tree 1, Tree 2 > Branch 1...) folded by the user: each is kept by its path and first enchantment, across redraws.
+const folded_lanes = new Set();
+
+// The conflict tree of a bracket (Logic conflictTree) drawn as nested sections: one code for Pick a tree, Pick any and their mixtures, nested or not. A "side" node is a Pick one
+// (all leaves) or a split (a lane for each part, holding that part's own subsections; Pick a tree, inside it Pick a branch, then Pick a leaf);
+// an "each" node is its loose enchantments in one subsection (Pick any, or Pick one when it is a single enchantment) beside its other parts
+// (Pick any first, then the Pick ones, then the splits). A stray (set apart so the rest splits) shows in every lane holding something it conflicts with,
 // marked with an arrow pair; its tooltip names everything it conflicts with, the lane's own first. Then the chosen rows once.
+// A lane's title is its badge with the whole path ("Tree 2 › Branch 2 › Leaf 1") and folds it. Subsections of one kind in a row share one header
+// (and Pick ones and Pick anys one box); a lane holding only subsections of one kind shows that label beside its badge.
 function pickGroupsSection(members, found, short, label) {
     const { tree, strays } = found;
     const chosen = ns => Boolean(state.wanted[ns]);
@@ -1679,8 +1739,8 @@ function pickGroupsSection(members, found, short, label) {
         const also = stray ? TEXT.wanted.group_stray_conflicts({ name: names([...here, ...all.filter(other => !here.includes(other))]) }) : null;
         // The tooltip is what the enchantment does; a stray adds everything it conflicts with. (No "Replaces ..." note.)
         const title = [logic.describe(ns), also].filter(Boolean).join("\n\n") || null;
-        // A stray fades while something it conflicts with is chosen (and the reverse is shown by that pick's own chip).
-        const faded = strays.includes(ns) && rivals.length > 0;
+        // An option fades while something it conflicts with is chosen (the reverse is shown by that pick's own chip).
+        const faded = rivals.length > 0;
         return h("button", {
             type: "button", class: "switch-option" + (stray ? " bridge" : "") + (chosen(ns) ? " selected" : "") + (faded ? " blocked" : ""),
             // A lane where exactly one can be taken is a set of radios; several (Pick any, a stray) are toggles.
@@ -1702,48 +1762,105 @@ function pickGroupsSection(members, found, short, label) {
             radios ? h("div", { class: "radios", role: "radiogroup", "aria-label": title }, radio_chips()) : ids.map(ns => chip(ns)),
             stray_chips);
     };
-    // `side`: the number of a side of a Pick a side (a badge and an accent bar mark the sides); `label`: the title is the section's own label.
-    const card = (title, children, ids, { side = 0, label = false, of = 0 } = {}) => h("div", {
-        class: "each-card" + (ids.some(chosen) ? " active" : "") + (side ? " side-lane" : ""),
-        ...(side ? { role: "group", "aria-label": TEXT.wanted.group_side_of({ n: side, total: of }) } : {})
-    },
-        title || side ? h("div", { class: "each-card-title" + (label ? " label-title" : "") }, side ? h("span", { class: "side-badge" }, TEXT.wanted.group_side_n({ n: side })) : null, title) : null,
-        children);
-    const block = (label, children) => h("div", { class: "cluster" }, label ? h("div", { class: "cluster-label" }, label) : null, h("div", { class: "each-cards" }, children));
-    // What fills a lane: a leaf is a chip, an "each" its own sections, a "side" a section.
-    const inside = node => (node.kind === "leaf" ? chips([node.ns], logic.enchName(node.ns)) : node.kind === "each" ? eachBlocks(node) : sideBlock(node));
-    // The loose enchantments of an "each" are a section labelled Pick any (as a Pick one is labelled Pick one), its other parts sections too.
-    // `top`: the parts are the group's first level, so each is marked "Part N" (a part is its loose Pick any, or one of its other sections).
-    function eachBlocks(node, top = false) {
-        const loose = node.children.filter(child => child.kind === "leaf").map(child => child.ns);
-        const parts = [
-            loose.length ? h("div", { class: "cluster" }, card(TEXT.wanted.group_pick_any, chips(loose, TEXT.wanted.group_pick_any), loose, { label: true })) : null,
-            ...node.children.filter(child => child.kind !== "leaf").map(part => sideBlock(part))
-        ].filter(Boolean);
-        return h("div", { class: "cluster-list" }, top
-            ? parts.map((part, index) => h("div", { class: "part-box", role: "group", "aria-label": TEXT.wanted.group_part_of({ n: index + 1, total: parts.length }) }, h("div", { class: "part-badge" }, TEXT.wanted.group_part_n({ n: index + 1 })), part))
-            : parts);
-    }
-    // `top`: the section is the whole group, whose header already names it ("Pick a side (25)"), so it has no label of its own.
-    function sideBlock(node, top = false) {
-        const ids = leavesOf(node);
-        if (node.children.every(child => child.kind === "leaf")) {
-            // A Pick one is one lane whose title is its label.
-            return h("div", { class: "cluster" }, card(top ? null : TEXT.wanted.group_pick_one, chips(ids, TEXT.wanted.group_pick_one, true), ids, { label: !top }));
+    // One enchantment alone is a Pick one too; shown with strays it is a Pick one unless its one shown stray goes with it (a Pick any).
+    const looseLabel = loose => {
+        if (loose.length !== 1) return TEXT.wanted.group_pick_any;
+        const shown = strays.filter(ns => !loose.includes(ns) && logic.conflicts(ns, loose[0]));
+        return shown.length === 1 && !logic.conflicts(shown[0], loose[0]) ? TEXT.wanted.group_pick_any : TEXT.wanted.group_pick_one;
+    };
+    // A subsection is { label, boxed, make(with_label) }: `make` draws its `.cluster`, with the label above it or without. `boxed` ones (Pick one,
+    // Pick any) can share a box with the ones beside them.
+    const pickCard = (children, text) => h("div", { class: "cluster" }, h("div", { class: "each-card" }, text ? h("div", { class: "each-card-title label-title" }, text) : null, children));
+    const pickOne = ids => ({ ids, label: TEXT.wanted.group_pick_one, boxed: true, make: show => pickCard(chips(ids, TEXT.wanted.group_pick_one, true), show && TEXT.wanted.group_pick_one) });
+    const pickAny = loose => {
+        const text = looseLabel(loose);
+        return { ids: loose, label: text, boxed: true, make: show => pickCard(chips(loose, text), show && text) };
+    };
+    const isPickOne = node => node.kind === "side" && node.children.every(child => child.kind === "leaf");
+    // A run of subsections: the first of a kind keeps its header, the next ones of that kind drop theirs (`same-kind`), and a run of Pick ones or
+    // Pick anys sits in one box. `bare`: no header at all (the lane's title already says it).
+    const clusters = (items, bare = false) => {
+        const out = [];
+        for (let from = 0; from < items.length;) {
+            let to = from + 1;
+            while (to < items.length && items[to].label === items[from].label) to++;
+            const run = items.slice(from, to).map((item, i) => {
+                const cluster = item.make(i === 0 && !bare);
+                if (i) cluster.classList.add("same-kind");
+                return cluster;
+            });
+            out.push(items[from].boxed && run.length > 1 ? h("div", { class: "kind-run" }, run) : run);
+            from = to;
         }
-        // The lone enchantments of a side all conflict with each other and the rest: one lane for them, then a lane for each other part.
+        return out.flat();
+    };
+    // The subsections inside a node: a "side" is one (a Pick one, or a split); an "each" is its loose enchantments' (Pick any), the Pick ones, then
+    // the splits, each kind in the tree's order. `path`: the lane titles above, `depth`: how many splits.
+    const sectionOf = (node, depth, path) => (isPickOne(node) ? pickOne(leavesOf(node)) : split(node, depth, path));
+    // (As thunks: a part is drawn once the path of the lane that holds it is known.)
+    const partsOf = (node, depth) => {
+        if (node.kind !== "each") return [{ ids: leavesOf(node), of: path => sectionOf(node, depth, path) }];
+        const loose = node.children.filter(child => child.kind === "leaf").map(child => child.ns);
+        const others = node.children.filter(child => child.kind !== "leaf").map((part, index) => ({ part, index, rank: isPickOne(part) ? 0 : 1 }))
+            .sort((a, b) => a.rank - b.rank || a.index - b.index).map(({ part }) => ({ ids: leavesOf(part), of: path => sectionOf(part, depth, path) }));
+        return [...(loose.length ? [{ ids: loose, of: () => pickAny(loose) }] : []), ...others];
+    };
+    const sectionsOf = (node, depth, path) => partsOf(node, depth).map(part => part.of(path));
+    // A lane: a button-like title (the chevron, its badge with the whole path, and the label of what it holds when that is all of one kind)
+    // that folds it, then its content. `content(here)`: { chips, label } (one enchantment) or { items, wrap } (subsections), given the lane's path.
+    const lane = (name, path, total, ids, content) => {
+        const here = [...path, name];
+        const { items = [], wrap = false, ...own } = content(here);
+        const lifted = items.length && items.every(item => item.label === items[0].label) ? items[0].label : own.label || null;
+        const list = clusters(items, Boolean(lifted));
+        const body = own.chips || (wrap ? h("div", { class: "cluster-list" }, list) : list);
+        const key = here.join(" › ") + "|" + ids[0];
+        const flip = () => {
+            const now = !card.classList.contains("lane-folded");
+            card.classList.toggle("lane-folded", now);
+            title.setAttribute("aria-expanded", String(!now));
+            if (now) folded_lanes.add(key); else folded_lanes.delete(key);
+            syncFoldToggle();
+        };
+        const title = h("div", {
+            class: "each-card-title lane-title", role: "button", tabindex: "0", "aria-expanded": String(!folded_lanes.has(key)), "data-focus": "lane-" + key,
+            onclick: flip, onkeydown: event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flip(); } }
+        }, h("span", { class: "fold-chevron", "aria-hidden": "true" }), h("span", { class: "side-badge" }, here.join(" › ")), lifted ? h("span", { class: "lane-label" }, lifted) : null);
+        const card = h("div", {
+            class: "each-card side-lane" + (ids.some(chosen) ? " active" : "") + (folded_lanes.has(key) ? " lane-folded" : ""), "data-depth": here.length,
+            role: "group", "aria-label": TEXT.wanted.group_lane_of({ name, total })
+        }, title, body);
+        return card;
+    };
+    // A split: a lane for each part (the lone enchantments of a side are a lane of their own, first).
+    function split(node, depth, path) {
+        const [pick_key, n_key] = splitWords(splitHeight(node));
         const lone = node.children.filter(child => child.kind === "leaf").map(child => child.ns);
-        // Each side is marked by its badge alone; what is inside says how to pick from it (a Pick one, a Pick any, or a single chip).
-        let side = 0;
         const rest = node.children.filter(child => child.kind !== "leaf");
         const total = (lone.length ? 1 : 0) + rest.length;
-        return block(top ? null : TEXT.wanted.group_pick_side, [
-            lone.length ? card(null, lone.length > 1 ? inside({ kind: "side", children: lone.map(ns => ({ kind: "leaf", ns })) }) : chips(lone, logic.enchName(lone[0])), lone, { side: ++side, of: total }) : null,
-            rest.map(child => card(null, inside(child), leavesOf(child), { side: ++side, of: total }))
-        ]);
+        let number = 0;
+        const next = () => TEXT.wanted[n_key]({ n: ++number });
+        const lanes = [];
+        if (lone.length === 1) lanes.push(lane(next(), path, total, lone, () => ({ chips: chips(lone, logic.enchName(lone[0])), label: looseLabel(lone) === TEXT.wanted.group_pick_one ? TEXT.wanted.group_pick_one : null })));
+        else if (lone.length) lanes.push(lane(next(), path, total, lone, () => ({ items: [pickOne(lone)] })));
+        for (const child of rest) lanes.push(lane(next(), path, total, leavesOf(child), here => ({ items: sectionsOf(child, depth + 1, here), wrap: child.kind === "each" })));
+        return {
+            ids: leavesOf(node), label: TEXT.wanted[pick_key], boxed: false,
+            make: show => h("div", { class: "cluster" }, show ? h("div", { class: "cluster-label" }, TEXT.wanted[pick_key]) : null, h("div", { class: "each-cards" }, lanes))
+        };
     }
+    // The group's first level: a Pick one or a split (whose header is the group's own, "Pick a tree (50)"), or parts that never conflict, each marked "Part N".
+    let top;
+    if (tree.kind === "each") {
+        // Parts that never conflict: a Pick any forest, each part a lane Forest N (its trees inside).
+        const parts = partsOf(tree, 0);
+        // (Named from the bottom up too: one level above the tallest part's splits.)
+        const [, part_n] = splitWords(laneHeight(tree) + 1);
+        const forests = parts.map((part, index) => lane(TEXT.wanted[part_n]({ n: index + 1 }), [], parts.length, part.ids, here => ({ items: [part.of(here)] })));
+        top = h("div", { class: "cluster-list" }, h("div", { class: "cluster" }, h("div", { class: "each-cards" }, forests)));
+    } else top = h("div", { class: "cluster-list" }, sectionOf(tree, 0, []).make(false));
     return h("div", { class: "ench-group exclusive pick-side pick-groups" + (members.some(chosen) ? " has-chosen" : ""), "data-side": members[0], role: "group", "aria-label": label },
-        h("div", { class: "cluster-list" }, tree.kind === "each" ? eachBlocks(tree, true) : sideBlock(tree, true)),
+        top,
         h("div", { class: "each-rows" }, members.filter(chosen).map(ns => wantedRow(ns, short.get(ns)))));
 }
 

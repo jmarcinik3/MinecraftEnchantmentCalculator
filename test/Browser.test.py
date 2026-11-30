@@ -1596,7 +1596,7 @@ def part_two_mods(browser, base):
     preset_names = lambda: p14.eval_on_selector_all("#item .preset-chips button, #item .presets button, #wanted .chip", "e => e.map(x => x.textContent.trim())")
     names_off = preset_names()
     p14.click("#options-menu summary")
-    check("the Mods row offers both mods", p14.locator('#limit-panel [data-focus^="mod-"]').count() == 2)
+    check("the Mods row offers every mod", p14.locator('#limit-panel [data-focus^="mod-"]').count() == 3)
     p14.click('#limit-panel [data-focus="mod-spellbound"]')
     p14.wait_for_selector('#wanted .mod-section[data-mod="Spellbound"]')
     check("a mod's note (loader and Minecraft version) is its row's hover tooltip once loaded", p14.locator("#limit-panel .mod-row[title]").count() == 1 and "Fabric, Minecraft 1.20.1" in p14.locator("#limit-panel .mod-row[title]").get_attribute("title"), p14.locator("#limit-panel .mod-row[title]").count())
@@ -1795,7 +1795,7 @@ def part_pick_each(browser, base):
     context, p20, errors20, _ = mocked_mod_page(browser, base, edges)
     section = p20.locator("#wanted .pick-groups")
     check("the hub is a side of its own, and the two groups it joins are Pick one sections in the other side",
-          [t.lower() for t in section.locator(".side-badge").all_inner_texts()] == ["side 1", "side 2"] and [t.lower() for t in section.locator(".label-title").all_inner_texts()] == ["pick one", "pick one"]
+          [t.lower() for t in section.locator(".side-badge").all_inner_texts()] == ["tree 1", "tree 2"] and [t.lower() for t in section.locator(".lane-label").all_inner_texts()] == ["pick one", "pick one"]
           and section.locator('.switch-option[data-opt="spellbound:h"]').count() == 1, section.inner_text())
     tip = section.locator(".switch-option", has_text="Mod H").first.get_attribute("title")
     check("a chip's tooltip is the enchantment's description, with no Replaces note", tip == "Test enchantment h", tip)
@@ -1832,8 +1832,8 @@ def part_pick_side(browser, base):
     context, p21, errors21, _ = mocked_mod_page(browser, base, edges, singles=["z"])  # (Mod Z gives the mod's section a second group, so each is a subsection)
     section = p21.locator("#wanted .pick-groups")
     check("each side is a Pick any lane marked by a badge, and no list of names is a title",
-          [t.lower() for t in section.locator(".label-title").all_inner_texts()] == ["pick any", "pick any"] and section.locator(".side-badge").count() == 2 and "Any of" not in section.inner_text())
-    check("the group is named Pick a side, with its size", section.locator("xpath=ancestor::details[contains(@class, 'group-fold')]/summary").inner_text().lower() == "pick a side (5)")
+          [t.lower() for t in section.locator(".lane-label").all_inner_texts()] == ["pick any", "pick any"] and section.locator(".side-badge").count() == 2 and "Any of" not in section.inner_text())
+    check("the group is named Pick a tree, with its size", section.locator("xpath=ancestor::details[contains(@class, 'group-fold')]/summary").inner_text().lower() == "pick a tree (5)")
     lane = lambda number: section.locator(".side-lane").nth(number)
     lane(0).locator(".switch-option").nth(0).click()
     lane(0).locator(".switch-option").nth(1).click()
@@ -1899,9 +1899,10 @@ def mocked_mod_page(browser, base, edges=None, item="sword", open_section=True, 
 def part_plain_bracket(browser, base):
     """a bracket that cannot be split even with three strays stays a plain Some conflict bracket: folding and the Conflicts with chip"""
     letters = "abcdefghijklmnop"
-    edges = {letters[i]: [letters[i + 1]] for i in range(15)}  # a path of sixteen: it needs four strays
+    edges = {letters[i]: [letters[i + 1]] for i in range(15)}  # a cycle of sixteen (no cut point, no hub): it needs four strays at once
+    edges["p"] = ["a"]
     context, p, errors, _ = mocked_mod_page(browser, base, edges)
-    check("a path of sixteen is a plain bracket", p.locator("#wanted .ench-group:not(.exclusive)").count() == 1 and p.locator("#wanted .pick-groups").count() == 0)
+    check("a cycle of sixteen is a plain bracket", p.locator("#wanted .ench-group:not(.exclusive)").count() == 1 and p.locator("#wanted .pick-groups").count() == 0)
     toggle = p.locator("#wanted .ench-group:not(.exclusive) > .group-toggle").first
     before = p.locator("#wanted .ench-group:not(.exclusive) >> nth=0 >> .ench-row:visible").count()
     toggle.click()
@@ -1947,9 +1948,9 @@ def part_several_groups(browser, base):
     context, p, errors, _ = mocked_mod_page(browser, base, edges)
     section = p.locator("#wanted .pick-groups")
     check("the bracket is one Several groups card, with the sides of its Pick a side marked",
-          section.count() == 1 and [t.lower() for t in section.locator(".side-badge").all_inner_texts()] == ["side 1", "side 2", "side 3"], section.locator(".side-badge").all_inner_texts())
+          section.count() == 1 and [t.lower() for t in section.locator(".side-badge").all_inner_texts()] == ["tree 1", "tree 2", "tree 3"], section.locator(".side-badge").all_inner_texts())
     check("Pick one and Pick any are labels inside the sides, and no side repeats a list of names as a title",
-          [t.lower() for t in section.locator(".label-title").all_inner_texts()] == ["pick one", "pick one", "pick any"] and "One of" not in section.inner_text() and "Any of" not in section.inner_text(), section.locator(".label-title").all_inner_texts())
+          [t.lower() for t in section.locator(".label-title, .lane-label").all_inner_texts()] == ["pick one", "pick one", "pick any"] and "One of" not in section.inner_text() and "Any of" not in section.inner_text(), section.locator(".label-title, .lane-label").all_inner_texts())
     headers = [h.lower() for h in p.eval_on_selector_all("#wanted .group-fold > summary", "e => e.map(x => x.textContent.trim())")]
     check("the game's list has a No conflicts (lone enchantments) and a Pick one subsection, named by type and size", len(headers) == 3 and headers[0].startswith("no conflicts (") and headers[1].startswith("pick one (") and headers[2].startswith("curses ("), headers)
     # Round 2: the curses fold like the other groups, and every fold marker is the one chevron.
@@ -2063,9 +2064,9 @@ def part_stray_groups(browser, base):
     context, p, errors, _ = mocked_mod_page(browser, base, edges, singles=["z"])  # (Mod Z gives the mod's section a second group, so each is a subsection)
     section = p.locator("#wanted .pick-groups")
     summary = section.locator("xpath=ancestor::details[contains(@class, 'group-fold')]/summary")
-    check("a group whose first level is parts that never conflict is named Pick any part, with its size", summary.inner_text().lower() == "pick any part (5)", summary.inner_text())
-    badges = [t.lower() for t in section.locator(".part-badge").all_inner_texts()]
-    check("its parts are marked Part 1, Part 2", badges == ["part 1", "part 2"], badges)
+    check("a group whose first level is parts that never conflict is named Pick any forest, with its size", summary.inner_text().lower() == "pick any forest (5)", summary.inner_text())
+    badges = [t.lower() for t in section.locator('.side-lane[data-depth="1"] > .lane-title .side-badge').all_inner_texts()]
+    check("its parts are lanes marked Forest 1, Forest 2", badges == ["forest 1", "forest 2"], badges)
     bridges = section.locator(".switch-option.bridge")
     stray_ns = bridges.first.get_attribute("data-opt")  # (which of the equally small choices is set apart is up to the grouping)
     stray = section.locator('.switch-option.bridge[data-opt="%s"]' % stray_ns)
@@ -2083,6 +2084,83 @@ def part_stray_groups(browser, base):
     check("no page errors with a stray", not errors, errors)
     context.close()
     return errors
+
+
+def part_forest_toggle(browser, base):
+    """Cut the bridges on the real hoe with Spellbound and Infinity Hoe: a Pick any forest with its own fold, Forest lanes holding trees and twigs, and the by-source toggle"""
+    context, p, errors = open_page(browser, base, viewport={"width": 1000, "height": 1000})
+    p.evaluate("async () => { const app = await import('/js/App.js'); await app.setMod('spellbound', true); await app.setMod('infinity_hoe', true); app.selectItem('hoe'); }")
+    p.wait_for_selector("#wanted .pick-groups")
+    settle(p)
+    section = p.locator("#wanted .pick-groups")
+    folds = p.locator("#wanted .group-fold > summary").all_inner_texts()
+    check("the 64 are one Pick any forest with a fold of its own, beside Curses", any(t.lower() == "pick any forest (64)" for t in folds) and any(t.lower().startswith("curses") for t in folds), folds)
+    badges = [t.lower() for t in section.locator(".side-badge").all_inner_texts()]
+    check("Forest lanes hold the trees, and a path starts with its forest", badges[:1] == ["forest 1"] and "forest 2" in badges and any(b.startswith("forest 2 › tree ") for b in badges) and any("twig" in b for b in badges), badges)
+    toggle = p.locator("#wanted .by-mod-toggle")
+    check("the layers button starts off", toggle.get_attribute("aria-pressed") == "false")
+    toggle.click(); settle(p)
+    check("it is pressed while on", p.locator("#wanted .by-mod-toggle").get_attribute("aria-pressed") == "true")
+    heads = [t.lower() for t in p.locator("#wanted .group-fold > summary").all_inner_texts()]
+    check("every enchantment is listed by source: Minecraft first, each mod, then Curses", heads == ["minecraft (5)", "infinity hoe (47)", "spellbound (18)", "curses (1)"], heads)
+    check("no conflict groups show", p.locator("#wanted .pick-groups").count() == 0 and p.evaluate("localStorage.getItem('enchantment-calculator-by-mod')") == "true")
+    p.fill("#wanted .wanted-search", "fortune"); settle(p)
+    check("the search filters the sources", all("(" in t for t in p.locator("#wanted .group-fold > summary").all_inner_texts()) and p.locator("#wanted .ench-row").count() >= 1)
+    p.fill("#wanted .wanted-search", ""); settle(p)
+    p.locator("#wanted .by-mod-toggle").click(); settle(p)
+    check("off again, the conflict groups return", p.locator("#wanted .pick-groups").count() == 1)
+    check("no page errors in the forest", not errors, errors)
+    context.close()
+
+
+def part_hub_tree(browser, base):
+    """The hub rule on the real Infinity Hoe: Pick a tree (50), lanes named by their whole path, folding from their titles, labels beside badges, shared headers and boxes"""
+    context, p, errors = open_page(browser, base, viewport={"width": 1000, "height": 1000})
+    p.evaluate("async () => { const app = await import('/js/App.js'); await app.setMod('infinity_hoe', true); app.selectItem('hoe'); }")
+    p.wait_for_selector("#wanted .pick-groups")
+    settle(p)
+    section = p.locator("#wanted .pick-groups")
+    summary = section.locator("xpath=ancestor::details[contains(@class, 'group-fold')]/summary")
+    check("the hoe's 50 enchantments are one group named from the bottom up: Pick a branch", summary.inner_text().lower() == "pick a branch (50)", summary.inner_text())
+    badges = [t.lower() for t in section.locator(".side-badge").all_inner_texts()]
+    check("the lanes' badges show the whole path, Leaf at the bottom", badges[:2] == ["branch 1", "branch 2"] and "branch 2 › twig 2 › leaf 1" in badges and "branch 2 › leaf 1" in badges, badges)
+    # Collapse all and Expand all reach the lanes too.
+    offer_wanted_fold(p, "collapse")
+    p.click("#wanted .fold-toggle")
+    settle(p)
+    folded = p.evaluate("[...document.querySelectorAll('#wanted .side-lane')].map(lane => lane.classList.contains('lane-folded'))")
+    offer_wanted_fold(p, "expand")
+    p.click("#wanted .fold-toggle")
+    settle(p)
+    opened = p.evaluate("[...document.querySelectorAll('#wanted .side-lane')].filter(lane => lane.classList.contains('lane-folded')).length")
+    check("Collapse all folds every lane and Expand all opens them again", folded and all(folded) and opened == 0, (folded, opened))
+    tree1 = section.locator(".side-lane").nth(0)
+    check("Tree 1 is Automata with the strays, its Pick one label beside its badge", "Automata" in tree1.inner_text() and tree1.locator(".lane-label").inner_text().lower() == "pick one" and tree1.locator(".switch-option.bridge").count() >= 2, tree1.inner_text())
+    check("the Pick ones of Tree 2 sit in one box under one header", section.locator(".kind-run").count() >= 1 and section.locator(".kind-run > .cluster").count() >= 4
+          and sum(1 for t in section.locator(".label-title").all_inner_texts() if t.lower() == "pick one") == 1, section.locator(".label-title").all_inner_texts())
+    check("the two splits are named by their own height: a twig (it holds a leaf) and a leaf", [t.lower() for t in section.locator(".cluster-label").all_inner_texts()] == ["pick a twig", "pick a leaf"], section.locator(".cluster-label").all_inner_texts())
+    indents = p.evaluate("""() => [...document.querySelectorAll('#wanted .pick-groups .side-lane')].map(l => [l.dataset.depth, Math.round(l.getBoundingClientRect().left)])""")
+    left = {depth: x for depth, x in indents}
+    check("each depth is indented 12px more than the one above", left["2"] - left["1"] >= 12 and left["3"] - left["2"] >= 12, left)
+    title = section.locator(".lane-title").nth(0)
+    check("a lane's title is a button with aria-expanded", title.get_attribute("role") == "button" and title.get_attribute("aria-expanded") == "true")
+    title.focus(); p.keyboard.press("Enter")
+    check("Enter folds the lane (its chips hide)", title.get_attribute("aria-expanded") == "false" and not tree1.locator(".switch-option").first.is_visible())
+    section.locator(".lane-title").nth(1).click()
+    check("a click folds another lane", section.locator(".lane-folded").count() == 2)
+    section.locator(".lane-title").nth(1).click()  # (open Tree 2 again; Tree 1 stays folded)
+    title.click()
+    check("clicking the title again unfolds the lane", section.locator(".lane-folded").count() == 0)
+    title.click()
+    section.locator(".side-lane").nth(1).locator(".switch-option").first.click(); settle(p)
+    check("a redraw keeps a folded lane folded", section.locator(".side-lane").nth(0).get_attribute("class").count("lane-folded") == 1)
+    title = section.locator(".lane-title").nth(0)
+    title.click()
+    section.locator(".side-lane").nth(0).locator(".switch-option").first.click(); settle(p)
+    check("a pick that conflicts fades every option it replaces, strays or not", section.locator(".switch-option.blocked").count() > 10, section.locator(".switch-option.blocked").count())
+    check("a lane holding a pick has no outline, only its bracket", p.evaluate("""() => { const lane = document.querySelector('#wanted .pick-groups .side-lane.active'); const shadow = getComputedStyle(lane).boxShadow; return !shadow.includes('0px 0px 0px 1px'); }"""))
+    check("no page errors in the hub tree", not errors, errors)
+    context.close()
 
 
 def part_links(browser, base):
@@ -2541,7 +2619,7 @@ def part_keys(browser, base):
     # The legend.
     p.hover("#wanted .group-legend button")
     bubble = p.inner_text("#wanted .group-legend .info-tip-bubble")
-    check("the groups '?' explains Pick one, a side, a part, any, the arrows and the badges", all(word in bubble for word in ("Pick one", "Pick a side", "Pick any part", "Pick any", "⇄", "Side 1")), bubble[:200])
+    check("the groups '?' explains Pick one, a side, a part, any, the arrows and the badges", all(word in bubble for word in ("Pick one", "Pick a tree", "Pick a twig", "Pick any forest", "Pick any", "⇄", "Forest 2 › Tree 1")), bubble[:200])
     # The drag chip stays off the target's title.
     _, q, errs = open_page(browser, base, viewport={"width": 1280, "height": 900})
     errors += errs
@@ -2821,7 +2899,7 @@ def part_audit_fixes(browser, base):
     return errors
 
 
-PARTS = [part_search_tip, part_phone_morph, part_phone_scroll, part_stage_hotbar, part_wide_morph, part_rerun, part_item_bar, part_shelf, part_controls, part_typed_lines, part_chip_drag, part_quick_pick, part_offline, part_folds_motion, part_chips, part_pick_none, part_sections_motion, part_books_tail, part_books, part_books_views, part_keys, part_anvil_uses, part_section1_motion, part_ranking, part_settings_motion, part_fancy, part_links, part_section1, part_steps, part_two_mods, part_pick_side, part_narrow_results, part_layout, part_motion_access, part_level_rows, part_elytra, part_mod_off, part_cost_width, part_pick_each, part_plain_bracket, part_several_groups, part_fold_all, part_stray_groups, part_audit_fixes]  # longest first, so the long parts start together
+PARTS = [part_search_tip, part_phone_morph, part_phone_scroll, part_stage_hotbar, part_wide_morph, part_rerun, part_item_bar, part_shelf, part_controls, part_typed_lines, part_chip_drag, part_quick_pick, part_offline, part_folds_motion, part_chips, part_pick_none, part_sections_motion, part_books_tail, part_books, part_books_views, part_keys, part_anvil_uses, part_section1_motion, part_ranking, part_settings_motion, part_fancy, part_links, part_section1, part_steps, part_two_mods, part_pick_side, part_narrow_results, part_layout, part_motion_access, part_level_rows, part_elytra, part_mod_off, part_cost_width, part_pick_each, part_plain_bracket, part_several_groups, part_fold_all, part_stray_groups, part_hub_tree, part_forest_toggle, part_audit_fixes]  # longest first, so the long parts start together
 
 
 class PartBrowser:

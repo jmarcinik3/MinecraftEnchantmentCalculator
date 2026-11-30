@@ -233,6 +233,9 @@
   },
   "fancyenchantments:blind_loyalty": {
    "incompatible": [],
+   "modded_items": [
+    "#minecraft:skulls"
+   ],
    "items": [
     "axe",
     "boots",

@@ -664,7 +664,11 @@ test("conflictTree splits a bracket again and again, with as few strays as it ta
     assert.strictEqual(stray.strays.length, 1);
     const letters = "abcdefghijklmnop";
     const path16 = make(Object.fromEntries([...letters].slice(0, 15).map((ns, i) => [ns, [letters[i + 1]]])));
-    assert.strictEqual(path16.conflictTree([...letters]), null);
+    // (Cutting the bridges now splits a long path: its middle members are cut points set apart as strays.)
+    assert.ok(path16.conflictTree([...letters]).strays.length >= 4);
+    // A cycle of sixteen has no cut point, no hub and would need four strays at once: it stays a plain bracket.
+    const cycle16 = make({ ...Object.fromEntries([...letters].slice(0, 15).map((ns, i) => [ns, [letters[i + 1]]])), p: ["a"] });
+    assert.strictEqual(cycle16.conflictTree([...letters]), null);
     // Fancy Enchantments' chestplate: Pyromaniac is the one stray; the protections and the shields split around it.
     const fancy = createLogic(withMods(meta, [MODS.fancy_enchantments]), { ...TEXTS.en_us.names, ...modNames([MODS.fancy_enchantments], "en") });
     const group = fancy.enchantmentGroups("chestplate").find(each => each.members.length > 6 && !each.exclusive);

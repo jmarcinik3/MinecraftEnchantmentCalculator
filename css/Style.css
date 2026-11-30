@@ -2901,10 +2901,9 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 /* The radios of a lane that also holds strays are one group; the buttons stay the flex items of the lane. */
 .group-switch > .radios { display: contents; }
 .each-rows > .ench-row:first-child { border-top: none; }
-/* "Pick a side" reuses the nested group cards, switches and rows; the side taken is outlined. */
+/* "Pick a tree" reuses the nested group cards, switches and rows. (No outline round the card or lane that holds a pick: the lane's bracket and the chosen chip say it.) */
 .pick-side > .ench-group-label { padding-left: 4px; }
-.each-card.active { box-shadow: inset 0 0 0 1px var(--accent); }
-/* In "Pick a side", an option whose conflict the sides do not show (one with an enchantment set apart) fades. */
+/* An option that conflicts with a chosen enchantment fades. */
 .switch-option.blocked { opacity: 0.55; }
 /* The settings menu's subsections (Game rules, Display). */
 .settings-section + .settings-section { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); }
@@ -2939,18 +2938,41 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .cluster-label { padding: 0 4px 2px; font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .cluster .each-cards { margin: 2px 0; }
 .each-card .each-card { background: var(--surface); }
-/* The sides of a Pick a side: an accent bar and a small badge. A Pick one's title is its label. */
+/* The lanes of a split (Pick a tree, branch, leaf): an accent bar and a badge naming the path. A Pick one's title is its label. */
 .each-card.side-lane { box-shadow: inset 3px 0 0 var(--accent); }
-.each-card.side-lane.active { box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px var(--accent); }
-.side-badge, .part-badge { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 10px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
+.side-badge { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 10px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
 .side-badge { margin-right: 6px; background: var(--accent); color: var(--on-accent); }
 .each-card-title.label-title { text-transform: uppercase; letter-spacing: 0.04em; }
+/* A lane's title folds it: the page's chevron, the badge (the whole path), then the label of what it holds when that is all of one kind. */
+.lane-title { --chev-size: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: pointer; }
+.lane-title .side-badge { margin-right: 0; }
+.lane-label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.lane-title:hover .lane-label { color: var(--text); }
+.lane-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.lane-folded > :not(.each-card-title) { display: none; }
+.lane-folded > .lane-title { padding-bottom: 2px; }
+/* Each depth is indented 12px more. */
+.pick-groups .side-lane[data-depth="2"] { margin-left: 12px; }
+.pick-groups .side-lane[data-depth="3"] { margin-left: 24px; }
+.pick-groups .side-lane[data-depth="4"] { margin-left: 36px; }
+.pick-groups .side-lane[data-depth="5"] { margin-left: 48px; }
+/* The lanes of one split share their edges: no gap, one lane's bottom is the next one's top. */
+.pick-groups .each-cards:has(> .side-lane) { gap: 0; border-radius: var(--radius); }
+.pick-groups .each-cards > .side-lane:not(:first-child) { border-top-left-radius: 0; border-top-right-radius: 0; }
+.pick-groups .each-cards > .side-lane:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* A subsection of the same kind as the one above shares its header (it has none), so it sits close under it. */
+.pick-groups .cluster.same-kind { margin-top: -8px; }
+.pick-groups .cluster.same-kind > .each-card { padding-top: 0; }
+/* A run of Pick ones or Pick anys is one box. */
+.pick-groups .kind-run { padding: 4px 0 2px; border-radius: var(--radius); background: var(--surface-alt); }
+.each-card .kind-run { background: var(--surface); }
+.pick-groups .kind-run > .cluster > .each-card { background: transparent; border-radius: 0; }
+.pick-groups .kind-run > .cluster.same-kind { margin-top: -4px; }
+.pick-groups .kind-run > .cluster:has(+ .cluster.same-kind) > .each-card { padding-bottom: 0; }
+.pick-groups .kind-run > .cluster.same-kind > .each-card { padding-top: 0; }
 /* A group (Pick one, Pick a side...) is a fold-away subsection under its section, not a card: its header is the summary. */
 .group-fold { margin: 6px 0; }
 .group-fold > .ench-group.exclusive { display: flow-root; margin: 2px 0 4px; padding: 2px 0 0; border: none; } /* flow-root: the switch's bottom margin stays inside, so adding or removing the chosen row does not jump */
-/* The parts of a group's first level (parts that never conflict): a small neutral badge over each. */
-.part-box { padding-left: 8px; border-left: 2px solid var(--border-strong); }
-.part-badge { margin: 2px 0 4px; border: 1px solid var(--border-strong); color: var(--text-secondary); }
 .group-fold > .pick-any-list { padding-top: 2px; }
 /* The search box with Expand all / Collapse all beside it, wrapping below when the card is narrow. */
 .search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 4px; }
@@ -3063,7 +3085,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
        units and notes, the limit's ends, the name box's count and "+1 level", "Prior work N", the Tree's step badges and the "?"s take 12px; the 10px uppercase
        slot labels 11px. */
     .round-label, .group-fold > summary, .ench-group-label, .picker-head, .presets-label, .presets-menu-title, .language-heading, .options-panel-title, .cluster-label,
-    .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge, .part-badge { font-size: 12px; }
+    .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge { font-size: 12px; }
     .cell-label, .round-label .info-tip-button { font-size: 11px; }
     /* The item card's small buttons (26px tall: preset chips and their ×, + Save, Start over, Steps, a saved setup's ×, Try an example) reach 40px from an
        invisible ::after, up and down only, so neighbours in a row never overlap. */
@@ -3221,6 +3243,8 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 /* The funnel (the chosen filter): hollow while it shows everything, solid while it filters. */
 .chosen-filter svg { display: block; width: 16px; height: 16px; }
 .chosen-filter.on { color: var(--accent-text); }
+.by-mod-toggle svg { display: block; width: 16px; height: 16px; }
+.by-mod-toggle.on { color: var(--accent-text); }
 /* The search row stays at the top of the window, under the item bar, while the list scrolls. */
 .search-row { position: sticky; top: var(--dock-h, 0px); z-index: 22; margin: 0; padding: 8px 0 6px; background: var(--surface); }
 

@@ -149,9 +149,9 @@ export function editionMetadata(meta, edition) {
 // Mods whose enchantments can be added (Game rules > Mods). Each has a data file, json/mods/<id>.json:
 // { id, label, note, source, enchantments: {ns: {incompatible, items, max_level, weight}} (as in metadata.json,
 // keyed by the mod's own ids), names: {en: {ns: name}, <language>: ...}, descriptions: likewise }. Java only.
-export const MOD_IDS = ["fancy_enchantments", "spellbound"];
+export const MOD_IDS = ["fancy_enchantments", "spellbound", "infinity_hoe"];
 // Their names before their files load (a file holds its own `label`).
-export const MOD_LABELS = { fancy_enchantments: "Fancy Enchantments", spellbound: "Spellbound" };
+export const MOD_LABELS = { fancy_enchantments: "Fancy Enchantments", spellbound: "Spellbound", infinity_hoe: "Infinity Hoe" };
 
 // The metadata with the given mods' enchantments added. They list after the game's own in a tooltip, and a
 // conflict naming an enchantment that is not there (one the app can't show) is dropped.
@@ -374,14 +374,14 @@ export function createLogic(meta, names = {}) {
     // allows). A clique is a "side" of leaves (Pick one); an "each" node is cliques that never conflict (Pick any);
     // Pick a side is a "side" of "each"s of leaves. An enchantment that conflicts with everything else (Selfish) is just a leaf part. When the
     // bracket cannot be split as it is (a path of four, such as Pyromaniac joining a chestplate's protections to its shields), as few
-    // strays as it takes (up to three, the ones with the fewest conflicts first) are set apart so the rest splits. Returns
+    // strays as it takes (up to three, the ones with the fewest conflicts first) are set apart so the rest splits, else the hub rule, else cutting the bridges (below). Returns
     // { tree, strays }, or null for any bracket that still cannot be split.
     function conflictTree(members) {
         // (Keyed by the members and which pairs conflict, so it holds across helpers: a sword's 25 took 108 ms on every edition or mod switch.)
         let key = members.join() + "|";
         for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) key += conflicts(members[i], members[j]) ? "1" : "0";
         if (TREE_CACHE.has(key)) return TREE_CACHE.get(key);
-        const found = members.length > 32 ? null : findTree(members);
+        const found = members.length > 96 ? null : findTree(members);
         if (TREE_CACHE.size > 400) TREE_CACHE.clear();
         TREE_CACHE.set(key, found);
         return found;
@@ -413,12 +413,45 @@ export function createLogic(meta, names = {}) {
         const degree = ns => members.filter(other => conflicts(ns, other)).length;
         const order = [...members].sort((a, b) => degree(a) - degree(b) || members.indexOf(a) - members.indexOf(b));
         const choose = (count, from, taken) => (count === 0 ? [taken] : from.flatMap((ns, i) => choose(count - 1, from.slice(i + 1), [...taken, ns])));
-        for (let count = 0; count <= 3; count++) {
+        if (members.length <= 32) for (let count = 0; count <= 3; count++) {
             for (const strays of choose(count, order, [])) {
                 const rest = members.filter(ns => !strays.includes(ns));
                 if (!rest.length) continue;
                 const tree = build(rest);
                 if (tree && tree.kind !== "leaf") return { tree, strays };
+            }
+        }
+        // The solved parts of `ids` (parts that never conflict, each by findTree; a part of one is a leaf), as an "each", with the strays set apart so far.
+        const solveParts = (ids, strays) => {
+            const parts = linked(ids, conflicts);
+            if (parts.length < 2) return null;
+            const solved = parts.map(part => (part.length === 1 ? { tree: { kind: "leaf", ns: part[0] }, strays: [] } : findTree(part)));
+            if (!solved.every(Boolean)) return null;
+            return { tree: { kind: "each", children: solved.map(found => found.tree) }, strays: [...strays, ...solved.flatMap(found => found.strays)] };
+        };
+        if (members.length <= 4) return null;
+        // The hub rule (a big bracket round one enchantment, Automata on a hoe): the hub is the member with the most conflicts; when it
+        // conflicts with all but at most three others, it is a side of its own against the rest, the ones it doesn't conflict with are
+        // strays, and the rest is solved part by part (parts that never conflict), each with its own strays.
+        const hub = order[order.length - 1];
+        const free = members.filter(ns => ns !== hub && !conflicts(hub, ns));
+        if (free.length <= 3) {
+            const rest = members.filter(ns => ns !== hub && !free.includes(ns));
+            const parts = linked(rest, conflicts);
+            const solved = parts.map(part => (part.length === 1 ? { tree: { kind: "leaf", ns: part[0] }, strays: [] } : findTree(part)));
+            if (solved.every(Boolean)) {
+                const inner = solved.length === 1 ? solved[0].tree : { kind: "each", children: solved.map(found => found.tree) };
+                return { tree: { kind: "side", children: [{ kind: "leaf", ns: hub }, inner] }, strays: [...free, ...solved.flatMap(found => found.strays)] };
+            }
+        }
+        // Cutting the bridges (a hoe with Spellbound and Infinity Hoe): cut points are the members whose removal leaves more than one cluster
+        // (linked by conflicts), the ones with the fewest conflicts first (a member that joins everything is no bridge); sets of one, two, then
+        // three of the first 12 are set apart as strays, and the rest splits into parts that never conflict, each solved by findTree.
+        const cuts = members.filter(ns => linked(members.filter(other => other !== ns), conflicts).length > 1).sort((x, y) => degree(x) - degree(y));
+        for (let count = 1; count <= 3; count++) {
+            for (const set of choose(count, cuts.slice(0, 12), [])) {
+                const found = solveParts(members.filter(ns => !set.includes(ns)), set);
+                if (found) return found;
             }
         }
         return null;

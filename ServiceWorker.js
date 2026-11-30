@@ -19,7 +19,7 @@ const FILES = [
 ].map(file => (VERSION === "dev" ? file : file + "?v=" + VERSION));
 // Files the page may load but a first visit doesn't need: not precached (they cost every visitor about 125 KB); the fetch handler below
 // saves each one the first time it is used, so it works offline from then on.
-const LATER = ["json/text/es_es.json", "json/mods/fancy_enchantments.json", "json/mods/spellbound.json"];
+const LATER = ["json/text/es_es.json", "json/mods/fancy_enchantments.json", "json/mods/spellbound.json", "json/mods/infinity_hoe.json"];
 const PAGES = ["./", "index.html", "manifest.webmanifest", "font/minecraft.woff"];
 // Every item picture (about 36 KB in all): the first visit's page isn't controlled by the worker yet, so the item grid's pictures it
 // showed were never saved, and the first screen opened offline with none. (A test keeps this list equal to img/*.svg.)

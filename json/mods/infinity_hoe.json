@@ -1,0 +1,783 @@
+{
+ "id": "infinity_hoe",
+ "label": "Infinity Hoe",
+ "note": "Fabric, Minecraft 1.20.1 and 1.21.1+",
+ "source": "https://modrinth.com/mod/infinity-hoe",
+ "enchantments": {
+  "infinity_hoe:alchemy_mushroom": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:animal_blessing": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:growth_acceleration",
+    "infinity_hoe:miracle_blessing"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 3,
+   "weight": 4
+  },
+  "infinity_hoe:automata": {
+   "incompatible": [
+    "efficiency",
+    "fortune",
+    "infinity",
+    "infinity_hoe:alchemy_mushroom",
+    "infinity_hoe:animal_blessing",
+    "infinity_hoe:beetroot_specialist",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:calcium_burst",
+    "infinity_hoe:carrot_specialist",
+    "infinity_hoe:chain_harvest",
+    "infinity_hoe:crop_experience",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demeter_aegis",
+    "infinity_hoe:demeter_grace",
+    "infinity_hoe:demeter_wrath",
+    "infinity_hoe:demolition",
+    "infinity_hoe:equinox",
+    "infinity_hoe:equivalent_exchange",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:fungus_enchanter",
+    "infinity_hoe:growing_capital",
+    "infinity_hoe:growth_acceleration",
+    "infinity_hoe:healing_mushroom",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:miner_harvest",
+    "infinity_hoe:miracle_blessing",
+    "infinity_hoe:mystic_blade",
+    "infinity_hoe:pesticide",
+    "infinity_hoe:poison_mushroom",
+    "infinity_hoe:poison_nova",
+    "infinity_hoe:potato_specialist",
+    "infinity_hoe:reaper",
+    "infinity_hoe:rebound",
+    "infinity_hoe:rejuvenation",
+    "infinity_hoe:sickle",
+    "infinity_hoe:soul_siphon",
+    "infinity_hoe:speed_mushroom",
+    "infinity_hoe:stand_united",
+    "infinity_hoe:untill",
+    "infinity_hoe:wheat_specialist",
+    "mending",
+    "silk_touch"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:autoseed": {
+   "incompatible": [],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:beetroot_specialist": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:carrot_specialist",
+    "infinity_hoe:potato_specialist",
+    "infinity_hoe:wheat_specialist"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:blazing": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 2,
+   "weight": 4
+  },
+  "infinity_hoe:blessed_forge": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:calcium_burst": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 3,
+   "weight": 4
+  },
+  "infinity_hoe:carrot_specialist": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:beetroot_specialist",
+    "infinity_hoe:potato_specialist",
+    "infinity_hoe:wheat_specialist"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:chain_harvest": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 3,
+   "weight": 4
+  },
+  "infinity_hoe:crop_experience": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 5,
+   "weight": 4
+  },
+  "infinity_hoe:cursed_forge": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:decompose": {
+   "incompatible": [
+    "mending"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 3,
+   "weight": 4
+  },
+  "infinity_hoe:demeter_aegis": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:demeter_grace",
+    "infinity_hoe:demeter_wrath"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:demeter_grace": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:demeter_aegis",
+    "infinity_hoe:demeter_wrath"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:demeter_wrath": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:demeter_aegis",
+    "infinity_hoe:demeter_grace",
+    "infinity_hoe:mystic_blade"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:demolition": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:equinox": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:growth_acceleration",
+    "infinity_hoe:rejuvenation",
+    "infinity_hoe:soul_siphon",
+    "infinity_hoe:stand_united"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:equivalent_exchange": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:fireblast": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 5,
+   "weight": 4
+  },
+  "infinity_hoe:fleeting": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:frost_nova": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:fungus_enchanter": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:growing_capital": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:growth_acceleration": {
+   "incompatible": [
+    "infinity_hoe:animal_blessing",
+    "infinity_hoe:automata",
+    "infinity_hoe:equinox",
+    "infinity_hoe:miracle_blessing",
+    "infinity_hoe:pestilence",
+    "infinity_hoe:soul_siphon"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 3,
+   "weight": 4
+  },
+  "infinity_hoe:healing_mushroom": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:healing_nova": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:infinity": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 3,
+   "weight": 4
+  },
+  "infinity_hoe:leap": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:luna_dial",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:luna_dial": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:poison_nova"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:miner_harvest": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:miracle_blessing": {
+   "incompatible": [
+    "infinity_hoe:animal_blessing",
+    "infinity_hoe:automata",
+    "infinity_hoe:growth_acceleration"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 3,
+   "weight": 4
+  },
+  "infinity_hoe:mystic_blade": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:demeter_wrath",
+    "infinity_hoe:pesticide"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:pesticide": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:mystic_blade"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 5,
+   "weight": 4
+  },
+  "infinity_hoe:pestilence": {
+   "incompatible": [
+    "infinity_hoe:growth_acceleration",
+    "infinity_hoe:soul_siphon"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:poison_mushroom": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:poison_nova": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:blazing",
+    "infinity_hoe:blessed_forge",
+    "infinity_hoe:cursed_forge",
+    "infinity_hoe:demolition",
+    "infinity_hoe:fireblast",
+    "infinity_hoe:fleeting",
+    "infinity_hoe:frost_nova",
+    "infinity_hoe:healing_nova",
+    "infinity_hoe:leap",
+    "infinity_hoe:luna_dial"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:potato_specialist": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:beetroot_specialist",
+    "infinity_hoe:carrot_specialist",
+    "infinity_hoe:wheat_specialist"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:reaper": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:rebound",
+    "infinity_hoe:sickle"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:rebound": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:reaper",
+    "infinity_hoe:sickle"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:rejuvenation": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:equinox",
+    "infinity_hoe:stand_united"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:sickle": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:reaper",
+    "infinity_hoe:rebound"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:soul_siphon": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:equinox",
+    "infinity_hoe:growth_acceleration",
+    "infinity_hoe:pestilence"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:speed_mushroom": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:stand_united": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:equinox",
+    "infinity_hoe:rejuvenation"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 3,
+   "weight": 4
+  },
+  "infinity_hoe:untill": {
+   "incompatible": [
+    "infinity_hoe:automata"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  },
+  "infinity_hoe:wheat_specialist": {
+   "incompatible": [
+    "infinity_hoe:automata",
+    "infinity_hoe:beetroot_specialist",
+    "infinity_hoe:carrot_specialist",
+    "infinity_hoe:potato_specialist"
+   ],
+   "items": [
+    "hoe"
+   ],
+   "max_level": 1,
+   "weight": 4
+  }
+ },
+ "names": {
+  "en": {
+   "infinity_hoe:alchemy_mushroom": "Panellus Stipticus",
+   "infinity_hoe:animal_blessing": "Animal Blessing",
+   "infinity_hoe:automata": "Automata",
+   "infinity_hoe:autoseed": "Disseminate",
+   "infinity_hoe:beetroot_specialist": "Beetroot Specialist",
+   "infinity_hoe:blazing": "Blazing",
+   "infinity_hoe:blessed_forge": "Blessed Forge",
+   "infinity_hoe:calcium_burst": "Calcium Burst",
+   "infinity_hoe:carrot_specialist": "Carrot Specialist",
+   "infinity_hoe:chain_harvest": "Cascade",
+   "infinity_hoe:crop_experience": "Experience",
+   "infinity_hoe:cursed_forge": "Cursed Forge",
+   "infinity_hoe:decompose": "Decompose",
+   "infinity_hoe:demeter_aegis": "Demeter's Aegis",
+   "infinity_hoe:demeter_grace": "Demeter's Grace",
+   "infinity_hoe:demeter_wrath": "Demeter's Wrath",
+   "infinity_hoe:demolition": "Demolition",
+   "infinity_hoe:equinox": "Equinox",
+   "infinity_hoe:equivalent_exchange": "Equivalent Exchange",
+   "infinity_hoe:fireblast": "Fire Blast",
+   "infinity_hoe:fleeting": "Fleeting",
+   "infinity_hoe:frost_nova": "Frost Nova",
+   "infinity_hoe:fungus_enchanter": "Fungus Enchanter",
+   "infinity_hoe:growing_capital": "Growing Capital",
+   "infinity_hoe:growth_acceleration": "Dryad's Blessing",
+   "infinity_hoe:healing_mushroom": "Amethyst Laccaria",
+   "infinity_hoe:healing_nova": "Healing Nova",
+   "infinity_hoe:infinity": "Infinity",
+   "infinity_hoe:leap": "Leap",
+   "infinity_hoe:luna_dial": "Luna Dial",
+   "infinity_hoe:miner_harvest": "Miner's Harvest",
+   "infinity_hoe:miracle_blessing": "Miracle Blessing",
+   "infinity_hoe:mystic_blade": "Mystic Blade",
+   "infinity_hoe:pesticide": "Pesticide",
+   "infinity_hoe:pestilence": "Pestilence",
+   "infinity_hoe:poison_mushroom": "Amanita Muscaria",
+   "infinity_hoe:poison_nova": "Poison Nova",
+   "infinity_hoe:potato_specialist": "Potato Specialist",
+   "infinity_hoe:reaper": "Reaper",
+   "infinity_hoe:rebound": "Rebound",
+   "infinity_hoe:rejuvenation": "Rejuvenation",
+   "infinity_hoe:sickle": "Crescent",
+   "infinity_hoe:soul_siphon": "Soul Siphon",
+   "infinity_hoe:speed_mushroom": "Cobalt Pleurotus",
+   "infinity_hoe:stand_united": "Stand United",
+   "infinity_hoe:untill": "Reset",
+   "infinity_hoe:wheat_specialist": "Wheat Specialist"
+  }
+ },
+ "descriptions": {
+  "en": {
+   "infinity_hoe:alchemy_mushroom": "Nearby brewing stands work faster while in inventory.",
+   "infinity_hoe:animal_blessing": "Nurtures nearby animals while item is held, increasing grow and breed rate.",
+   "infinity_hoe:automata": "Dropped hoe harvests nearby crops by itself.",
+   "infinity_hoe:autoseed": "Plants seeds from inventory upon till or harvest.",
+   "infinity_hoe:beetroot_specialist": "Chance of double harvest on beetroots.",
+   "infinity_hoe:blazing": "Gain charge on harvest. Use charge to shoot fireballs.",
+   "infinity_hoe:blessed_forge": "Gain charge on harvest. Use to upgrade the tool in the other hand, placing a blessing on it.",
+   "infinity_hoe:calcium_burst": "Use bone meal from inventory on nearby crops on harvest.",
+   "infinity_hoe:carrot_specialist": "Chance of double harvest on carrots.",
+   "infinity_hoe:chain_harvest": "Allows harvesting large areas at once.",
+   "infinity_hoe:crop_experience": "Mature crops drop experience.",
+   "infinity_hoe:cursed_forge": "Gain charge on harvest. Use to upgrade the tool in the other hand, placing a curse on it.",
+   "infinity_hoe:decompose": "Uses nearby dropped compostable items to repair or recharge itself while held.",
+   "infinity_hoe:demeter_aegis": "Gain charge on harvest. Charge is used while in hand to nullify incoming damage.",
+   "infinity_hoe:demeter_grace": "Gain charge on harvest. Charge is used while in hand to heal after taking damage.",
+   "infinity_hoe:demeter_wrath": "Gain charge on harvest. Charge is used on hit to deal extra magic damage.",
+   "infinity_hoe:demolition": "Gain charge on harvest. Use charge to spawn a tnt.",
+   "infinity_hoe:equinox": "Gain Strength on harvest with stacking duration, catalyze crop growth on hit.",
+   "infinity_hoe:equivalent_exchange": "Gain charge on harvest. Charge is used while in hand to transform some items in inventory.",
+   "infinity_hoe:fireblast": "Gain charge on harvest. Use charge to shoot a ghast fireball that splits into multiple.",
+   "infinity_hoe:fleeting": "Gain charge on harvest. Use charge to gain speed, duration stacks.",
+   "infinity_hoe:frost_nova": "Gain charge on harvest. Use charge to freeze everything in the vicinity.",
+   "infinity_hoe:fungus_enchanter": "Put a mushroom enchantment on a random item after some time. Faster with mushrooms around.",
+   "infinity_hoe:growing_capital": "Chance to get coins on harvest.",
+   "infinity_hoe:growth_acceleration": "Nurtures nearby crops on a cooldown while item is held.",
+   "infinity_hoe:healing_mushroom": "Heal periodically in inventory and before taking damage if held.",
+   "infinity_hoe:healing_nova": "Gain charge on harvest. Use charge to heal everything in the vicinity.",
+   "infinity_hoe:infinity": "Allows tilling large areas at once.",
+   "infinity_hoe:leap": "Gain charge on harvest. Use charge to gain velocity.",
+   "infinity_hoe:luna_dial": "Gain charge on harvest. Use charge to teleport to a past position.",
+   "infinity_hoe:miner_harvest": "Chance of double harvest increasing with Efficiency and Fortune.",
+   "infinity_hoe:miracle_blessing": "Periodically gives random positive status effects while held.",
+   "infinity_hoe:mystic_blade": "Deal area damage on hit based on the number of enchantments and their levels.",
+   "infinity_hoe:pesticide": "Damage nearby monsters upon tilling.",
+   "infinity_hoe:pestilence": "While held, gain Infested, Silverfish don't target you and catalyze crop growth.",
+   "infinity_hoe:poison_mushroom": "Inflict poison on hit. Poison nearby monsters periodically while in inventory.",
+   "infinity_hoe:poison_nova": "Gain charge on harvest. Use charge to poison everything in the vicinity.",
+   "infinity_hoe:potato_specialist": "Chance of double harvest on potatoes.",
+   "infinity_hoe:reaper": "Allows using the hoe like a scythe weapon.",
+   "infinity_hoe:rebound": "Allows using the hoe like a chakram weapon and slightly reduces damage.",
+   "infinity_hoe:rejuvenation": "Shortly apply Regeneration with stacking potency to yourself and nearby animals on harvest.",
+   "infinity_hoe:sickle": "Allows using the hoe like a sickle weapon and provides a small damage bonus.",
+   "infinity_hoe:soul_siphon": "Reduces your maximum health temporarily to catalyze crop growth while item is held.",
+   "infinity_hoe:speed_mushroom": "Move slightly faster while in inventory.",
+   "infinity_hoe:stand_united": "Nearby players gain resistance on harvest with stacking duration.",
+   "infinity_hoe:untill": "Untill tilled land with right click. Cannot untill by falling while in inventory.",
+   "infinity_hoe:wheat_specialist": "Chance of double harvest on wheat."
+  }
+ }
+}
