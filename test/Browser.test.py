@@ -600,7 +600,12 @@ def part_books_views(browser, base):
     check("the slots view shows one slot per entry", page4.locator("#books .entry-card.slotcell").count() == cards)
     page4.locator("#books .entry-card.slotcell").nth(1).hover()
     settle(page4)
-    check("a slot's tooltip shows on hover", page4.evaluate("getComputedStyle(document.querySelectorAll('#books .slot-tip')[1]).opacity") == "1")
+    try:  # (its fade is a transition: on a slow runner it can still be running when the page has settled)
+        page4.wait_for_function("() => getComputedStyle(document.querySelectorAll('#books .slot-tip')[1]).opacity === '1'", timeout=3000)
+    except Exception:
+        pass
+    check("a slot's tooltip shows on hover", page4.evaluate("getComputedStyle(document.querySelectorAll('#books .slot-tip')[1]).opacity") == "1",
+          page4.evaluate("() => { const c = document.querySelectorAll('#books .entry-card.slotcell')[1], r = c.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return JSON.stringify({ hovered: c.matches(':hover'), at: at && at.className, rect: [r.left, r.top, r.width, r.height].map(Math.round), opacity: getComputedStyle(c.querySelector('.slot-tip')).opacity, scroll: scrollY }); }"))
     page4.locator("#books .slot-cell-button").nth(1).click()
     check("a slot opens its picker", page4.locator("#books .entry-popover.enchant").count() == 1)
     page4.click('#books [data-focus="pick-tab-details"]')
