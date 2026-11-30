@@ -2,33 +2,23 @@
 import { EDITIONS, roman, sameLevels, enchantmentList } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { conflicts_toggled, item_menu_open, language, logic, setConflictsToggled, setItemMenuOpen, setWantedReshaped, state, wanted_reshaped } from "./Store.js";
-import { $, ICON, afterAnimation, showToast, closeDetails, closeOnOutside, enchLine, focusState, onViewportChange, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
+import { $, ICON, afterAnimation, showToast, closeDetails, closeOnOutside, enchLine, focusState, follow, keepTipInView, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
 import { hoverProgress, last_result, running, searchShare, searchShown } from "./Calc.js";
-import { changeLines, closeRow, easeHeight, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, growSmoothly, holdScroll, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
+import { changeLines, closeRow, easeHeight, LINE_TIMING, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, setFoldNow, growSmoothly, holdScroll, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
 import { anvilCell, foldIcon } from "./Results.js";
 import { nameField } from "./Options.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { conflictGraph, markGraphSearch } from "./Graph.js";
-import { applySetup, clashes, commit, defaultSetupName, deleteSetup, loadSavedMods, MAX_SETUP_NAME, openSection, readSaved, resetEverything, saveSetup, selectItem, setEdition, setupFit, setWanted } from "./App.js";
+import { applySetup, clashes, commit, defaultSetupName, deleteSetup, loadSavedMods, MAX_SETUP_NAME, openSection, placeResultsColumn, readSaved, resetEverything, saveSetup, selectItem, setEdition, setupFit, setWanted } from "./App.js";
 
 // What section 1's preview showed last, so a redraw can grow it smoothly and fade in
 // the enchantments that are new.
 let preview_shown = { item: null, enchantments: new Set() };
 // Keeps an item button's tooltip inside the window: it sits centred under the button, shifted
 // (--tip-shift) just far enough when that would pass the window's edge.
-const TIP_MARGIN = 6;
 function placeTip(button) {
     const tip = button.querySelector(".item-tip");
-    if (!tip) return;
-    tip.style.setProperty("--tip-shift", "0px");
-    tip.style.display = "block"; // measured while shown (CSS shows it on hover or focus too)
-    const box = tip.getBoundingClientRect();
-    const width = document.documentElement.clientWidth;
-    let shift = 0;
-    if (box.left < TIP_MARGIN) shift = TIP_MARGIN - box.left;
-    else if (box.right > width - TIP_MARGIN) shift = width - TIP_MARGIN - box.right;
-    tip.style.display = "";
-    tip.style.setProperty("--tip-shift", shift + "px");
+    if (tip) keepTipInView(tip); // (Dom.js: measured while shown; CSS shows it on hover or focus too)
 }
 
 // Every item that can be enchanted, as a grid of buttons.
@@ -85,8 +75,12 @@ export function renderItem() {
     dock.hidden = !state.item;
     const focus = focusState(box);
     requestAnimationFrame(() => syncDock()); // once the card is drawn, so the height it keeps is the full card's
+    // A morph's copies and styles go with the card they were made from (the next frame makes them anew from the new card); and a card that is
+    // the bar, or between its forms, doesn't animate its tooltip (it is hidden, or being flown).
+    const animate = !dock.matches(".condensed, .morphing");
+    resetDock();
     const old_preview = box.querySelector(".wanted-preview");
-    const old_height = old_preview && preview_shown.item === state.item ? old_preview.getBoundingClientRect().height : null;
+    const old_height = animate && old_preview && preview_shown.item === state.item ? old_preview.getBoundingClientRect().height : null;
     // The cost line of the preview's tooltip, so it can fold away in place if the redraw drops it.
     const old_cost_line = box.querySelector(".wanted-preview .cost-line:not(.idle)");
     const old_cost_copy = old_cost_line ? inertCopy(old_cost_line) : null;
@@ -108,7 +102,7 @@ export function renderItem() {
     if (old_height != null) {
         const preview = box.querySelector(".wanted-preview");
         const same_size = Math.abs(preview.getBoundingClientRect().height - old_height) < 1; // before it slides
-        growSmoothly(preview, old_height);
+        growSmoothly(preview, old_height, LINE_TIMING); // (with its lines and its width: one timing)
         // Heights: the preview box can be held taller than the tooltip by the controls beside it,
         // so the tooltip's own height is what is compared and slid in a swap.
         slideWidth(preview.querySelector(".mc-tooltip"), old_width, same_size && old_tip_rect ? old_tip_rect.height : null);
@@ -205,20 +199,34 @@ function itemMini() {
 // opacity and that clip change per frame. The dock keeps the full card's height throughout (clicks pass through its empty part), so the page's length never
 // changes with the scroll. The shown progress chases the scroll's (time constant DOCK_FOLLOW_MS), so a wheel's jumps glide, eased in and out (smoothstep).
 // Without motion the bar switches at half way. The results column and the browser's scrolling keep clear of the bar (`--dock-h`, `scroll-padding-top`).
-const DOCK_RANGE = 160;
+const DOCK_RANGE = 160; // (before the card is measured)
+// The range is what the card gives up between its two forms, less the dock's rise (`lead`): then the dock's height in the page's flow is the same
+// at both ends of the change, so the page's length never changes with it, and a place scrolled to from either form (Steps, from the tall card)
+// is still where it is once the card has changed. Kept between these, so a short or a very tall tooltip still changes at a fair pace.
+const DOCK_RANGE_MIN = 80, DOCK_RANGE_MAX = 260;
+const dockRange = (full, cond, lead) => Math.round(Math.max(DOCK_RANGE_MIN, Math.min(DOCK_RANGE_MAX, full.item_h - cond.item_h - lead)));
 const DOCK_FOLLOW_MS = 90;
 const DOCK_SETTLE_MS = 220; // (a scroll that stops part way through the range glides to its nearer end after this long still)
 let syncDock = () => {};
 let reserveDock = () => {};
+let resetDock = () => {};
 export function setupItemDock() {
     const layout = document.querySelector(".layout");
     const dock = $("#item-dock");
     const root = document.documentElement;
     const sentinel = h("div", { class: "dock-sentinel", "aria-hidden": "true" });
     layout.prepend(sentinel);
-    const narrow = matchMedia("(max-width: 1359px)");
+    const narrow = matchMedia("(max-width: 1359.98px)");
     let geo = null, shown = 0, following = false, last_frame = 0;
-    const past = () => -sentinel.getBoundingClientRect().top;
+    // What the frame reads of the page, once, before anything is written (`snap`): how far the page is past the sentinel, the page's height
+    // without the dock, the scroll. None of them change with what the frame writes (the sentinel is above the dock, and the dock is taken out),
+    // so reading them again after the writes only forced the page's layout two or three times a frame.
+    let snap = null;
+    const readPage = () => ({ past: -sentinel.getBoundingClientRect().top, rest: document.body.offsetHeight - dock.offsetHeight, scroll: scrollY });
+    const inFrame = fn => { snap = readPage(); try { return fn(); } finally { snap = null; } };
+    const past = () => (snap ? snap.past : -sentinel.getBoundingClientRect().top);
+    const restOfPage = () => (snap ? snap.rest : document.body.offsetHeight - dock.offsetHeight); // (the page without the dock)
+    const scrolled = () => (snap ? snap.scroll : scrollY);
     // The change starts once the tall card's tooltip has scrolled up to where the bar's tooltip is (not as soon as the card reaches the window's top): until then the card
     // scrolls away as it always did. `lead`: how far above the window's top the tall card is then (the dock sticks that far up, and eases down to 0 as the card becomes the bar).
     // The dock is `dock_offset` below the sentinel when it is not stuck (measured in `measure`).
@@ -228,9 +236,9 @@ export function setupItemDock() {
     // change takes the scroll there is (`range`, ending at the foot) and the section under the card does not keep its distance (the page does not grow with the scroll, so the foot is
     // where the card has finished). `fits`: the page, with the gap kept, reaches the end of the change (the card ending as the bar, the page shorter by what it gave up).
     const pageRoom = () => {
-        const rest = document.body.offsetHeight - dock.offsetHeight, above = scrollY + sentinel.getBoundingClientRect().top; // (the page without the dock)
+        const rest = restOfPage(), above = scrolled() - past();
         const fits = rest + geo.full.dock_h - (geo.full.item_h - geo.cond.item_h) + lead - innerHeight >= above + start();
-        return { fits, range: fits ? DOCK_RANGE : Math.max(1, Math.min(DOCK_RANGE, rest + geo.full.dock_h - innerHeight - above - start())) };
+        return { fits, range: fits ? geo.range : Math.max(1, Math.min(geo.range, rest + geo.full.dock_h - innerHeight - above - start())) };
     };
     const target = () => {
         if (item_menu_open) return 0; // (the item grid is open in the card: it stays the full card while you scroll to an item)
@@ -353,13 +361,18 @@ export function setupItemDock() {
             if (probe) dock.classList.remove("cost-probe");
         }
     };
+    // (Only when the morph has styled something: it runs on every frame at either end, and each write of a class or a style, even one that
+    // changes nothing, wakes the page's mutation observers.)
+    let dirty = false;
     const clear = P => {
-        for (const el of styled(P)) { el.style.transform = el.style.transformOrigin = el.style.opacity = el.style.clipPath = el.style.visibility = ""; el.classList.remove("morph-travel"); }
+        if (!dirty && !frames && !flyers) return;
+        dirty = false;
+        for (const el of styled(P)) { el.style.transform = el.style.transformOrigin = el.style.opacity = el.style.clipPath = el.style.visibility = ""; el.classList.toggle("morph-travel", false); }
         if (frames) for (const pair of frames) for (const frame of pair.frames) frame.remove();
         frames = null;
         if (flyers) for (const { flyer, hidden } of flyers) { flyer.remove(); if (hidden) for (const el of hidden) el.style.visibility = ""; }
         flyers = null;
-        dock.classList.remove("morphing");
+        dock.classList.toggle("morphing", false);
     };
     const frameLike = el => {
         const look = getComputedStyle(el);
@@ -376,11 +389,13 @@ export function setupItemDock() {
             frames.push(pair);
         }
     };
-    // The bar's height while it sticks over the page (narrow windows only; beside the sections it covers nothing); set only when it changes,
-    // since App.js setupResultsColumn watches <html>'s style.
+    // The bar's height while it sticks over the page (narrow windows only; beside the sections it covers nothing); set only when it changes
+    // (a custom property on <html> restyles the whole page), and the results column, which sticks under it, is placed again then.
     const setDockHeight = height => {
         const value = height && narrow.matches && !dock.hidden ? height + 8 + "px" : "0px";
-        if (root.style.getPropertyValue("--dock-h") !== value) root.style.setProperty("--dock-h", value);
+        if (root.style.getPropertyValue("--dock-h") === value) return;
+        root.style.setProperty("--dock-h", value);
+        placeResultsColumn(); // (the results column sticks under the bar)
     };
     // The two forms' boxes, relative to the card: measured with the classes switched back and forth in one go (nothing is painted between).
     const measure = () => {
@@ -416,8 +431,9 @@ export function setupItemDock() {
         const cond = { item_h: P.item.offsetHeight, tip: rel(P.mini_tip), slot: rel(P.mini_slot), reset: rel(P.mini_reset), reset_icon: rel(P.mini_reset && P.mini_reset.querySelector(".reset-icon")), steps: rel(P.mini_steps), row, row_w: P.row.offsetWidth };
         dock.classList.remove("condensed");
         dock.style.height = full.dock_h + "px";
-        geo = { full, cond, border: P.item.clientLeft };
+        geo = { full, cond, border: P.item.clientLeft, width: P.item.offsetWidth };
         lead = full.tip && cond.tip ? Math.max(0, Math.round(full.tip.y - cond.tip.y)) : 0;
+        geo.range = dockRange(full, cond, lead);
         layout.style.minHeight = "";
         if (scrollY !== scroll) scrollTo(scrollX, scroll);
     };
@@ -439,18 +455,24 @@ export function setupItemDock() {
         // move together (`past - start`), less what the box gave up (`s`) and what the dock rose by (`lead * s`). `e` is the form shown, which chases the scroll, so a scroll that
         // runs ahead of it (the wheel) keeps the distance too, up to the range (the cap).
         const x = item_menu_open ? 0 : past() - start();
-        const stuck = Math.min(DOCK_RANGE, Math.max(-lead * s, x));
+        const stuck = Math.min(geo.range, Math.max(-lead * s, x));
         const height = geo.full.dock_h - (geo.full.item_h - geo.cond.item_h) * s + lead * s + stuck;
         // The page keeps room to scroll through the whole change, as it has with the dock at full height (the foot of a short page: there the card ends up condensed, not tall): the
         // height never goes below what that takes, or the page's foot would sit inside the change and the scroll and the height would push each other.
-        const rest = document.body.offsetHeight - dock.offsetHeight; // (the page without the dock)
-        const room = Math.min(geo.full.dock_h, DOCK_RANGE + innerHeight - rest);
-        return Math.max(height, room, scrollY + innerHeight - rest);
+        const rest = restOfPage();
+        const room = Math.min(geo.full.dock_h, geo.range + innerHeight - rest);
+        return Math.max(height, room, scrolled() + innerHeight - rest);
     };
     // The dock sticks `lead` above the window's top while the card is tall, and at the top once it is the bar.
-    const stick = e => { e = Math.min(1, Math.max(0, e)); dock.style.top = (lead ? -Math.round(lead * (1 - e * e * (3 - 2 * e)) * 100) / 100 + "px" : ""); };
+    // (Never while the item grid is open in the card: the card is then `position: relative`, and an inline top moved it up over the header.)
+    const stick = e => { e = Math.min(1, Math.max(0, e)); dock.style.top = (lead && !item_menu_open ? -Math.round(lead * (1 - e * e * (3 - 2 * e)) * 100) / 100 + "px" : ""); };
+    // Scroll anchoring is off only while the dock's height in the page's flow follows the scroll (the browser must not "correct" the scroll for
+    // what that moves); the rest of the time it is on, so a section opening above the reader doesn't push their place off the screen.
+    const anchoring = on => root.classList.toggle("dock-changing", !on);
     const apply = e => {
         if (geo) stick(e); else dock.style.top = "";
+        const x = geo && !item_menu_open ? past() - start() : 0;
+        anchoring(!(geo && !item_menu_open && ((x > -lead && x < pageRoom().range) || (e > 0 && e < 1))));
         if (!geo) {
             dock.classList.toggle("condensed", Boolean(state.item) && past() > 0);
             setDockHeight(0);
@@ -464,14 +486,19 @@ export function setupItemDock() {
             setDockHeight(e >= 1 ? geo.cond.item_h : 0);
             return;
         }
+        // (The card changed since it was last measured in full, its preview grown at the page's top, say: measured in full before the change starts.)
+        if (geo.stale) { measure(); if (snap) snap = readPage(); if (!geo) return; }
         const s = e * e * (3 - 2 * e);
         const { full, cond } = geo;
-        dock.classList.remove("condensed");
-        dock.classList.add("morphing");
+        dock.classList.toggle("condensed", false);
+        if (!dirty) {
+            dirty = true;
+            dock.classList.add("morphing");
+            dock.style.setProperty("--mini-x", cond.row.x - geo.border + "px");
+            dock.style.setProperty("--mini-y", cond.row.y - geo.border + "px");
+            dock.style.setProperty("--mini-w", cond.row_w + "px");
+        }
         dock.style.setProperty("--morph-h", full.item_h + (cond.item_h - full.item_h) * s + "px");
-        dock.style.setProperty("--mini-x", cond.row.x - geo.border + "px");
-        dock.style.setProperty("--mini-y", cond.row.y - geo.border + "px");
-        dock.style.setProperty("--mini-w", cond.row_w + "px");
         move(P.slot, full.slot, cond.slot, s);
         if (!flyers) makeFlyers(P);
         let tip_box = null;
@@ -547,22 +574,32 @@ export function setupItemDock() {
     const follow = now => {
         const dt = last_frame ? now - last_frame : 16;
         last_frame = now;
-        const goal = target();
-        shown += (goal - shown) * (1 - Math.exp(-dt / DOCK_FOLLOW_MS));
-        if (Math.abs(goal - shown) < 0.001) shown = goal;
-        apply(shown);
-        if (shown !== goal) requestAnimationFrame(follow);
-        else { following = false; last_frame = 0; }
+        inFrame(() => {
+            const goal = target();
+            shown += (goal - shown) * (1 - Math.exp(-dt / DOCK_FOLLOW_MS));
+            if (Math.abs(goal - shown) < 0.001) shown = goal;
+            apply(shown);
+            if (shown !== goal) requestAnimationFrame(follow);
+            else { following = false; last_frame = 0; }
+        });
     };
     // Picking an item while the page is already scrolled (Try an example, under the long item grid) and every redraw of the card (renderItem) re-measure
     // and jump to the scroll's state.
-    syncDock = () => { measure(); shown = target(); apply(shown); };
+    // (A glide in progress goes on from where it is drawn.)
+    syncDock = () => { measure(); inFrame(() => { if (!following) shown = target(); apply(shown); }); };
     reserveDock = () => { if (geo) setDockHeight(geo.cond.item_h); };
+    resetDock = () => { if ($("#item")) clear(parts()); };
     // A scroll that stops part way through the range (no finger down) glides on to its nearer end, as a scroll snap would: half way, the card is
     // neither form (its words between their two places), and it would stay so.
     // Only a scroll the reader made: a page that shrinks under the reader (the books go to Automatic at the page's foot) moves the scroll too, and gliding then would carry them to the top.
     let settle_timer = 0, touching = false, user_scrolled = false;
-    for (const type of ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"]) addEventListener(type, () => { user_scrolled = true; }, { capture: true, passive: true });
+    // (What scrolls: a wheel, a finger moving, a scrolling key outside a text field, a press on the page's scroll bar. Not any press or key: typing
+    // or a click had marked the next scroll the page made itself, a tour step's, say, as the reader's, and it was glided off its place.)
+    const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+    const byReader = () => { user_scrolled = true; };
+    for (const type of ["wheel", "touchmove"]) addEventListener(type, byReader, { capture: true, passive: true });
+    addEventListener("keydown", event => { if (SCROLL_KEYS.has(event.key) && !event.target.closest?.("input, textarea, select, [contenteditable]")) byReader(); }, { capture: true, passive: true });
+    addEventListener("pointerdown", event => { if (event.target === document.documentElement) byReader(); }, { capture: true, passive: true });
     const settle = () => {
         settle_timer = 0;
         const by_reader = user_scrolled;
@@ -578,18 +615,45 @@ export function setupItemDock() {
     addEventListener("scroll", () => {
         clearTimeout(settle_timer);
         if (user_scrolled) settle_timer = setTimeout(settle, DOCK_SETTLE_MS);
-        if (!geo || !motionOk()) { shown = target(); apply(shown); return; }
-        dock.style.height = flowHeight(shown) + "px"; // (the sections under the card follow the scroll in this very frame; the card's own form chases it in `follow`)
+        if (!geo || !motionOk()) { inFrame(() => { shown = target(); apply(shown); }); return; }
+        inFrame(() => { dock.style.height = flowHeight(shown) + "px"; }); // (the sections under the card follow the scroll in this very frame; the card's own form chases it in `follow`)
         if (!following) { following = true; requestAnimationFrame(follow); }
     }, { passive: true });
     narrow.addEventListener("change", syncDock);
     // The card's own size changes (a redraw's eases, the window's width): measured again once it has settled for the frame. The morph itself never
     // changes the card's layout size, and the condensed form's change is measured back to the same values, so this does not feed itself.
+    // In its full form at the same width (the preview easing to a new height on every pick at the page's top) only the full form's heights are
+    // read, every frame of it, and the rest is measured when the change next starts (`stale`): measuring both forms switches the card's classes
+    // back and forth, several layouts of the page a frame, and restarted the slot's glint. The bar at its own size needs nothing.
     let resize_pending = false;
+    const refit = () => {
+        const item = $("#item");
+        const form = dock.classList.contains("morphing") ? "morphing" : dock.classList.contains("condensed") ? "cond" : "full";
+        if (geo && item && narrow.matches && !dock.hidden && item.offsetWidth === geo.width) {
+            if (form === "cond" && item.offsetHeight === geo.cond.item_h) return;
+            if (form === "full") {
+                // (The page keeps its length while the dock's height is let go to be read, as in `measure`: at the page's foot the scroll was pulled up.)
+                const scroll = scrollY, held = dock.style.height;
+                layout.style.minHeight = layout.getBoundingClientRect().height + "px";
+                dock.style.height = "";
+                geo.full.dock_h = dock.offsetHeight;
+                geo.full.item_h = item.offsetHeight;
+                geo.range = dockRange(geo.full, geo.cond, lead);
+                geo.stale = true;
+                dock.style.height = held;
+                layout.style.minHeight = "";
+                if (scrollY !== scroll) scrollTo(scrollX, scroll);
+                inFrame(() => apply(shown));
+                return;
+            }
+        }
+        measure();
+        inFrame(() => apply(shown));
+    };
     new ResizeObserver(() => {
         if (resize_pending) return;
         resize_pending = true;
-        requestAnimationFrame(() => { resize_pending = false; measure(); apply(shown); });
+        requestAnimationFrame(() => { resize_pending = false; refit(); });
     }).observe($("#item"));
 }
 
@@ -612,16 +676,16 @@ export function renderWanted() {
     // Each "Pick a side" section: its chosen rows (a copy, height and level bar each), selected options and border.
     const old_each = captureEach(box);
     // Each row's height, to ease a row that gets taller or shorter (a "not on your books" note appearing, say) instead of jumping.
-    const old_rows = new Map([...box.querySelectorAll(".ench-row[data-ns]")].map(row => [row.dataset.ns, row.getBoundingClientRect().height]));
+    const old_rows = new Map([...box.querySelectorAll(ROWS)].map(row => [row.dataset.ns, row.getBoundingClientRect().height]));
     // Each "Pick one" group before: which option was chosen, how its box looked, and a copy of its row,
     // so None <-> an enchantment can animate (the row opens or closes, the options and the border fade), and its level bar
     // (rolled if the next pick has a different number of levels).
     const old_picks = new Map();
     for (const group of box.querySelectorAll(".ench-group.exclusive[data-group]")) {
-        const row = group.querySelector(":scope > .ench-row");
-        const bar = group.querySelector(".level-bar");
+        const row = group.querySelector(":scope > .ench-row:not(.leaving)"); // (not the copy of one still closing)
+        const bar = [...group.querySelectorAll(".level-bar")].find(bar => !bar.closest(".leaving"));
         old_picks.set(group.dataset.group, {
-            bar: bar && { levels: bar.querySelectorAll(".level-seg").length, segments: [...bar.querySelectorAll(".level-seg")].map(seg => seg.cloneNode(true)) },
+            bar: bar && { levels: bar.querySelectorAll(".level-seg[data-level]").length, segments: [...bar.querySelectorAll(".level-seg[data-level]")].map(seg => seg.cloneNode(true)) },
             selected: group.querySelector(".switch-option.selected")?.dataset.focus || null,
             border: getComputedStyle(group).borderColor,
             row: row ? inertCopy(row) : null,
@@ -668,7 +732,12 @@ export function renderWanted() {
     const graph = state.allow_incompatible ? null : conflictGraph(searchMatcher()); // (with conflicts allowed nothing conflicts)
     if (graph) box.append(graph); // the last box of the section, at every width
     if (reshaped != null && motionOk()) {
+        // (Let go of the height held for the rebuild first, or a section that got shorter measured its old height and never eased; the
+        // scroll goes back if the moment without it pulled it up.)
+        const y = scrollY;
+        box.style.minHeight = "";
         growSmoothly(box, reshaped, { duration: FOLD_MS, easing: FOLD_EASING });
+        if (scrollY !== y) scrollTo(scrollX, y);
         for (const part of box.querySelectorAll(":scope > .wanted-list, :scope > .mod-section, :scope > .graph-box")) {
             part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay: 60, easing: "ease-out", fill: "backwards" });
         }
@@ -686,7 +755,7 @@ export function renderWanted() {
     }
     for (const section of box.querySelectorAll(".pick-side[data-side]")) animateEach(section, old_each.get(section.dataset.side));
     if (motionOk() && !old_groups.size) {
-        for (const row of box.querySelectorAll(".ench-row[data-ns]")) {
+        for (const row of box.querySelectorAll(ROWS)) {
             const was = old_rows.get(row.dataset.ns);
             if (was == null || row.getAnimations().length) continue;
             easeRowHeight(row, was);
@@ -698,6 +767,8 @@ export function renderWanted() {
 }
 
 const FOLDS = "#wanted details"; // every fold-away box of section 2
+// The section's rows as drawn (not the search's preview rows under the box, nor the copies of rows still closing).
+const ROWS = ".ench-row[data-ns]:not(.preview-row, .leaving)";
 
 // Eases a row's height from `from` to its new one (the box clips while it does). A row laid out as one grid row has that row
 // follow the box meanwhile, so what is in it (the level bar) moves with the box both ways: left to itself, a growing box would
@@ -948,14 +1019,14 @@ function watchFolds() {
 // Expand all / Collapse all for section 1: every fold-away box and group subsection, and the folds of the plain conflict brackets.
 // Each box that changes eases like a section does (foldDetails, easeHeight); ones inside another that changes just follow it.
 function foldWanted(open) {
-    const changing = new Set([...document.querySelectorAll(FOLDS)].filter(details => details.open !== open));
+    const changing = new Set([...document.querySelectorAll(FOLDS)].filter(details => foldTarget(details) !== open)); // (where each is heading: one mid-slide is still `open`)
     const outer = node => { let up = node.parentElement.closest("details"); while (up && !changing.has(up)) up = up.parentElement.closest("details"); return up; };
     const tops = [...changing].filter(details => !outer(details));
     const brackets = [...document.querySelectorAll("#wanted .ench-group[data-group]")].filter(group => group.classList.contains("folded") === open && group.querySelector(":scope > .group-toggle"));
     const free = brackets.filter(group => !outer(group)).map(group => [group, group.getBoundingClientRect().height]);
     const run = () => { for (const [group, from] of free) easeHeight(group, from); };
     if (open) {
-        for (const details of changing) if (outer(details)) details.open = true;
+        for (const details of changing) if (outer(details)) setFoldNow(details, true);
         for (const group of brackets) setBracket(group, false);
         for (const details of tops) foldDetails(details, true);
         run();
@@ -1008,7 +1079,7 @@ function wantedSearch() {
             chosen_only = !chosen_only;
             writeStorage(CHOSEN_ONLY_STORAGE_KEY, chosen_only);
             renderWanted();
-            holdScroll(y);
+            holdScroll(y, document.querySelector("#wanted"));
         }
     }, svgIcon("0 0 16 16", [["path", { d: "M2 3h12l-4.6 5.6V13l-2.8 1.4V8.6z" }]],
         chosen_only ? { fill: "currentColor", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" } : { fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" }));
@@ -1127,9 +1198,11 @@ function showConflicts(chip, ns) {
     placeConflictTip(chip);
 }
 
-// Under the chip, kept on screen (above it near the window's foot).
+// Under the chip, kept on screen (above it near the window's foot), following the chip as the page scrolls (Dom.js follow); gone with it.
 function placeConflictTip(chip) {
-    placeFloating(conflict_tip, chip.getBoundingClientRect());
+    const tip = conflict_tip, ns = conflict_shown;
+    follow(tip, () => { const now = ns === conflict_shown && chipOf(ns); return now ? now.getBoundingClientRect() : null; },
+        { showing: () => conflict_tip === tip, lost: () => { if (conflict_tip === tip) hideConflicts(); } });
 }
 
 function hideConflicts() {
@@ -1159,11 +1232,6 @@ export function setupConflictTips() {
         inside: event => !conflict_pin || event.target.closest(".conflict-chip"), // a click only lets go of a pinned chip
         close: release
     });
-    const follow = () => {
-        const chip = conflict_shown && chipOf(conflict_shown);
-        if (chip && conflict_tip) placeConflictTip(chip); else if (conflict_tip) hideConflicts();
-    };
-    onViewportChange(follow);
 }
 
 // The conflict brackets the user folded (by their first enchantment), in this visit.
@@ -1286,10 +1354,9 @@ function flipWords(line, text, old_words, words, old_box) {
     ghost.textContent = old_words;
     ghost.setAttribute("aria-hidden", "true");
     Object.assign(ghost.style, { position: "absolute", left: old_box.left - line_box.left + "px", top: old_box.top - line_box.top + "px", margin: "0", pointerEvents: "none" });
-    line.style.position = "relative";
-    line.append(ghost);
+    line.append(ghost); // (the line is `position: relative` in Style.css: an inline one, cleared by the first of two quick flips, lost the second's place)
     rollIn(text, up);
-    afterAnimation(rollOut(ghost, up), () => { ghost.remove(); line.style.position = ""; }, 450);
+    afterAnimation(rollOut(ghost, up), () => ghost.remove());
 }
 
 // The preview's name follows Rename as the results' tooltips do (renderResults calls updateCostMeter): typing a name redraws the results, not the item card.
@@ -1681,9 +1748,9 @@ function captureEach(box) {
     const old = new Map();
     for (const section of box.querySelectorAll(".pick-side[data-side]")) {
         old.set(section.dataset.side, {
-            rows: [...section.querySelectorAll(".each-rows > .ench-row")].map(row => ({
+            rows: [...section.querySelectorAll(".each-rows > .ench-row:not(.leaving)")].map(row => ({
                 ns: row.dataset.ns, copy: inertCopy(row), height: row.getBoundingClientRect().height,
-                levels: row.querySelectorAll(".level-seg").length, segments: [...row.querySelectorAll(".level-seg")].map(seg => seg.cloneNode(true))
+                levels: row.querySelectorAll(".level-seg[data-level]").length, segments: [...row.querySelectorAll(".level-seg[data-level]")].map(seg => seg.cloneNode(true))
             })),
             options: new Set([...section.querySelectorAll(".switch-option.selected")].map(button => button.dataset.opt)),
             blocked: new Set([...section.querySelectorAll(".switch-option.blocked")].map(button => button.dataset.opt)),

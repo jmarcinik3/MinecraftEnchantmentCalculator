@@ -5,7 +5,7 @@ import { engineMeta, language, logic, state } from "./Store.js";
 import { stepLimit } from "./Options.js";
 import { renderResults } from "./Results.js";
 import { applyCarriedProgress } from "./Link.js";
-import { placeFloating } from "./Dom.js";
+import { follow } from "./Dom.js";
 
 const WORKER_URL = "js/Calculator.js";
 const CALC_DELAY_MS = 250;      // wait for the user to stop clicking
@@ -115,7 +115,7 @@ function duration(seconds) {
 }
 
 // Section 4's number badge is the search's progress: its ring fills with how far the search has got (CSS `--search-share`, 0 to 1, on the
-// badge itself: on <html> it woke the observers of the root's style on every message) and hovering it says the percent and the time left.
+// badge itself: on <html> it restyled the whole page on every message) and hovering it says the percent and the time left.
 const stepsBadge = () => document.querySelector('[data-section="steps"] .step-badge');
 function shareToBadge() {
     const share = Math.min(1, progress_share).toFixed(3);
@@ -165,8 +165,9 @@ function showProgress() {
     tip.hidden = !(running && badge_hovered);
     if (tip.hidden) return;
     tip.textContent = progressLabel();
-    const box = (tip_anchor && tip_anchor.isConnected ? tip_anchor : badge).getBoundingClientRect();
-    placeFloating(tip, box, { align: "center", gap: 8, flip: false });
+    // (Under what is hovered, the badge or the item bar's XP bar, following it while the search runs and it is hovered: Dom.js follow.)
+    follow(tip, () => (tip_anchor && tip_anchor.isConnected ? tip_anchor : stepsBadge())?.getBoundingClientRect() ?? null,
+        { align: "center", gap: 8, flip: false, showing: () => !tip.hidden });
 }
 
 // Everything a search depends on, as one string: the entries (sorted: their order changes nothing but which of two equal orders is shown), the ranking,

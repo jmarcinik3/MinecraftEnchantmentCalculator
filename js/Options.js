@@ -2,7 +2,7 @@
 import { EDITIONS, MAX_NAME_LENGTH, MAX_STEP_LEVELS, MOD_IDS, applyRename, modsInEffect, clampStepLimit, cleanName, MOD_LABELS } from "./Logic.js";
 import { TEXT } from "./Text.js";
 import { logic, mod_data, state } from "./Store.js";
-import { $, focusState, onViewportChange, placeFloating, restoreFocus, glintsOn, h, segmented, motionIgnored, setGlintsOn, setMotionIgnored } from "./Dom.js";
+import { $, focusState, follow, placeFloating, restoreFocus, glintsOn, h, segmented, motionIgnored, setGlintsOn, setMotionIgnored } from "./Dom.js";
 import { renderResults } from "./Results.js";
 import { keepResult, last_result, running, scheduleCalculation, refreshBreak } from "./Calc.js";
 import { saveToUrl } from "./Link.js";
@@ -178,16 +178,15 @@ export function setupOptionsMenu() {
     const menu = $("#options-menu");
     const panel = $("#limit-panel");
     setupMenuClosing(menu); // its title and label come from renderSettings
-    const place = () => {
-        if (!menu.open) return;
-        // Even margins (16px) on a phone, where the panel fills the width; else under the button's right edge.
-        const { top } = placeFloating(panel, menu.querySelector("summary").getBoundingClientRect(), { align: "end", margin: 16, room: document.documentElement.clientWidth, flip: false });
-        // Never past the bottom of the window (a phone on its side): it scrolls inside instead.
-        panel.style.maxHeight = Math.max(120, innerHeight - top - 12) + "px";
+    // Even margins (16px) on a phone, where the panel fills the width; else under the button's right edge. Never past the bottom of the
+    // window (a phone on its side): it scrolls inside instead. It follows the button while the menu is open (Dom.js follow).
+    const place = (el, rect) => {
+        const { top } = placeFloating(el, rect, { align: "end", margin: 16, room: document.documentElement.clientWidth, flip: false });
+        el.style.maxHeight = Math.max(120, innerHeight - top - 12) + "px";
     };
-    menu.addEventListener("toggle", place);
-    menu.querySelector("summary").addEventListener("click", () => requestAnimationFrame(place));
-    onViewportChange(place);
+    const open = () => { if (menu.open) follow(panel, menu.querySelector("summary"), { place, showing: () => menu.open }); };
+    menu.addEventListener("toggle", open);
+    menu.querySelector("summary").addEventListener("click", () => requestAnimationFrame(open));
 }
 
 function optionRow(label, control) {

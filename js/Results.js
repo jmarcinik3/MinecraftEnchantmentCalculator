@@ -3,7 +3,7 @@ import { updateCostMeter } from "./Wanted.js";
 import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, priorWorkPenalty, roman, searchSize } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { SLOW_SPLITS, language, logic, state } from "./Store.js";
-import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage, showToast } from "./Dom.js";
+import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, follow, keepTipInView, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage, showToast } from "./Dom.js";
 import { easeHeight, FOLD_EASING, FOLD_MS, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
 import { renderMetrics } from "./Ranking.js";
 import { resultNode } from "./Options.js";
@@ -77,9 +77,10 @@ const stepHeights = () => new Map([...stepBoxes()].map(([number, el]) => [number
 
 // Changes the steps (`change` redraws them) while the one at `selector` stays where it is on screen, and every step that folds, unfolds or
 // is ticked eases to its new height the way a section does (renderResults reads `fold_change`).
+// Returns the hold's promise: true once the steps have settled, false when the reader scrolled meanwhile.
 function easedChange(selector, change) {
     fold_change = stepHeights();
-    keepInPlace(selector, change, true);
+    return keepInPlace(selector, change, true, document.querySelector("#results"));
 }
 
 // An id for each item in the order (the same across redraws of the same result), so an icon is the same icon in every view (Motion.js morphView).
@@ -167,7 +168,8 @@ function drawResults() {
     const box = $("#results");
     keepResultsFocus(box);
     // Every step's height and fold before the redraw, for one that folds or unfolds with no `fold_change` of its own (a hotbar jump, Uncheck all, Undo...).
-    const was_folded = !folding && !change ? new Map([...stepBoxes()].map(([number, el]) => [number, { height: el.getBoundingClientRect().height, folded: el.classList.contains("folded") }])) : null;
+    // (And whether it was still easing from an earlier fold: a redraw mid-ease (a rename's keystroke, a result) carries the ease on from the height it had reached.)
+    const was_folded = !folding && !change ? new Map([...stepBoxes()].map(([number, el]) => [number, { height: el.getBoundingClientRect().height, folded: el.classList.contains("folded"), easing: Boolean(el.ease_height) }])) : null;
     const was_key = drawn_key;
     // The hotbar's selection frame, where it was: it slides from there to the new current step (`slideHotbarRing`).
     const old_ring = box.querySelector(".hotbar-ring");
@@ -378,26 +380,29 @@ function drawResults() {
     // Expand all / Collapse all: each step that opens or folds eases its height, so what is below moves with it.
     if (folding) easeFolds(folding);
     else if (was_folded && was_key === drawn_key && motionOk()) {
-        const changed = new Map();
+        const changed = new Map(), flipped = new Set();
         for (const [number, el] of stepBoxes()) {
             const before = was_folded.get(number);
-            if (before && before.folded !== el.classList.contains("folded")) changed.set(number, before.height);
+            if (!before) continue;
+            if (before.folded !== el.classList.contains("folded")) flipped.add(number);
+            if (flipped.has(number) || before.easing) changed.set(number, before.height);
         }
-        if (changed.size) easeFolds(changed);
+        if (changed.size) easeFolds(changed, flipped);
     }
 }
 
 // The order on screen (orderKey), so a fold that changes in a redraw of the same order eases (`drawResults`) and a new order just appears.
 let drawn_key = null;
 
-// Each step (or tree merge) in `heights` eases from that height to its new one, the way a section folds.
-function easeFolds(heights) {
+// Each step (or tree merge) in `heights` eases from that height to its new one, the way a section folds. `flipped`: the steps whose fold
+// changed (their card's look fades too); without it, the ones whose height changes by more than a line.
+function easeFolds(heights, flipped = null) {
     // A tree merge or step that folds keeps its contents on show while its box shrinks, so it is unfolding played backwards (the box clips them); then it hides them.
     const keepBranch = el => el.matches("li.tree-node.folded, li.anvil-step.folded") ? () => { el.classList.add("folding"); return () => el.classList.remove("folding"); } : undefined;
     for (const [number, el] of stepBoxes()) {
         if (!heights.has(number)) continue;
         // (Only a step whose fold changed: `heights` holds every step's, and the others keep their height.)
-        if (el.matches(".anvil-step") && motionOk() && Math.abs(el.getBoundingClientRect().height - heights.get(number)) > 30) fadeFoldLook(el);
+        if (el.matches(".anvil-step") && motionOk() && (flipped ? flipped.has(number) : Math.abs(el.getBoundingClientRect().height - heights.get(number)) > 30)) fadeFoldLook(el);
         easeHeight(el, heights.get(number), { during: keepBranch(el), overhang: el.matches(".anvil-step") ? 40 : 0 }); // (a step's circle sits on the rail, outside its box)
     }
 }
@@ -657,7 +662,7 @@ function stepTick(number, done, order_key, steps) {
         onchange: event => {
             const checked = event.target.checked;
             const selector = `input[data-step="${number}"]`;
-            easedChange(selector, () => {
+            const settled = easedChange(selector, () => {
                 saveTicks(order_key, steps, done, logic.tickStep(steps, done, number, checked));
                 renderResults();
             });
@@ -666,13 +671,13 @@ function stepTick(number, done, order_key, steps) {
             // Ticking brings the next unticked step after this one into view (in the Steps
             // view), only if it isn't already: never back up to an earlier one left unticked.
             if (!checked) return;
-            const reveal = () => {
+            // Once the folds have settled (the steps above hold the ticked one in place until then), and not if the reader scrolled meanwhile.
+            settled.then(natural => {
+                if (!natural) return;
                 const later = [...document.querySelectorAll("#results .anvil-step[data-step-card]:not(.done)")]
                     .find(card => Number(card.dataset.stepCard) > number);
                 if (later) revealBelow(later);
-            };
-            // Once the folds have settled (the steps above hold the ticked one in place until then).
-            if (motionOk()) setTimeout(reveal, FOLD_MS + 80); else reveal();
+            });
         }
     });
 }
@@ -791,19 +796,14 @@ function hideCost(chip) {
 function showCost(chip, bubble) {
     chip.classList.add("open");
     chip.setAttribute("aria-expanded", "true");
-    // Below the chip, or above it when the window (or the Next step card) leaves no room below and there is room above.
-    placeFloating(bubble, chip.getBoundingClientRect(), { align: "center", floor: innerHeight - 8 });
+    // Below the chip, or above it when the window leaves no room below and there is room above; following the chip while it is open.
+    follow(bubble, chip, { align: "center", showing: () => chip.classList.contains("open") });
 }
 
 // Compact Steps: a slot's tooltip goes above its slot when there is no room for it below (the window's foot, or the Next step card over it).
 function placeSlotTip(cell) {
     const tip = cell.querySelector(".mc-tooltip");
-    if (!tip) return;
-    tip.style.top = "";
-    if (getComputedStyle(tip).display === "none") return;
-    const slot = cell.querySelector(".mc-slot") || cell;
-    const box = tip.getBoundingClientRect(), at = slot.getBoundingClientRect(), base = cell.getBoundingClientRect();
-    if (box.bottom > innerHeight - 4 && at.top - box.height - 6 >= 0) tip.style.top = at.top - base.top - box.height - 6 + "px";
+    if (tip) keepTipInView(tip, { anchor: cell.querySelector(".mc-slot") || cell, floor: innerHeight - 4, shown: false, margin: -Infinity }); // (Dom.js; only above or below: never moved sideways)
 }
 
 
@@ -1020,20 +1020,30 @@ function stepProgress(steps, done, order_key) {
     ), hotbar];
 }
 
-// The hotbar is one row that scrolls sideways (no scroll bar). Where slots are out of view the edge fades: `--fade-left` / `--fade-right` (CSS mask) grow from 0 at an end.
-// A redraw of the same order keeps where it was scrolled, and the current step's slot is brought into view.
+// The hotbar is one row that scrolls sideways (no scroll bar). Where slots are out of view the edge fades: `--fade-left` / `--fade-right` (on the
+// bar: the fades are its ::before / ::after, the bar's own colour over the slots' ends, not a mask on the row, which cut away the slots' fixed
+// tooltips too) grow from 0 at an end. A redraw of the same order keeps where it was scrolled, and the current step's slot is brought into view.
 const HOTBAR_FADE_PX = 28;
+// (One observer for the one hotbar on the page, and one for the toolbar: a redraw no longer leaves one more behind each time.)
+const hotbar_observer = new ResizeObserver(entries => { for (const entry of entries) entry.target.on_resize?.(); });
+const tool_rows_observer = new ResizeObserver(entries => { for (const entry of entries) entry.target.on_resize?.(); });
 function watchHotbar(bar, left, same_order) {
     const scroll = bar.querySelector(".hotbar-scroll");
     const fade = () => {
         const max = scroll.scrollWidth - scroll.clientWidth;
         // (Each fade grows with the distance scrolled from its end, up to its full width, so it never shows or hides abruptly.)
         const at = Math.min(max, Math.max(0, scroll.scrollLeft));
-        scroll.style.setProperty("--fade-left", Math.min(HOTBAR_FADE_PX, at) + "px");
-        scroll.style.setProperty("--fade-right", Math.min(HOTBAR_FADE_PX, max - at) + "px");
+        bar.style.setProperty("--fade-left", Math.min(HOTBAR_FADE_PX, at) + "px");
+        bar.style.setProperty("--fade-right", Math.min(HOTBAR_FADE_PX, max - at) + "px");
     };
     scroll.addEventListener("scroll", fade, { passive: true });
-    new ResizeObserver(fade).observe(scroll);
+    scroll.on_resize = fade;
+    // The bar's height, for the steps' scroll margin (Style.css): a step scrolled to lands below the bar, which sticks over the steps.
+    const results = bar.closest("#results");
+    bar.on_resize = () => results?.style.setProperty("--hotbar-h", bar.offsetHeight + "px");
+    hotbar_observer.disconnect();
+    hotbar_observer.observe(scroll);
+    hotbar_observer.observe(bar);
     const reveal = () => {
         if (same_order) scroll.scrollLeft = left;
         const slot = scroll.querySelector(".hotbar-slot.current");
@@ -1063,7 +1073,9 @@ function watchToolRows(tools) {
         const cost = tools.querySelector(".order-cost"), icons = tools.querySelector(".result-icons");
         if (cost && icons && icons.getBoundingClientRect().top - cost.getBoundingClientRect().top > 12) tools.classList.add("two-rows");
     };
-    new ResizeObserver(measure).observe(tools);
+    tools.on_resize = measure;
+    tool_rows_observer.disconnect();
+    tool_rows_observer.observe(tools);
     measure();
 }
 
@@ -1127,14 +1139,16 @@ const TIP_UNDER = { align: "center", gap: 8 }; // a slot's game tooltip: centred
 export function placeHotbarTip(slot, flush = false) {
     const tip = slot.querySelector(".hotbar-tip");
     if (!tip) return;
-    const place = () => {
-        const rect = slot.getBoundingClientRect();
+    const place = rect => {
         if (!flush) return placeFloating(tip, rect, TIP_UNDER);
         const fits = rect.left + tip.offsetWidth <= document.documentElement.clientWidth - 8;
         placeFloating(tip, rect, { ...TIP_UNDER, align: fits ? "start" : "end" });
     };
-    place();
-    requestAnimationFrame(place); // (once the :hover / :focus rule has shown it, its size is known)
+    // While it shows it follows its slot as the page scrolls (a keyboard's Page Down, a jump to a step), then lets go (Dom.js follow).
+    const showing = () => slot.matches(":hover, :focus-visible");
+    const start = () => follow(tip, slot, { showing, place: (el, rect) => place(rect) });
+    start();
+    requestAnimationFrame(start); // (once the :hover / :focus rule has shown it, its size is known)
 }
 
 // An inventory slot with a game-style tooltip underneath. The name is colored by rarity.

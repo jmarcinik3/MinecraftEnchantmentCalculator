@@ -113,7 +113,8 @@ export function setupFeedback() {
         translation: h("h4", { id: "feedback-translation" }), translation_note: h("p", { class: "feedback-note" })
     };
     const types = h("div", { class: "feedback-types", role: "group" }, typeButtons);
-    dialog = h("dialog", { class: "feedback-dialog", "aria-labelledby": "feedback-heading", onclick: event => { if (event.target === dialog) dialog.close(); } },
+    let pressed_backdrop = false;
+    dialog = h("dialog", { class: "feedback-dialog", "aria-labelledby": "feedback-heading", onpointerdown: event => { pressed_backdrop = event.target === dialog; }, onclick: event => { if (event.target === dialog && pressed_backdrop) dialog.close(); } }, // (only a press and release on the backdrop: a text selection started in the form and let go outside it closed the form, and what was typed with it)
         h("form", { method: "dialog", class: "feedback-form" },
             h("h3", {}, heading, close),
             types,

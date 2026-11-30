@@ -158,22 +158,43 @@ export function restoreFocus(box, key) {
 // (`align`), moved sideways to stay `margin` px inside the window (`room`: the window's width; the page's, clientWidth, to keep clear of the
 // scrollbar), and above the anchor when it would pass `floor` (the window's foot by default) and there is room above (`flip`).
 // Sizes are layout sizes (offsetWidth), so an entrance animation's transform doesn't change them. Returns the left and top it set.
-export function placeFloating(el, anchor, { align = "start", gap = 6, margin = 8, room = innerWidth, floor = innerHeight - 8, flip = true } = {}) {
+export function placeFloating(el, anchor, { align = "start", gap = 6, margin = 8, room = innerWidth, floor = innerHeight - margin, flip = true } = {}) {
     const width = el.offsetWidth, height = el.offsetHeight;
     const x = align === "center" ? anchor.left + anchor.width / 2 - width / 2 : align === "end" ? anchor.right - width : anchor.left;
     const left = Math.max(margin, Math.min(x, room - width - margin));
     const below = anchor.bottom + gap, above = anchor.top - gap - height;
-    const top = flip && below + height > floor && above >= 8 ? above : below;
+    const top = flip && below + height > floor && above >= margin ? above : below;
     el.style.left = left + "px";
     el.style.top = top + "px";
     // A fixed element inside a container query or a transform is placed against that box, not the window (Section 4's steps are a size
-    // container): where it really landed shows the offset, taken back once.
+    // container): where it really landed shows the offset, taken back once. (Less the popup's own shift: its entrance (pop-in) moves it
+    // 4px while it plays, and taking that back as well left it 4px off for good.)
     const landed = el.getBoundingClientRect();
-    if (landed.width && (Math.abs(landed.left - left) > 0.5 || Math.abs(landed.top - top) > 0.5)) {
-        el.style.left = left - (landed.left - left) + "px";
-        el.style.top = top - (landed.top - top) + "px";
+    const own = ownShift(el, landed);
+    const dx = landed.left - own.x - left, dy = landed.top - own.y - top;
+    if (landed.width && (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)) {
+        el.style.left = left - dx + "px";
+        el.style.top = top - dy + "px";
     }
     return { left, top };
+}
+
+// How far an element's own translate and transform move it from its laid-out place (the translation only: a popup's entrance never scales it).
+export function ownShift(el, rect) {
+    const style = getComputedStyle(el);
+    let x = 0, y = 0;
+    if (style.translate && style.translate !== "none") {
+        const [tx, ty = "0px"] = style.translate.split(" ");
+        const length = (value, size) => (value.endsWith("%") ? parseFloat(value) / 100 * size : parseFloat(value) || 0);
+        x += length(tx, rect.width);
+        y += length(ty, rect.height);
+    }
+    if (style.transform && style.transform !== "none") {
+        const matrix = new DOMMatrixReadOnly(style.transform);
+        x += matrix.m41;
+        y += matrix.m42;
+    }
+    return { x, y };
 }
 
 // A popup closes on a click outside it and on Escape. `inside`: a test of the click, or a selector of what counts as inside (checked along the
@@ -189,11 +210,81 @@ export function closeOnOutside({ open, inside = () => false, close, escape = clo
     });
 }
 
+// How much of the window's top the item bar covers while it sticks there (0 beside the sections, from 1360px): a scroll that brings
+// something into view keeps it below that. (The same value as `scroll-padding-top`, Wanted.js setupItemDock sets it.)
+export const stickyTop = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
+
 // Runs `fn` whenever anything on the page scrolls (capture: the page or any box inside it) or the window resizes, so a fixed popup can follow
-// its anchor.
+// its anchor. All of them run together once a frame (in its animation frame, after the frame's scroll events, before it is painted), not
+// once per event each: every one reads the layout and writes a place. A scroll inside a popup itself (a long menu) moves no anchor.
+// Returns what stops it.
+const viewport_fns = new Set();
+let viewport_frame = 0;
+const POPUP_BOXES = ".options-panel, .language-panel, .presets-panel, .entry-popover, .copy-panel";
+const queueViewport = event => {
+    if (event.type === "scroll" && event.target.closest?.(POPUP_BOXES)) return;
+    if (!viewport_frame) viewport_frame = requestAnimationFrame(() => { viewport_frame = 0; for (const fn of [...viewport_fns]) fn(); });
+};
 export function onViewportChange(fn) {
-    document.addEventListener("scroll", fn, { capture: true, passive: true });
-    addEventListener("resize", fn);
+    if (!viewport_fns.size) {
+        document.addEventListener("scroll", queueViewport, { capture: true, passive: true });
+        addEventListener("resize", queueViewport);
+    }
+    viewport_fns.add(fn);
+    return () => viewport_fns.delete(fn);
+}
+
+// Every fixed popup that follows what it belongs to (a "?" bubble, the Settings panel, a hotbar or ranking slot's tooltip, a conflict chip's
+// tooltip, a cost breakdown, the search's progress): while it shows, `follow(el, anchor, options)` keeps it placed against `anchor` (an element,
+// or a function returning its rect, or null when it is gone) at every scroll and resize, all of them in one pass a frame (every anchor read,
+// then every popup placed). It is placed at once too (before the next paint, so it never shows a frame where it was). It lets go by itself once
+// `showing()` says no, or the popup or its anchor has left the page (then `lost()` runs: hide it, say); `follow` again for the same popup
+// replaces the last. `place(el, rect)`: a placement of its own instead of placeFloating's (the other options are placeFloating's). Returns what
+// stops it. A new popup that follows something uses this, never a scroll listener of its own.
+const followers = new Map(); // popup -> how it follows
+let followers_stop = null;
+export function follow(el, anchor, { place = null, showing = () => true, lost = null, ...options } = {}) {
+    const rectOf = typeof anchor === "function" ? anchor : () => (anchor && anchor.isConnected ? anchor.getBoundingClientRect() : null);
+    const entry = { rectOf, showing, lost, place: place || ((popup, rect) => placeFloating(popup, rect, options)) };
+    followers.set(el, entry);
+    if (!followers_stop) followers_stop = onViewportChange(placeFollowers);
+    placeFollowers([[el, entry]]);
+    return () => unfollow(el, entry);
+}
+function unfollow(el, entry, gone = false) {
+    if (followers.get(el) !== entry) return;
+    followers.delete(el);
+    if (gone && entry.lost) entry.lost();
+    if (!followers.size && followers_stop) { followers_stop(); followers_stop = null; }
+}
+function placeFollowers(which = followers) {
+    const shown = [];
+    for (const [el, entry] of which) {
+        if (!el.isConnected || !entry.showing()) { unfollow(el, entry); continue; }
+        const rect = entry.rectOf();
+        if (!rect) { unfollow(el, entry, true); continue; }
+        shown.push([el, entry, rect]);
+    }
+    for (const [el, entry, rect] of shown) entry.place(el, rect);
+}
+
+// A tooltip that hangs from its own box (absolute, shown by CSS on hover or focus: the item grid's, a Books shelf slot's, a Compact step slot's)
+// kept in view: moved sideways (`--tip-shift`, which its CSS adds to its place) to stay `margin` px inside `within` (a rect; the page's width by
+// default), and, with `anchor`, put above it when the window's foot (`floor`) leaves no room under it and there is room above (`top`, `gap` px
+// over the anchor, in its offset parent's terms). `shown`: measure it whatever its CSS says (it is drawn for the measuring); else one that isn't
+// showing is left as it is. Every read comes before its writes.
+export function keepTipInView(tip, { within = null, margin = 6, anchor = null, gap = 6, floor = innerHeight - 8, shown = true } = {}) {
+    tip.style.setProperty("--tip-shift", "0px");
+    if (anchor) tip.style.top = "";
+    if (!shown && getComputedStyle(tip).display === "none") return;
+    const display = tip.style.display;
+    if (shown) tip.style.display = "block";
+    const box = tip.getBoundingClientRect(), at = anchor && anchor.getBoundingClientRect(), parent = anchor && (tip.offsetParent || tip.parentElement).getBoundingClientRect();
+    tip.style.display = display;
+    const left = within ? within.left : 0, right = within ? within.right : document.documentElement.clientWidth;
+    const shift = box.left < left + margin ? left + margin - box.left : box.right > right - margin ? right - margin - box.right : 0;
+    tip.style.setProperty("--tip-shift", shift + "px");
+    if (at && box.bottom > floor && at.top - box.height - gap >= 0) tip.style.top = at.top - parent.top - box.height - gap + "px";
 }
 
 // Closes a <details> menu, handing the focus back to its summary when it was inside.
@@ -203,15 +294,50 @@ export function closeDetails(menu) {
     if (inside) menu.querySelector(":scope > summary")?.focus();
 }
 
-// Runs `fn` once when `animation` finishes or is cancelled; with `fallback_ms`, also after that long (a hidden tab never finishes animations).
-export function afterAnimation(animation, fn, fallback_ms) {
-    // One animation or several (once all have ended); returns the finish itself, so a caller can end it early (it still runs once).
+// Runs `fn` once when `animation` (one or several: once all have ended) finishes or is cancelled; returns that finish, so a caller can end it
+// early (it still runs once). A page that stops drawing never finishes its animations (a hidden tab, a throttled frame), so a fallback ends
+// them, but only once they have had their whole time: it counts from when they really start (an animation waits for the next frame, after the
+// rest of the redraw's work, which can take longer than the animation itself on a phone) and it finishes them rather than running `fn` while
+// they still play, so what is drawn and the cleanup always agree. A paused animation (a test stepping it) is waited for.
+const FALLBACK_MARGIN_MS = 150;
+const pending_ends = new Set(); // every wait not yet over, ended at once when the page is hidden
+const remainingMs = a => {
+    const timing = a.effect?.getComputedTiming?.();
+    if (!timing || !Number.isFinite(timing.endTime)) return 0;
+    return Math.max(0, (timing.endTime - (a.currentTime ?? 0)) / Math.abs(a.playbackRate || 1));
+};
+const finishAll = animations => {
+    for (const a of animations) {
+        if (a.playState === "finished" || a.playState === "idle") continue;
+        try { a.finish(); } catch { a.cancel(); } // (an endless animation can't finish)
+    }
+};
+export function afterAnimation(animation, fn) {
+    const animations = [animation].flat().filter(Boolean);
     let done = false;
-    const once = () => { if (!done) { done = true; fn(); } };
-    Promise.allSettled([animation].flat().map(a => a.finished)).then(once);
-    if (fallback_ms != null) setTimeout(once, fallback_ms);
+    const end = { animations };
+    const once = () => { if (!done) { done = true; pending_ends.delete(end); fn(); } };
+    end.once = once;
+    pending_ends.add(end);
+    Promise.allSettled(animations.map(a => a.finished)).then(once);
+    const check = () => {
+        if (done) return;
+        if (animations.some(a => a.playState === "paused")) { setTimeout(check, FALLBACK_MARGIN_MS); return; }
+        const left = Math.max(0, ...animations.map(remainingMs));
+        if (left > 1) { setTimeout(check, left + FALLBACK_MARGIN_MS); return; }
+        finishAll(animations);
+        once();
+    };
+    if (document.hidden) { queueMicrotask(() => { finishAll(animations); once(); }); return once; }
+    Promise.allSettled(animations.map(a => a.ready)).then(() => setTimeout(check, Math.max(0, ...animations.map(remainingMs)) + FALLBACK_MARGIN_MS));
+    // (And one that never starts, as in a pane that stopped drawing without being hidden: ended a second after it should have finished.)
+    setTimeout(() => { if (!done && animations.some(a => a.pending)) { finishAll(animations); once(); } }, Math.max(0, ...animations.map(remainingMs)) + 1000);
     return once;
 }
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) return;
+    for (const end of [...pending_ends]) { finishAll(end.animations); end.once(); }
+});
 
 // Storage can be unavailable (private windows, blocked site data), so every access is
 // guarded and falls back to `fallback`.
@@ -273,7 +399,8 @@ export function showToast(text, action = null, ms = 4000) {
     return toast;
 }
 
-export const motionOk = () => !motion_ignored && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced_motion = matchMedia("(prefers-reduced-motion: reduce)"); // (one query, read live: it follows the device's setting as it changes)
+export const motionOk = () => !motion_ignored && !reduced_motion.matches;
 export const motionIgnored = () => motion_ignored;
 // A scroll the page makes: smooth, or at once without animations.
 export const scrollBehavior = () => (motionOk() ? "smooth" : "auto");
@@ -297,7 +424,7 @@ export function setMotionIgnored(ignored) {
 // The enchantment glints (the slots' and the rows' sheen) all run on the page's clock: every one
 // starts at the animation timeline's zero, so a redraw that rebuilds a slot or a row doesn't start
 // its sheen over, and slots that appear later are already in step with the others.
-const GLINTS = new Set(["glint", "row-glint"]);
+const GLINTS = new Set(["glint", "glint-bar", "row-glint"]); // (glint-bar: the hotbar slots', which do not clip)
 
 function syncGlints() {
     for (const animation of document.getAnimations()) {
@@ -335,17 +462,95 @@ function watchGlints() {
     }
 }
 
+// Classes that are set and taken away many times a second (a hover lighting cards, a morph's every frame, a drag) and never show or hide a glint:
+// a change of only these is not looked at. (Looking costs a pass over every animation on the page, which makes the browser bring its styles up to
+// date at once, in the middle of the very frames that animate.) Any other change of a class, or of `hidden`, or a node added, is.
+const GLINT_QUIET = new Set(["morph-travel", "morphing", "resizing", "glint-paused", "leaving", "rival", "rival-self", "path-self", "path-up", "path-down",
+    "highlight", "drag-source", "drag-space", "dragging", "drop-ok", "drop-no", "merge-target", "pointer-in", "tip-open", "show-desc", "flash", "shake",
+    "spot", "armed", "copied", "lines-flying", "sliding", "dismissed", "match", "self", "lit"]);
+const quietChange = record => {
+    if (record.type !== "attributes" || record.attributeName !== "class") return false;
+    const was = new Set((record.oldValue || "").split(/\s+/).filter(Boolean)), now = new Set(record.target.classList);
+    for (const name of now) if (!was.has(name) && !GLINT_QUIET.has(name)) return false;
+    for (const name of was) if (!now.has(name) && !GLINT_QUIET.has(name)) return false;
+    return true;
+};
 export function keepGlintsInStep() {
     let queued = false;
     // Before the next paint, so a rebuilt slot never shows a frame of its sheen from the start.
-    new MutationObserver(() => {
+    new MutationObserver(records => {
+        if (records.every(quietChange)) return;
         syncGlints(); // (at once, in this microtask: the animations of what was just drawn exist now, and none shows a frame from its start)
         if (queued) return;
         queued = true;
         requestAnimationFrame(() => { queued = false; watchGlints(); syncGlints(); });
-    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] }); // a section opening starts its glints too
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["hidden", "class"] }); // a section opening starts its glints too
     watchGlints();
     syncGlints();
+}
+
+// One press-and-drag gesture, for every drag that moves something (Books' slot, line and chip drags, the reorders by a grip, the ranking's
+// slots). It starts once the pointer has moved `threshold` px, or, on touch with `hold_ms`, once the finger has rested that long (a swipe before
+// then scrolls the page instead, and the gesture lets go). `start(event)` begins it (the press, after a hold; else the move that crossed the
+// threshold, which `move` is then told about too), `move(event)` follows each move, and it ends by `drop(event)` on release or by `cancel()`:
+// Escape, a cancelled pointer, the window losing the focus, or a release the page never heard (outside the window: the next move has no
+// button down). The click a release makes is eaten, so a drag never also taps what it ends over (after Escape the button is still down: the
+// click that comes with its release is eaten then). A press that never starts a drag stays a plain click. One runs at a time (`dragActive`).
+let drag_active = false;
+export const dragActive = () => drag_active;
+// Eats the next click: the one a release makes now (`later` false), or the one that comes with the release still to come.
+export function swallowNextClick(later = false) {
+    const swallow = click => { click.stopPropagation(); click.preventDefault(); };
+    addEventListener("click", swallow, { capture: true, once: true });
+    const forget = () => setTimeout(() => removeEventListener("click", swallow, { capture: true }), 0);
+    if (later) addEventListener("pointerup", forget, { capture: true, once: true });
+    else forget();
+}
+export function pointerDrag(press, { threshold = 6, hold_ms = 0, start, move = () => {}, drop = () => {}, cancel = () => {} }) {
+    if (!press.isPrimary || press.button > 0 || drag_active) return false;
+    const touch = press.pointerType !== "mouse";
+    const id = press.pointerId, x0 = press.clientX, y0 = press.clientY;
+    let started = false, hold = 0;
+    const listen = on => {
+        const method = on ? addEventListener : removeEventListener;
+        method("pointermove", onMove);
+        method("pointerup", onUp);
+        method("pointercancel", onLost);
+        method("keydown", onKey, true);
+        method("blur", onLost);
+    };
+    const begin = event => { started = drag_active = true; start(event); };
+    // `how`: "drop" (released), "escape" (the button still down) or "lost" (no release will come).
+    const stop = (how, event) => {
+        clearTimeout(hold);
+        listen(false);
+        if (!started) return;
+        started = drag_active = false;
+        if (how !== "lost") swallowNextClick(how === "escape");
+        if (how === "drop") drop(event); else cancel();
+    };
+    const onMove = event => {
+        if (event.pointerId !== id) return;
+        if (started) {
+            if (!touch && event.buttons === 0) return stop("lost");
+            return move(event);
+        }
+        if (Math.hypot(event.clientX - x0, event.clientY - y0) <= threshold) return;
+        if (touch && hold_ms) return stop("lost"); // a swipe: the page scrolls
+        begin(event);
+        move(event);
+    };
+    const onUp = event => { if (event.pointerId === id) stop("drop", event); };
+    const onLost = event => { if (!event || event.type === "blur" || event.pointerId === id) stop("lost"); };
+    const onKey = key => {
+        if (key.key !== "Escape" || !started) return;
+        key.preventDefault();
+        key.stopPropagation();
+        stop("escape");
+    };
+    listen(true);
+    if (touch && hold_ms) hold = setTimeout(() => begin(press), hold_ms);
+    return true;
 }
 
 // Press and drag across a row of values (the level bar, the prior-work anvils): `at(event)` is the value under the pointer, `show(value)`

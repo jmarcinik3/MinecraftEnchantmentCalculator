@@ -2,8 +2,8 @@
 import { MAX_COPIES, MAX_PRIOR_WORK, clampCopies, maxPriorWork, movePriority, priorWorkPenalty, roman, enchantmentList } from "./Logic.js";
 import { TEXT } from "./Text.js";
 import { logic, nextBookId, state } from "./Store.js";
-import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior, showToast } from "./Dom.js";
-import { inertCopy, animateCards, easeHeight, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
+import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior, showToast, stickyTop, dragActive, keepTipInView, pointerDrag } from "./Dom.js";
+import { inertCopy, animateCards, cardCopy, closeLineCopies, easeHeight, leaveInGrid, openLines, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
 import { levelBar } from "./Wanted.js";
 import { stepLimit } from "./Options.js";
 import { previewMerge } from "./Calc.js";
@@ -18,6 +18,7 @@ const BOOKS_VIEW_STORAGE_KEY = "enchantment-calculator-books-view";
 // Cards slide to their new places when the list changes (animateCards).
 // `scroll`: the scroll to keep; App.js `render` passes the one from before any section was emptied (WebKit has clamped it by now).
 export function renderBooks(scroll = scrollY) {
+    if (coverage_closing) endCoverageClose();
     const box = $("#books");
     const focus = focusState(box);
     // Switching Cards/Slots/List morphs each card into its new shape (animateCards).
@@ -27,14 +28,22 @@ export function renderBooks(scroll = scrollY) {
     const mode = state.auto_books ? "auto" : "custom";
     const mode_changed = box.dataset.mode != null && box.dataset.mode !== mode;
     box.dataset.mode = mode;
-    const old_rects = cardRects(box, view_changed || mode_changed);
+    // (What a redraw animates from: nothing is read or copied when nothing will animate.)
+    const motion = motionOk();
+    const old_rects = motion ? cardRects(box, view_changed || mode_changed) : new Map();
     const old_pills = pillRects(box);
-    const old_chips = chipSnapshot(box.querySelector(":scope > .coverage"));
-    const old_strip = barSnapshot(box.querySelector(":scope > .coverage"));
+    // The menu's tab line where it is drawn (mid-slide too), so a redraw slides it on from there instead of jumping to its end.
+    const old_line = box.querySelector(".entry-tab-line");
+    if (old_line && entry_popover && old_line.parentElement && old_line.parentElement.dataset.entry === String(entry_popover.id)) { // (the same entry's menu)
+        const bar = old_line.parentElement.getBoundingClientRect(), drawn = old_line.getBoundingClientRect();
+        if (drawn.width) entry_popover.line = { left: drawn.left - bar.left, width: drawn.width };
+    }
+    const old_chips = chipSnapshot(motion ? box.querySelector(":scope > .coverage") : null);
+    const old_strip = barSnapshot(box.querySelector(":scope > .coverage"), mode_changed && motion); // (a copy of the strip only for a change of mode, which is when it leaves)
     const old_sigs = book_sigs;
     const old_grid = box.querySelector(".entry-grid");
     const old_keys = [...box.querySelectorAll(".entry-card[data-key]")].map(card => card.dataset.key).join();
-    const old_cards = view_changed || mode_changed ? new Map() : oldTooltips(box);
+    const old_cards = view_changed || mode_changed || !motion ? new Map() : oldTooltips(box);
     const old_height = old_grid ? old_grid.getBoundingClientRect().height : null;
     // Emptying the section shortens the page for a moment, and near its bottom the
     // browser scrolls up to fit; the scroll goes back once the cards are in again.
@@ -95,21 +104,23 @@ export function renderBooks(scroll = scrollY) {
     } else if (!view_changed && old_cards.size && old_keys === new_keys) animateLines(box, old_cards);
     else animateCards(box, old_rects, old_height, view_changed ? "view" : false); // holds the old height while it slides
     if (scrollY !== scroll) scrollTo(scrollX, scroll);
-    if ((mode_changed || view_changed) && motionOk()) holdScroll(scroll); // (the grid eases to its new height: the scroll stays put, or at the page's foot)
+    if (mode_changed || view_changed) holdScroll(scroll, box); // (the grid eases to its new height: the scroll stays put, or at the page's foot)
     restoreFocus(box, focus);
     if (fresh_entry != null) {
         const id = fresh_entry;
         fresh_entry = null;
-        // The grid clips what hangs below it (the picker) while it slides open: wait for that.
-        setTimeout(() => revealEntry(id), motionOk() ? REVEAL_DELAY_MS : 0);
+        // The grid clips what hangs below it (the picker) while it eases open, and the page's length is not yet its new one: wait for that.
+        const easing = grid.getAnimations().filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+        if (easing.length) afterAnimation(easing, () => revealEntry(id)); else revealEntry(id);
     }
 }
 
 // The entry just added (a new book, a copy, a typed book): once the grid has slid open,
 // scroll just far enough to show its card, and its picker if one opened, and flash the
 // card. On a phone the add area is at the bottom, so the new card would otherwise appear
-// below the fold with nothing to say where it went. Never scrolls the card off the top.
-const REVEAL_DELAY_MS = 320;
+// below the fold with nothing to say where it went. Never scrolls the card off the top,
+// or under the item bar that sticks there.
+const REVEAL_MARGIN_PX = 12;
 let fresh_entry = null;
 
 export function markFresh(book) {
@@ -123,10 +134,10 @@ function revealEntry(id) {
     const picker = document.querySelector("#books .entry-popover.enchant");
     const top = card.getBoundingClientRect().top;
     const bottom = (picker || card).getBoundingClientRect().bottom;
-    const margin = 12;
+    const margin = REVEAL_MARGIN_PX, ceiling = stickyTop() + margin;
     let move = 0;
-    if (top < margin) move = top - margin;
-    else if (bottom > innerHeight - margin) move = Math.min(bottom - innerHeight + margin, top - margin);
+    if (top < ceiling) move = top - ceiling;
+    else if (bottom > innerHeight - margin) move = Math.min(bottom - innerHeight + margin, top - ceiling);
     if (Math.abs(move) > 1) scrollBy({ top: move, behavior: scrollBehavior() });
 }
 
@@ -309,11 +320,20 @@ function entryCard(book, index, count, editable, unwanted) {
     );
 }
 
-// × fades the card out, then removes the entry. The focus goes to the × of the entry that
-// takes its place (or the one before it), else to Add book, so the keyboard keeps its spot.
+// × removes the entry at once and a copy of its card fades out where it was (the cards after it slide into its place). Removing first, not
+// after the fade: a redraw during the fade (another ×, a pick in Enchantments) drew the card again whole, and it then vanished with no fade.
+// The focus goes to the × of the entry that takes its place (or the one before it), else to Add book, so the keyboard keeps its spot.
+const LEAVE_TIMING = { duration: 270, easing: "ease-in" }; // (the copy fades over 0.6 of it, Motion.js leaveInGrid)
 function removeEntry(book, card) {
+    if (!state.books.includes(book)) return; // (a second Enter on the same × while it goes)
     // Only for the keyboard: after a mouse click the focus would light the next card's tools.
     const keyboard = document.activeElement && document.activeElement.matches(":focus-visible");
+    const grid = card && card.closest(".entry-grid");
+    let spec = null;
+    if (grid && motionOk()) {
+        const g = grid.getBoundingClientRect(), r = card.getBoundingClientRect();
+        spec = { left: r.left - g.left - grid.clientLeft, top: r.top - g.top - grid.clientTop, width: r.width, height: r.height, solo: () => cardCopy(card, r) };
+    }
     const remove = () => {
         const index = state.books.indexOf(book);
         dropBook(book);
@@ -331,10 +351,10 @@ function removeEntry(book, card) {
             || document.querySelector('#books [data-focus="add-book"]');
         if (target) target.focus({ preventScroll: true });
     };
-    if (!card || !motionOk()) return remove();
-    card.style.pointerEvents = "none";
-    afterAnimation(card.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.94)" }],
-        { duration: 160, easing: "ease-in", fill: "forwards" }), remove, 250);
+    const copy = spec && spec.solo(); // (taken before the redraw empties the grid)
+    remove();
+    const new_grid = document.querySelector("#books .entry-grid");
+    if (copy && new_grid) leaveInGrid(new_grid, { ...spec, solo: () => copy }, LEAVE_TIMING);
 }
 
 // ⧉ adds a copy right after the entry, with its picker open, to change it from there.
@@ -346,7 +366,7 @@ function duplicateEntry(book) {
     entry_popover.toggle = document.querySelector(`#books [data-focus="dup-${book.id}"]`) ? "dup-" + book.id : shownView() === "slots" ? "add-" + book.id : "slot-" + book.id;
     markFresh(copy);
     commit();
-    focusPicker();
+    focusPicker(null, false); // (revealEntry scrolls to it, once the grid has eased open)
 }
 
 // One of section 1's fixes (a book at the chosen level, replacing lower ones it makes
@@ -406,14 +426,20 @@ function toggleCoverage(summary) {
         renderBooks();
         return;
     }
-    coverage_closing = true;
+    const closing = coverage_closing = {}; // (this close, so a redraw that ends it first leaves nothing for its finish to do)
     summary.setAttribute("aria-expanded", "false");
     rollChipsOut(summary.closest(".coverage"), () => {
-        coverage_closing = false;
-        coverage_open = false;
-        coverage_rolled_in = true;
+        if (coverage_closing !== closing) return;
+        endCoverageClose();
         renderBooks();
     });
+}
+// The chips are closed: a redraw while they still roll in (a pick in Enchantments, say) draws them closed, as the roll would have, instead of
+// drawing them open again and then dropping them with no roll.
+function endCoverageClose() {
+    coverage_closing = false;
+    coverage_open = false;
+    coverage_rolled_in = true;
 }
 
 function coverageStrip() {
@@ -467,19 +493,10 @@ function shownView() {
 
 // A shelf slot's tooltip hangs under it; shifted left (--tip-shift) just far enough to stay inside the section.
 
+// Above the slot when the window's foot leaves no room under it (a slot focused at the bottom of the screen).
 function placeShelfTip(cell) {
     const tip = cell.parentElement.querySelector(".slot-tip");
-    const area = $("#books").getBoundingClientRect();
-    if (!tip) return;
-    tip.style.setProperty("--tip-shift", "0px");
-    tip.style.top = "";
-    tip.style.display = "block";
-    const box = tip.getBoundingClientRect();
-    tip.style.display = "";
-    tip.style.setProperty("--tip-shift", Math.min(0, area.right - box.right) + "px");
-    // Above the slot when the window's foot leaves no room under it (a slot focused at the bottom of the screen).
-    const slot = cell.getBoundingClientRect();
-    if (box.bottom > innerHeight - 8 && slot.top - box.height - 6 > 0) tip.style.top = -box.height - 6 + "px";
+    if (tip) keepTipInView(tip, { within: $("#books").getBoundingClientRect(), margin: 0, anchor: cell });
 }
 
 function viewSwitch() {
@@ -580,27 +597,18 @@ function syncAddCard(card, animate = false) {
     if (animate && motionOk()) animatePreview(preview, before);
 }
 
-// The preview's lines move as a card's tooltip lines do (Motion.js openLines/closeLines): a new line opens from no height in its
+// The preview's lines move as a card's tooltip lines do (Motion.js openLines/closeLineCopies): a new line opens from no height in its
 // place and fades in; a removed one is a copy that stays where it was and folds away, so the lines below slide with the box.
 function animatePreview(preview, before) {
     const now = [...preview.children];
     const kept = new Set(before.map(line => line.key));
     const stays = new Set(now.map(line => line.className + "|" + line.textContent));
-    for (const line of now) {
-        if (kept.has(line.className + "|" + line.textContent)) continue;
-        const height = line.getBoundingClientRect().height;
-        line.style.overflow = "clip";
-        afterAnimation(line.animate([{ height: "0px" }, { height: height + "px" }], { duration: 250, easing: "ease-out" }), () => { line.style.overflow = ""; });
-        line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" });
-    }
-    before.forEach(({ key, copy }, index) => {
-        if (stays.has(key)) return;
-        copy.style.pointerEvents = "none";
-        const next = preview.children[Math.min(index, preview.children.length)];
+    openLines(now.filter(line => !kept.has(line.className + "|" + line.textContent)));
+    const at = new Map();
+    before.forEach(({ key, copy }, index) => { if (!stays.has(key)) at.set(copy, index); });
+    closeLineCopies([...at.keys()], copy => {
+        const next = preview.children[Math.min(at.get(copy), preview.children.length)];
         next ? next.before(copy) : preview.append(copy);
-        const height = copy.getBoundingClientRect().height;
-        copy.style.overflow = "clip";
-        afterAnimation(copy.animate([{ height: height + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 250, easing: "ease-out", fill: "forwards" }), () => copy.remove(), 400);
     });
 }
 
@@ -714,7 +722,6 @@ function addOrStack(book) {
 // outline and won't take it. Mouse: drag once it has moved a few pixels. Touch: press
 // and hold first, so a swipe over a card still scrolls the page. A plain tap opens the
 // picker as usual.
-let dragging_any = false;
 let line_drag_ended = 0; // when the last drag ended: the click that follows it isn't a tap
 
 function lineDragStart(event, book, ns) {
@@ -773,16 +780,6 @@ function moveEnchantment(from, to, ns) {
     commit();
 }
 
-// The click that ends a drag isn't a tap on what is under the pointer. A drag that Escape
-// ended still has the button down: the click comes when it is let go.
-function swallowClick(done) {
-    const swallow = click => { click.stopPropagation(); click.preventDefault(); };
-    addEventListener("click", swallow, { capture: true, once: true });
-    const forget = () => setTimeout(() => removeEventListener("click", swallow, { capture: true }), 0);
-    if (done && done.type === "cancel") addEventListener("pointerup", forget, { capture: true, once: true });
-    else forget();
-}
-
 // The little tooltip that follows the pointer while an enchantment is dragged.
 function enchantGhost(ns, level) {
     return h("div", { class: "mc-tooltip line-ghost", "aria-hidden": "true" },
@@ -811,67 +808,41 @@ function ghostSpot(ghost, x, y, keep) {
     return best;
 }
 
-// A drag that starts on `event`'s target: with a mouse once it has moved a few pixels, on touch
-// after a 350ms hold (so a swipe still scrolls). `make()` returns the ghost that follows the
-// pointer, `over(element)` is told what is under it, and `end(dropped, ghost)` runs when it
-// stops (the click that ends a drag is swallowed). A plain click never starts one.
+// A drag that starts on `event`'s target (Dom.js pointerDrag): with a mouse once it has moved a few pixels, on touch after a 350ms hold (so a
+// swipe still scrolls). `make()` returns the ghost that follows the pointer, `over(element)` is told what is under it (only when the card or the
+// add bar under it changes: each telling took every card's classes off and put them back, on every move), and `end(dropped, ghost)` runs when
+// it stops. A plain click never starts one.
+const DRAG_HOLD_MS = 350;
 function dragGesture(event, { make, over, end }) {
-    if (!event.isPrimary || event.button > 0) return;
-    const touch = event.pointerType !== "mouse";
-    const start = { x: event.clientX, y: event.clientY };
-    let ghost = null;
-    let hold = null;
+    let ghost = null, over_target;
     const place = (x, y) => {
         const under = document.elementFromPoint(x, y);
-        over(under); // (it may change what the ghost shows, so its size is read after)
+        const target = under && under.closest(".entry-card, .entry-add-card");
+        if (target !== over_target) { over_target = target; over(under); } // (it may change what the ghost shows, so its size is read after)
         const card = under && under.closest(".entry-card");
         const title = card && card.querySelector(".entry-title, .entry-summary, .mc-name");
         const spot = ghostSpot(ghost, x, y, title ? title.getBoundingClientRect() : null);
         ghost.style.left = spot.left + "px";
         ghost.style.top = spot.top + "px";
     };
-    const begin = () => {
-        dragging_any = true;
-        getSelection().removeAllRanges();
-        ghost = make();
-        document.body.append(ghost);
-        document.body.classList.add("dragging");
-        place(start.x, start.y);
-    };
-    const move = moved => {
-        if (moved.pointerId !== event.pointerId) return;
-        const far = Math.hypot(moved.clientX - start.x, moved.clientY - start.y) > 6;
-        if (!dragging_any) {
-            if (!far) return;
-            if (touch) return finish(); // a swipe: let the page scroll
-            begin();
-        }
-        place(moved.clientX, moved.clientY);
-    };
-    const finish = done => {
-        clearTimeout(hold);
-        removeEventListener("pointermove", move);
-        removeEventListener("pointerup", finish);
-        removeEventListener("pointercancel", finish);
-        removeEventListener("keydown", escape, true);
-        if (!dragging_any) return;
-        dragging_any = false;
+    const finish = dropped => {
         line_drag_ended = Date.now();
         document.body.classList.remove("dragging");
-        swallowClick(done);
-        end(Boolean(done && done.type === "pointerup"), ghost);
+        end(dropped, ghost);
     };
-    if (touch) hold = setTimeout(begin, 350);
-    // Escape drops the drag where it is: nothing moves.
-    const escape = key => {
-        if (key.key !== "Escape" || !dragging_any) return;
-        key.stopPropagation();
-        finish({ type: "cancel" });
-    };
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", finish);
-    addEventListener("pointercancel", finish);
-    addEventListener("keydown", escape, true);
+    pointerDrag(event, {
+        hold_ms: DRAG_HOLD_MS,
+        start: at => {
+            getSelection().removeAllRanges();
+            ghost = make();
+            document.body.append(ghost);
+            document.body.classList.add("dragging");
+            place(at.clientX, at.clientY);
+        },
+        move: moved => place(moved.clientX, moved.clientY),
+        drop: () => finish(true),
+        cancel: () => finish(false) // (Escape drops the drag where it is: nothing moves)
+    });
 }
 
 // Drag an entry's slot onto another entry to see what putting it on that one would cost on the
@@ -960,8 +931,8 @@ function chipDrag(event, ns, level) {
             clear();
             if (!dropped || !target) return;
             if (target.book) {
+                markFresh(target.book); // (before the redraw that shows it, or the next, unrelated one would flash it)
                 setEntryLevel(target.book, ns, level);
-                markFresh(target.book);
                 return;
             }
             if (shownView() === "slots") { // (no box in Slots: the chip makes its book at once, as it always did)
@@ -1037,27 +1008,28 @@ function placePopover(grid) {
     const card = grid.querySelector(`.entry-card[data-key="${book.id}"]`);
     const popover = enchantPicker(book);
     grid.append(popover);
-    // Placed under its card when it opens, then kept there while it stays open in the same view: adding or taking off an
-    // enchantment changes the card's height, and the menu must not move under the pointer.
+    // Placed under its card when it opens; while it stays open in the same view it keeps the card's height of then: adding or taking off an
+    // enchantment changes the card's height, and the menu must not move under the pointer. It does follow the card's top, though: an edit
+    // above it (a chip dropped on a card higher up, a language switch) moves the card, and the menu stayed behind over another card.
+    placeUnder(grid, card, popover);
+}
+const POPOVER_GAP_PX = 6;
+function placeUnder(grid, card, popover) {
     const view = shownView();
     const cols = gridColumns(grid);
-    if (!entry_popover.place || entry_popover.place.view !== view || entry_popover.place.cols !== cols) entry_popover.place = { view, cols, top: card.offsetTop + card.offsetHeight + 6 };
-    popover.style.top = entry_popover.place.top + "px";
+    if (!entry_popover.place || entry_popover.place.view !== view || entry_popover.place.cols !== cols) entry_popover.place = { view, cols, height: card.offsetHeight };
+    popover.style.top = card.offsetTop + entry_popover.place.height + POPOVER_GAP_PX + "px";
 }
 
 const gridColumns = grid => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
 
-// A resize that changes how many columns the grid has moves every card: the open menu goes under its card again.
+// A resize moves the cards (a change in how many columns the grid has, or a line wrapping): the open menu follows its card.
 addEventListener("resize", () => {
     const grid = document.querySelector("#books .entry-grid");
     const popover = grid && grid.querySelector(":scope > .entry-popover");
     if (!entry_popover || !entry_popover.place || !popover) return;
-    const cols = gridColumns(grid);
-    if (cols === entry_popover.place.cols) return;
     const card = grid.querySelector(`.entry-card[data-key="${entry_popover.id}"]`);
-    if (!card) return;
-    entry_popover.place = { view: shownView(), cols, top: card.offsetTop + card.offsetHeight + 6 };
-    popover.style.top = entry_popover.place.top + "px";
+    if (card) placeUnder(grid, card, popover);
 });
 
 function setCopies(book, value) {
@@ -1237,11 +1209,17 @@ function enchantPicker(book) {
     const search = h("input", {
         type: "search", class: "picker-search", value: picker_query, "data-focus": "pick-search", placeholder: TEXT.books.picker_search,
         "aria-label": TEXT.books.picker_search,
+        // Each key redraws only the rows under the box, the box itself staying as it is: redrawing the whole section replaced the box on
+        // every key, which broke a word being composed (Chinese, Japanese, Korean input) and took a full redraw of every card each time.
         oninput: event => {
             picker_query = event.target.value;
-            renderBooks();
-            const again = document.querySelector('#books [data-focus="pick-search"]');
-            if (again) again.setSelectionRange(picker_query.length, picker_query.length);
+            const input = event.target, panel = input.closest(".entry-tab-panel");
+            const now = state.books.find(other => other.id === key);
+            const fresh = panel && now && enchantPicker(now).querySelector(".entry-tab-panel");
+            if (!fresh) return renderBooks();
+            fresh.querySelector(".picker-search")?.remove();
+            for (const child of [...panel.childNodes]) if (child !== input) child.remove();
+            panel.append(...fresh.childNodes);
         }
     });
     const menu = content => h("div", { class: "entry-popover enchant", role: "dialog", "aria-label": TEXT.books.picker_label },
@@ -1299,9 +1277,13 @@ function entryTabs(book) {
     }, label(item)));
     const overlay = h("div", { class: "entry-tabs-overlay", "aria-hidden": "true" }, items.map(item => h("span", { class: "entry-tab" }, label(item))));
     const line = h("div", { class: "entry-tab-line" });
-    // (The line starts where it was, so nothing flashes before its slide begins next frame.)
-    if (entry_popover.line) Object.assign(line.style, { left: entry_popover.line.left + "px", width: entry_popover.line.width + "px" });
-    const bar = h("div", { class: "entry-tabs", role: "tablist", "aria-label": TEXT.books.picker_label }, buttons, overlay, line);
+    // Where the line and the purple copy's clip rest are set on them, and the slide only animates from the old place to that (no fill held for
+    // good: a held one kept them at their old place after the window was resized). The clip is measured from the bar's right edge by `calc`, so
+    // it holds at any width. The line starts where it was drawn (renderBooks reads it, mid-slide too), so nothing jumps before its slide begins.
+    const place = p => ({ left: p.left + "px", width: p.width + "px" });
+    const clip = p => ({ clipPath: `inset(0px calc(100% - ${p.left + p.width}px) 0px ${p.left}px)` });
+    if (entry_popover.line) { Object.assign(line.style, place(entry_popover.line)); Object.assign(overlay.style, clip(entry_popover.line)); }
+    const bar = h("div", { class: "entry-tabs", role: "tablist", "aria-label": TEXT.books.picker_label, "data-entry": key }, buttons, overlay, line);
     requestAnimationFrame(() => {
         if (!bar.isConnected || !entry_popover) return;
         const box = bar.getBoundingClientRect();
@@ -1309,13 +1291,13 @@ function entryTabs(book) {
         if (!chosen) return;
         const to = { left: chosen.left - box.left, width: chosen.width };
         const from = entry_popover.line || to;
-        const room = box.width;
-        const place = p => ({ left: p.left + "px", width: p.width + "px" });
-        const clip = p => ({ clipPath: `inset(0px ${room - p.left - p.width}px 0px ${p.left}px)` });
-        const timing = { duration: motionOk() ? FOLD_MS : 0, easing: FOLD_EASING, fill: "both" }; // (the page's fold timing)
+        Object.assign(line.style, place(to));
+        Object.assign(overlay.style, clip(to));
+        entry_popover.line = to;
+        if (!motionOk() || (Math.abs(from.left - to.left) < 0.5 && Math.abs(from.width - to.width) < 0.5)) return;
+        const timing = { duration: FOLD_MS, easing: FOLD_EASING }; // (the page's fold timing)
         line.animate([place(from), place(to)], timing);
         overlay.animate([clip(from), clip(to)], timing);
-        entry_popover.line = to;
     });
     return bar;
 }
@@ -1405,7 +1387,7 @@ export function setupEntryPopover() {
         escape: () => closePopover(true)
     });
     // While a line is dragged by touch, the page must not scroll under it.
-    document.addEventListener("touchmove", event => { if (dragging_any) event.preventDefault(); }, { passive: false });
+    document.addEventListener("touchmove", event => { if (dragActive()) event.preventDefault(); }, { passive: false });
 }
 
 // The amber "!" in the place of the section's number when chosen enchantments can't be reached; hovering, focusing or tapping it

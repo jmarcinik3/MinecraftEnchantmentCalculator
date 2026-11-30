@@ -2,7 +2,7 @@
 import { movePriority } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { language, state } from "./Store.js";
-import { $, afterAnimation, h, motionOk, readStorage, roving, writeStorage } from "./Dom.js";
+import { $, afterAnimation, h, motionOk, pointerDrag, readStorage, roving, writeStorage } from "./Dom.js";
 import { FOLD_EASING, FOLD_MS } from "./Motion.js";
 import { running } from "./Calc.js";
 import { resultNode, stepLimit } from "./Options.js";
@@ -47,11 +47,11 @@ export function setupOrderPanel() {
             $("#order-toggle").setAttribute("aria-expanded", "false");
             frames = [now || { ...shown, height: panel.getBoundingClientRect().height + "px", opacity: 1 }, folded];
         }
-        panel.style.overflow = "hidden";
+        panel.style.overflow = "clip";
         const animation = panel.animate(frames, { duration: FOLD_MS, easing: FOLD_EASING });
-        const done = () => { panel.finishFold = null; panel.style.overflow = ""; showOrderPanel(); };
-        panel.finishFold = () => { animation.cancel(); done(); };
-        afterAnimation(animation, done, FOLD_MS + 150);
+        // (The finish runs once, whether it is asked for by a second toggle or the animation ends: a cancelled animation also ends its wait,
+        // a moment later, and a second run of it had cut the next fold short.)
+        panel.finishFold = afterAnimation(animation, () => { animation.cancel(); panel.finishFold = null; panel.style.overflow = ""; showOrderPanel(); });
     });
     $("#order .order-receipt").addEventListener("click", event => {
         if (!event.target.closest(".info-tip, #order-toggle")) $("#order-toggle").click();
@@ -77,75 +77,61 @@ const SLIDE_MS = 200;
 export function liftReorder(event, item, from_index, { matches, onDrop, onCancel }) {
     if (!event.isPrimary || event.button > 0 || !item) return;
     event.preventDefault();
-    const pointer = event.pointerId;
     const box = item.parentElement;
     const x0 = event.clientX, y0 = event.clientY;
     let ghost = null, start = null, last = null;
     const items = () => [...box.children].filter(child => child.matches(matches) && !child.classList.contains("lift-ghost"));
+    // (Each slides from where it is drawn, mid-slide too, to its new place measured without the slide it was in: that one is ended first, or
+    // its leftover offset was counted twice and the item jumped.)
     const slide = change => {
         const others = items().filter(other => other !== item);
         const before = new Map(others.map(other => [other, other.getBoundingClientRect()]));
         change();
         if (!motionOk()) return;
+        for (const other of others) other.lift_slide?.cancel();
+        const after = new Map(others.map(other => [other, other.getBoundingClientRect()]));
         for (const other of others) {
-            const was = before.get(other), now = other.getBoundingClientRect();
+            const was = before.get(other), now = after.get(other);
             const dx = was.left - now.left, dy = was.top - now.top;
-            if (dx || dy) other.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: SLIDE_MS, easing: FOLD_EASING });
+            if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) other.lift_slide = other.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: SLIDE_MS, easing: FOLD_EASING });
         }
     };
+    const sliding = el => el.lift_slide?.playState === "running";
     // The item under the pointer: the blank space takes its place (before it going back, after it going on). One still sliding is left
     // alone until it settles, or the two would trade places back and forth; on release (`force`) it counts as it is.
     const makeRoom = (at_point, force) => {
         const over = document.elementFromPoint(at_point.clientX, at_point.clientY)?.closest(matches);
-        if (!over || over === item || over.parentElement !== box || over.classList.contains("lift-ghost") || (!force && over.getAnimations().length)) return;
+        if (!over || over === item || over.parentElement !== box || over.classList.contains("lift-ghost") || (!force && sliding(over))) return; // (its own slide: not a glint or a hover's transition)
         const list = items();
         const to = list.indexOf(over), at = list.indexOf(item);
         slide(() => box.insertBefore(item, to > at ? over.nextSibling : over));
     };
-    const onMove = move => {
-        if (move.pointerId !== pointer) return;
-        if (!ghost) {
-            if (Math.hypot(move.clientX - x0, move.clientY - y0) < LIFT_PX) return;
-            start = { left: item.offsetLeft, top: item.offsetTop, width: item.offsetWidth, height: item.offsetHeight };
-            ghost = item.cloneNode(true);
-            ghost.classList.add("lift-ghost");
-            ghost.removeAttribute("data-key");
-            for (const el of [ghost, ...ghost.querySelectorAll("[data-focus], [id], [tabindex]")]) { el.removeAttribute("data-focus"); el.removeAttribute("id"); el.removeAttribute("tabindex"); }
-            ghost.setAttribute("aria-hidden", "true");
-            Object.assign(ghost.style, { left: start.left + "px", top: start.top + "px", width: start.width + "px", height: start.height + "px" });
-            box.append(ghost); // (in the same box, so its rules still draw the copy)
-            item.classList.add("drag-space");
-            document.addEventListener("keydown", onKey, true);
-        }
+    const lift = () => {
+        start = { left: item.offsetLeft, top: item.offsetTop, width: item.offsetWidth, height: item.offsetHeight };
+        ghost = item.cloneNode(true);
+        ghost.classList.add("lift-ghost");
+        ghost.removeAttribute("data-key");
+        for (const el of [ghost, ...ghost.querySelectorAll("[data-focus], [id], [tabindex]")]) { el.removeAttribute("data-focus"); el.removeAttribute("id"); el.removeAttribute("tabindex"); }
+        ghost.setAttribute("aria-hidden", "true");
+        Object.assign(ghost.style, { left: start.left + "px", top: start.top + "px", width: start.width + "px", height: start.height + "px" });
+        box.append(ghost); // (in the same box, so its rules still draw the copy)
+        item.classList.add("drag-space");
+    };
+    const follow = move => {
         ghost.style.transform = `translate(${move.clientX - x0}px, ${move.clientY - y0}px) scale(1.03)`;
         last = move;
         makeRoom(move, false);
     };
-    const end = () => {
-        removeEventListener("pointermove", onMove);
-        removeEventListener("pointerup", onUp);
-        removeEventListener("pointercancel", onCancel_);
-        document.removeEventListener("keydown", onKey, true);
-    };
-    const onUp = () => {
-        end();
-        if (!ghost) return; // a tap, not a drag
-        // (The click that ends the drag isn't a click on what is under the pointer.)
-        const swallow = click => { click.stopPropagation(); click.preventDefault(); };
-        addEventListener("click", swallow, { capture: true, once: true });
-        setTimeout(() => removeEventListener("click", swallow, { capture: true }), 0);
+    const land = () => {
         if (last) makeRoom(last, true);
         const to = items().indexOf(item);
         const settle = () => { ghost.remove(); item.classList.remove("drag-space"); onDrop(to); };
         if (!motionOk()) return settle();
         afterAnimation(ghost.animate([{ transform: ghost.style.transform }, { transform: `translate(${item.offsetLeft - start.left}px, ${item.offsetTop - start.top}px)` }],
-            { duration: 160, easing: "ease-out", fill: "forwards" }), settle, 300);
+            { duration: 160, easing: "ease-out", fill: "forwards" }), settle);
     };
-    const onCancel_ = () => { end(); if (ghost) { ghost.remove(); item.classList.remove("drag-space"); onCancel(); } };
-    const onKey = key => { if (key.key === "Escape") { key.preventDefault(); key.stopPropagation(); onCancel_(); } };
-    addEventListener("pointermove", onMove);
-    addEventListener("pointerup", onUp);
-    addEventListener("pointercancel", onCancel_);
+    // (Dom.js pointerDrag: the release's click is eaten, and Escape, a lost release or a cancelled pointer put it back.)
+    pointerDrag(event, { threshold: LIFT_PX, start: lift, move: follow, drop: land, cancel: () => { ghost?.remove(); item.classList.remove("drag-space"); onCancel(); } });
 }
 
 

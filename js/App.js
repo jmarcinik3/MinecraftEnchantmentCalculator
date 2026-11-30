@@ -194,7 +194,7 @@ export function addBook(type) {
     if (type === "book") openPicker(book);
     markFresh(book);
     commit();
-    if (type === "book") focusPicker();
+    if (type === "book") focusPicker(null, false); // (Books.js revealEntry scrolls to it, once the grid has eased open)
 }
 
 // ---------- Rendering ----------
@@ -226,7 +226,8 @@ let collapsed = new Set(Array.isArray(stored_collapsed) ? stored_collapsed.filte
 function setCollapsed(section, closed) {
     closed ? collapsed.add(section) : collapsed.delete(section);
     writeStorage(COLLAPSED_STORAGE_KEY, [...collapsed]);
-    slideSection(document.querySelector(`.card.collapsible[data-section="${section}"]`), closed, applyCollapsed);
+    const card = document.querySelector(`.card.collapsible[data-section="${section}"]`);
+    slideSection(card, closed, () => applyCollapsed(card));
 }
 
 // Opens a closed section at once (no slide, so what is scrolled to next is where it will stay): the Item bar's Steps button opens Anvil uses first.
@@ -237,17 +238,20 @@ export function openSection(section) {
     applyCollapsed();
 }
 
-function applyCollapsed() {
-    for (const card of document.querySelectorAll(".card.collapsible")) {
+// `only`: the one card a slide opens or closes. Otherwise every card, but one still sliding keeps its state until its slide ends (opening
+// another section, or a language switch, snapped it shut mid-slide); its labels are still redrawn.
+function applyCollapsed(only = null) {
+    for (const card of only ? [only] : document.querySelectorAll(".card.collapsible")) {
         const section = card.dataset.section;
         const closed = collapsed.has(section);
-        card.classList.toggle("collapsed", closed);
+        const sliding = !only && card.finishSlide;
+        if (!sliding) card.classList.toggle("collapsed", closed);
         const button = card.querySelector(".collapse-toggle");
         const title = card.querySelector(".section-title").textContent;
         button.setAttribute("aria-expanded", String(!closed));
         button.setAttribute("aria-label", closed ? TEXT.page.expand_label({ section: title }) : TEXT.page.collapse_label({ section: title }));
         button.title = button.getAttribute("aria-label");
-        card.querySelector(".section-body").hidden = closed;
+        if (!sliding) card.querySelector(".section-body").hidden = closed;
     }
 }
 
@@ -324,7 +328,7 @@ export function openFeedbackForm() {
         renderFeedbackLabels = feedback.setupFeedback();
         renderFeedbackLabels();
         feedback.openFeedback("suggestion");
-    });
+    }).catch(() => { feedback_loading = null; }); // (a load that failed, offline say, is tried again on the next click)
 }
 // (The form opens from Settings; once loaded its labels follow the language.)
 function renderFeedback() {
@@ -683,20 +687,21 @@ function fillPageText() {
 
 
 // The right column (900px+) scrolls with the page, one scrollbar for every section: it sticks under the top (and the Item bar) while it fits the window,
-// and once taller it sticks by its bottom instead, a negative top, so reading down the steps scrolls the page.
+// and once taller it sticks by its bottom instead, a negative top, so reading down the steps scrolls the page. Set on the column itself, not on
+// <html>: it changes every frame while Section 4 eases, and a custom property on the root restyles the whole page each time.
+const COLUMN_GAP_PX = 16; // (the column's gap from the window's top and bottom; Style.css's fallback for --column-top)
+let results_column = null;
+export function placeResultsColumn() {
+    if (!results_column) return;
+    const dock = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
+    const value = Math.min(COLUMN_GAP_PX + dock, innerHeight - results_column.offsetHeight - COLUMN_GAP_PX) + "px";
+    if (results_column.style.getPropertyValue("--column-top") !== value) results_column.style.setProperty("--column-top", value);
+}
 function setupResultsColumn() {
-    const column = document.querySelector(".results-column");
-    const root = document.documentElement;
-    const place = () => {
-        const dock = parseFloat(getComputedStyle(root).getPropertyValue("--dock-h")) || 0;
-        const top = 16 + dock;
-        const value = Math.min(top, innerHeight - column.offsetHeight - 16) + "px";
-        if (root.style.getPropertyValue("--column-top") !== value) root.style.setProperty("--column-top", value); // (it watches the style it sets)
-    };
-    new ResizeObserver(place).observe(column);
-    new MutationObserver(place).observe(root, { attributes: true, attributeFilter: ["style"] });
-    addEventListener("resize", place);
-    place();
+    results_column = document.querySelector(".results-column");
+    new ResizeObserver(placeResultsColumn).observe(results_column);
+    addEventListener("resize", placeResultsColumn);
+    placeResultsColumn();
 }
 
 // What the page says when it can't start (no text file: English; it is the only text there can be).
@@ -740,7 +745,7 @@ async function init() {
     setupHashChange();
     setupCopyLink();
     // The guided tour loads only when it is asked for (about 22 KB the first screen never needs).
-    $("#tour").addEventListener("click", () => import("./Tour.js").then(tour => tour.startTour()));
+    $("#tour").addEventListener("click", () => import("./Tour.js").then(tour => tour.startTour()).catch(() => {})); // (offline and not yet saved: the next click tries again)
     setupTheme();
     setupInfoTip();
     new MutationObserver(renderBadges).observe($("#books-alert"), { childList: true }); // (Books.js draws and clears the alert badge)

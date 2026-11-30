@@ -1,5 +1,5 @@
 // The "?" bubbles.
-import { $, closeOnOutside, h, onViewportChange, placeFloating } from "./Dom.js";
+import { $, closeOnOutside, follow, h } from "./Dom.js";
 
 // The "?" in the ranking panel under Section 4's receipt: shows how the tiles rank on hover or keyboard focus (CSS),
 // and on tap for touch screens, where hover tooltips never appear. Tapping elsewhere or
@@ -33,24 +33,15 @@ export function setupInfoTip() {
 // following the "?" when the page or the column scrolls.
 export function floatBubble(tip) {
     const bubble = tip.querySelector(".info-tip-bubble");
-    // Only while it shows: a hidden bubble has no width to keep on screen.
-    const place = () => {
-        if (!bubble.offsetWidth) return;
-        // Under the "?"; above it when it would run off the bottom of the window and there is room above.
-        placeFloating(bubble, tip.querySelector("button").getBoundingClientRect());
-    };
+    // Under the "?"; above it when it would run off the bottom of the window and there is room above. It follows the "?" while it shows (Dom.js
+    // follow: open, hovered or focused, and drawn), and lets go when it hides.
+    const showing = () => tip.matches(".open, :hover, :focus-within") && bubble.offsetWidth > 0;
+    const place = () => { if (showing()) follow(bubble, tip.querySelector("button"), { showing }); };
     tip.classList.add("floating");
     tip.place = place; // setTipOpen calls it once the bubble is open
-    for (const type of ["mouseenter", "focusin"]) tip.addEventListener(type, () => requestAnimationFrame(place));
-    if (!floating_listeners) {
-        // Once for all of them, since tips in redrawn panels are new each time.
-        floating_listeners = true;
-        // (a copy of a tip, laid over the page for a fade-out, has no place())
-        const placeAll = () => { for (const other of document.querySelectorAll(".info-tip.floating")) if (other.place) other.place(); };
-        onViewportChange(placeAll);
-    }
+    // (Again a frame later: the :hover / :focus rule that shows it may not be applied yet when the event comes.)
+    for (const type of ["mouseenter", "focusin"]) tip.addEventListener(type, () => { place(); requestAnimationFrame(place); });
 }
-let floating_listeners = false;
 
 // Tips redrawn while open (the books badge, on every edit) stay open: remembered by id.
 export const open_tips = new Set();

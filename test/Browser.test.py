@@ -1464,6 +1464,12 @@ def part_settings_motion(browser, base):
     check("the menu is Settings, with Game rules, Display and Feedback as subsections", titles == ["Game rules", "Display", "Feedback"] and p10.inner_text("#options-menu summary").strip() == "Settings", titles)
     check("animations are shown to begin with", p10.get_attribute("html", "data-motion") is None and p10.get_attribute('#limit-panel [data-focus="motion-on"]', "aria-checked") == "true")
     p10.click('#limit-panel [data-focus="motion-on"]')
+    # (A transition already running when the switch is turned off, the switch's own hover, ends on its own: "off" makes every new one take no
+    # time but keeps their delays, so it is waited for, never more than a moment.)
+    try:
+        p10.wait_for_function("() => document.getAnimations().every(a => !(a instanceof CSSTransition))", timeout=1000)
+    except Exception:
+        pass
     kept = p10.evaluate("() => document.getAnimations().map(a => a.animationName || a.constructor.name)")
     check("Show animations off leaves the glints running (they have their own switch)", kept and all("glint" in n for n in kept), kept)
     p10.click('#limit-panel [data-focus="glints"]')

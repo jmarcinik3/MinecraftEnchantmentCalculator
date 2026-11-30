@@ -3,8 +3,24 @@
     src: url("../font/minecraft.woff") format("woff");
     font-display: swap; /* (the page's own font shows its text at once, then swaps in the game font) */
 }
+/* The item card's box height while it changes form (Wanted.js setupItemDock), set on the dock every frame: not inherited, so only what asks for
+   it is restyled (`--morph-h: inherit` where it is used). */
+@property --morph-h { syntax: "<length>"; inherits: false; initial-value: 0px; }
+/* Breakpoints (window): 360, 420, 440, 600, 900, 1100, 1360. Where one rule ends and the next begins at the same place, the ending one stops
+   0.02px short of it (`max-width: 1359.98px` against `min-width: 1360px`, `max-width: 600px` against `min-width: 600.02px`), so a zoomed
+   window's fractional width falls in one of them, never in neither. (Not the `width < 1360px` range form: Safari before 16.4 ignores it.) */
 
 :root {
+    /* The page's layers, lowest first: what sits in the page's own stacking order (inside a column, a card or the header, z-index values are
+       local to it and stay small). A new popup takes one of these, so it lands where it belongs instead of on a number that only works today.
+       The columns (.inputs, .results-column) are 1, 2 while in use, 3 while holding something open. */
+    --z-page-tip: 24;  /* a section's popups laid on <body> (the search's progress, a conflict chip's tooltip): just under the item bar */
+    --z-dock: 25;      /* the item card / bar, over every section */
+    --z-header: 40;    /* the header, whose menus open over the bar */
+    --z-dock-tip: 45;  /* the item card's own preset tooltip, over the bar */
+    --z-toast: 60;     /* notices at the window's foot; a dragged line's copy */
+    --z-drag: 70;      /* a merge preview's copy while dragging */
+    --z-tour: 1000;    /* the guided tour, over everything */
     --bg: #a9a9a9;
     --surface: #c6c6c6;
     --surface-alt: #b4b4b4;
@@ -220,11 +236,11 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 .copy-link .link-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; flex: none; }
 
 /* Touch: the header's buttons are 40px wide where the row has room (on a phone under 440px they stay 28px so the toolbar keeps to one row). */
-@media (pointer: coarse) and (min-width: 441px) { .site-header .header-control { min-width: 40px; } }
+@media (pointer: coarse) and (min-width: 440.02px) { .site-header .header-control { min-width: 40px; } }
 /* Under 441px they are 36px wide (the theme button that once shared the row is in Settings now), reaching 40px from the ::after below. */
 @media (pointer: coarse) and (max-width: 440px) { .site-header :is(.header-control.copy-link, .presets-button, .tour-button, .options-button) { width: 36px; min-width: 36px; } }
 /* Tablets and small laptops (601-1099px): Tour, Feedback and the theme are their icons, so the title and the toolbar keep to one row. */
-@media (min-width: 601px) and (max-width: 1099px) {
+@media (min-width: 600.02px) and (max-width: 1099px) {
     .tour-label { display: none; }
     .tour-button { width: 32px; padding: 0; justify-content: center; }
 }
@@ -263,7 +279,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     margin: 0 auto;
     padding: 20px 16px 8px;
     position: relative;
-    z-index: 40; /* the header's menus (Settings, Saved) open over the sticky item bar */
+    z-index: var(--z-header); /* the header's menus (Settings, Saved) open over the sticky item bar */
 }
 
 .layout {
@@ -286,7 +302,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 
 /* Sections 3 and 4 stack with the same gap as 1-2 (on desktop the column becomes a flex
    column with the same gap, below). */
-.results-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+.results-column { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; } /* (relative under 900px, so its z-index applies and a popup of Section 4 that opens upward reaches over Books; sticky from 900px) */
 
 @media (min-width: 900px) {
     .layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.3fr); align-items: start; }
@@ -346,7 +362,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
 }
 /* The live tooltip under it while the search runs (Calc.js showProgress): the percent and the time so far or left. */
-.search-tip { position: fixed; z-index: 60; padding: 4px 8px; border-radius: 6px; background: var(--text); color: var(--surface); font-size: 12px; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-menu-deep); }
+.search-tip { position: fixed; padding: 4px 8px; border-radius: 6px; background: var(--text); color: var(--surface); font-size: 12px; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-menu-deep); }
 .search-tip[hidden] { display: none; }
 
 
@@ -458,7 +474,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
    page has scrolled (Wanted.js renderItem, setupItemDock). */
 .layout { position: relative; }
 .dock-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
-.item-dock { grid-column: 1 / -1; position: sticky; top: 0; z-index: 25; padding: 8px 0 0; background: linear-gradient(var(--bg) 82%, transparent); }
+.item-dock { grid-column: 1 / -1; position: sticky; top: 0; z-index: var(--z-dock); padding: 8px 0 0; background: linear-gradient(var(--bg) 82%, transparent); }
 .item-dock[hidden] { display: none; }
 #item { padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .item-mini { display: none; align-items: center; gap: 10px; min-width: 0; cursor: pointer; border-radius: 4px; overflow: clip; overflow-clip-margin: 4px; } /* (the cost line slides in from under its edge while the name's box narrows; the margin keeps the focus ring) */
@@ -469,19 +485,19 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 .mini-text { flex: 1 1 auto; min-width: 0; overflow: hidden; padding: 3px 7px; }
 .mini-name { font-family: var(--font-mc); font-weight: normal; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Very narrow: the bar keeps the name and the way to the steps; the cost is in the receipt below. */
-@media (max-width: 439px) { .item-dock:not(.cost-probe) .item-mini .cost-line { display: none; } } /* (.cost-probe: shown just while the morph measures where it would go) */ /* (below this the name had no room left: a sliver) */
+@media (max-width: 439.98px) { .item-dock:not(.cost-probe) .item-mini .cost-line { display: none; } } /* (.cost-probe: shown just while the morph measures where it would go) */ /* (below this the name had no room left: a sliver) */
 .mini-list { font-family: var(--font-mc); font-size: 12px; color: var(--mc-gray); overflow: hidden; white-space: nowrap; -webkit-mask-image: var(--caption-fade); mask-image: var(--caption-fade); } /* fades out at the right instead of "…" (the morph uses the same fade, Wanted.js setupItemDock) */
 .mini-ench.curse, .mini-ench.curse + .mini-sep { color: var(--mc-red); text-shadow: 1px 1px 0 var(--mc-red-shadow); } /* (a curse's comma is red too, as in the Tree's tooltips) */
 .item-mini .cost-line { flex: none; margin: 0; }
 .item-mini .cost-line.idle { display: none; } /* (no cost yet, nothing chosen: it would take the bar's whole width) */
 .item-mini .cost-line-text { color: var(--mc-green); text-shadow: var(--step-cost-shadow); font-family: var(--font-mc); } /* (on the light page in the light theme: the step cost's halo) */ /* the tooltip's green */
 /* (screen only: on paper the item is always the full card, never the condensed bar) */
-@media screen and (max-width: 1359px) {
+@media screen and (max-width: 1359.98px) {
     /* The item bar condenses and grows inside its dock (the dock keeps the full card's height), so only the dock is kept out of scroll anchoring:
        anchoring stays on for the rest of the page, so a section opening above the reader doesn't push their content off the screen. */
-    .item-dock, .item-dock * { overflow-anchor: none; }
+    .item-dock { overflow-anchor: none; } /* (the whole of its inside with it) */
     /* The dock's height in the page's flow follows the scroll while the card changes form (Wanted.js flowHeight): the browser must not "correct" the scroll for what moves. */
-    .layout { overflow-anchor: none; }
+    .dock-changing .layout { overflow-anchor: none; } /* (only while it does: Wanted.js setupItemDock `anchoring`) */
     .item-dock.condensed { background: none; }
     .item-dock.condensed #item { padding: 8px 14px; pointer-events: auto; }
     .item-dock.condensed #item > .wanted-head, .item-dock.condensed #item > .item-heading, .item-dock.condensed #item > .item-foot { display: none; }
@@ -499,6 +515,11 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
        where it will be, and the dock clipped to the box; clicks pass through the dock's empty part. */
     .item-dock.condensed, .item-dock.morphing { pointer-events: none; }
     .item-dock.morphing { background: none; clip-path: inset(0 0 calc(100% - var(--morph-h) - 8px) 0); }
+    /* (--morph-h changes every frame: registered as not inherited, at the top of this file, it restyles only the dock, the card and its box,
+       which take it explicitly, not everything in the card.) */
+    .item-dock.morphing #item, .item-dock.morphing #item::before { --morph-h: inherit; }
+    /* What travels each frame by a transform gets a layer of its own, so a frame moves layers instead of painting the card again. */
+    .item-dock.morphing :is(.morph-flyer, .morph-travel, .item-menu-button) { will-change: transform, opacity; }
     /* The flyers and the bar's enchantment row reach past the window's right edge mid-morph. A clip-path hides them but they still widen the
        page, and iPhone Safari then zooms the page out to fit (and the zoom changes the layout the morph measures, so it skipped back and
        forth). `overflow-x: clip` takes them out of the page's width (it is not a scroll box, so the sticky bar keeps working). */
@@ -579,7 +600,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     .item-menu { position: static; width: auto; margin: 10px 0 0; box-shadow: none; } /* (under the preview, its last child) */
 }
 /* A short window (a phone on its side) and wide enough: a wider grid, so its rows (fewer) fit the height instead of running far below it. */
-@media (max-height: 500px) and (min-width: 601px) and (max-width: 1359px) { .item-menu { width: min(760px, calc(100vw - 48px)); } }
+@media (max-height: 500px) and (min-width: 600.02px) and (max-width: 1359.98px) { .item-menu { width: min(760px, calc(100vw - 48px)); } }
 .anvil-cell.preview { flex-direction: row; align-items: flex-start; gap: 10px; }
 .anvil-cell.preview .mc-tooltip { width: auto; flex: 0 1 auto; min-width: 0; }
 
@@ -955,7 +976,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 .entry-card.compact > .entry-remove { grid-area: remove; }
 /* With a mouse on a narrow section, tighter buttons, so the names keep their room. */
 @media (pointer: fine) {
-    @container books (max-width: 439px) {
+    @container books (max-width: 439.98px) {
         .entry-card.compact { column-gap: 4px; }
         .entry-card.compact :is(.drag-handle, .entry-tool, .entry-remove) { min-width: 24px; }
     }
@@ -993,7 +1014,7 @@ button.entry-summary:hover, .entry-summary.open { background: var(--surface-alt)
 
 /* Dragging an enchantment line to another card. */
 .entry-line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.mc-tooltip.line-ghost { position: fixed; z-index: 60; width: auto; padding: 3px 7px; pointer-events: none; box-shadow: var(--shadow-drag); }
+.mc-tooltip.line-ghost { position: fixed; z-index: var(--z-toast); width: auto; padding: 3px 7px; pointer-events: none; box-shadow: var(--shadow-drag); }
 .entry-card.drag-source { opacity: 0.7; }
 .entry-card.drop-ok { outline: 2px solid var(--accent); outline-offset: 2px; }
 .entry-card.drop-no { outline: 2px solid var(--danger-text); outline-offset: 2px; }
@@ -1380,7 +1401,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 }
 
 /* The Game rules and Display sections share one label column (subgrid), so every control starts at the same x. */
-@media (min-width: 421px) {
+@media (min-width: 420.02px) {
     @supports (grid-template-columns: subgrid) {
         .options-panel { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 14px; align-content: start; }
         .options-panel > * { grid-column: 1 / -1; }
@@ -1860,7 +1881,16 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .slots-mode .anvil-step.folded { padding-bottom: 4px; }
 .anvil-step.folded .step-head { margin-bottom: 0; }
 .anvil-step.folded .anvil-row { display: none; }
-.anvil-step.done .anvil-row { opacity: 0.55; }
+/* A done step is dimmed part by part, never as a whole: an opacity on the row dims every popup inside it too (the cost breakdown, Compact's hover
+   tooltips). The panel takes its look's colours mixed toward the card's; the slots, labels, "+" and arrow take the opacity; the tooltips do
+   only where they are part of the row (not Compact's, which pop up); the cost chip does until it is open. */
+.anvil-step.done .anvil-row {
+    background: color-mix(in srgb, var(--gui-bg) 55%, var(--surface));
+    border-color: color-mix(in srgb, var(--gui-light) 55%, var(--surface)) color-mix(in srgb, var(--gui-dark) 55%, var(--surface))
+        color-mix(in srgb, var(--gui-dark) 55%, var(--surface)) color-mix(in srgb, var(--gui-light) 55%, var(--surface));
+}
+.anvil-step.done .anvil-row > .anvil-op, .anvil-step.done .anvil-cell > :not(.mc-tooltip), .anvil-step.done .anvil-arrow > .arrow-glyph,
+.timeline:not(.slots-mode) .anvil-step.done .anvil-cell > .mc-tooltip, .anvil-step.done .anvil-cost:not(.open) { opacity: 0.55; }
 
 /* Wide: [left] + [right] -> [result] on one line, on a panel drawn like the game's anvil
    window (light gray, a light top-left edge and a dark bottom-right one). */
@@ -1967,26 +1997,37 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .mc-slot { width: 48px; height: 48px; }
 .mc-slot .item-icon { width: 36px; height: 36px; }
 
-/* Enchantment glint: a purple sheen sweeping across the icon */
+/* Enchantment glint: a purple sheen sweeping across the icon. The sheen is one repeat of a gradient 2.5 slots wide. In a slot that clips
+   (.mc-slot, .tree-slot) it is a strip of two repeats' room (3.5 slots: the slot and one repeat to its left) that slides one repeat to the
+   right by a transform, which the compositor moves without painting (18 of them ran at once on the example's page, each painted again every
+   frame when the background itself moved); the last frame matches the first, so the loop has no visible reset. The hotbar's slots don't clip
+   (their ring and count reach outside), so theirs moves its background as before (`glint-bar`). */
 .mc-slot.glint::after, .tree-slot.glint::after, .hotbar-slot.glint::after {
     content: "";
     position: absolute;
-    inset: 0;
     background: linear-gradient(115deg, transparent 30%, var(--glint-edge) 45%, var(--glint-core) 50%, transparent 65%);
-    background-size: 250% 100%;
     mix-blend-mode: screen;
-    animation: glint 3s linear infinite;
     pointer-events: none;
 }
-/* The gradient repeats every 250% of the slot. With background-size 250%, a position
-   of p% offsets it by -1.5 * p% of the slot, so -166.667% moves it exactly one repeat
-   and the last frame matches the first: the loop has no visible reset. */
+.mc-slot.glint::after, .tree-slot.glint::after {
+    top: 0; bottom: 0; left: 0; width: 350%;
+    background-size: calc(100% * 2.5 / 3.5) 100%; background-repeat: repeat-x;
+    animation: glint 3s linear infinite;
+}
 @keyframes glint {
+    from { transform: translateX(calc(-100% * 2.5 / 3.5)); }
+    to { transform: none; }
+}
+/* (The hotbar's: a gradient 250% wide; a position of p% offsets it by -1.5 * p% of the slot, so -166.667% moves it exactly one repeat.) */
+.hotbar-slot.glint::after { inset: 0; background-size: 250% 100%; animation: glint-bar 3s linear infinite; }
+@keyframes glint-bar {
     from { background-position: 0 0; }
     to { background-position: -166.667% 0; }
 }
+/* A still band, where the glints stand still (reduced motion, Glints off, paper): the sheen half way across the slot. */
 @media (prefers-reduced-motion: reduce) {
-    .mc-slot.glint::after, .hotbar-slot.glint::after { animation: none; background-position: 50% 0; }
+    .mc-slot.glint::after { animation: none; transform: translateX(calc(-100% * 0.75 / 3.5)); }
+    .hotbar-slot.glint::after { animation: none; background-position: 50% 0; }
 }
 
 /* Tooltip: near-black purple box with a purple inner border */
@@ -2260,7 +2301,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     position: fixed;
     left: 50%;
     bottom: 24px;
-    z-index: 60;
+    z-index: var(--z-toast);
     display: flex;
     align-items: center;
     gap: 14px;
@@ -2351,10 +2392,12 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
    rather than on the branch, so a ticked step inside a ticked one does not fade twice. */
 .tree-line.done > .tree-slot, .tree-line.done > .tree-tooltip,
 .tree-line.done ~ .tree-children .tree-slot, .tree-line.done ~ .tree-children .tree-tooltip { opacity: 0.4; }
+/* (In the compact tree a tooltip is the line's hover popup: shown whole, not dimmed.) */
+.merge-tree.compact .tree-line.done > .tree-tooltip, .merge-tree.compact .tree-line.done ~ .tree-children .tree-tooltip { opacity: 1; }
 .tree-line.done > .tree-step,
 .tree-line.done ~ .tree-children .tree-step { background: var(--surface-alt); color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) {
-    .tree-slot.glint::after { animation: none; background-position: 50% 0; }
+    .tree-slot.glint::after { animation: none; transform: translateX(calc(-100% * 0.75 / 3.5)); }
 }
 
 .print-only { display: none; }
@@ -2437,14 +2480,14 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 /* Section 1: the XP orb and total levels under the preview; the tooltip a preset shows. */
 /* The cost line is as wide as its words and so can widen a tooltip of one short line ("Legacy" over "2 Levels"); folded away
    (.idle) it takes no width. fillCostMeter slides the tooltip's width when the words change. */
-.cost-line { display: flex; align-items: center; gap: 5px; margin-top: 4px; white-space: nowrap; transition: opacity 0.2s; }
+.cost-line { position: relative; display: flex; align-items: center; gap: 5px; margin-top: 4px; white-space: nowrap; transition: opacity 0.2s; } /* (relative: the old words' copy rolls out over it, Wanted.js flipWords) */
 .cost-line.idle { width: 0; min-width: 100%; height: 0; margin: 0; overflow: hidden; opacity: 0; }
 .cost-line-orb { width: 14px; height: 14px; image-rendering: pixelated; }
 .cost-line-text { color: var(--mc-green); }
 .cost-line.none .cost-line-orb { filter: grayscale(1); opacity: 0.5; }
 .cost-line.none .cost-line-text { color: var(--mc-gray); }
 .presets { position: relative; }
-.compare-tip { position: fixed; z-index: 45; width: auto; min-width: 120px; padding: 4px 8px; white-space: nowrap; pointer-events: none; }
+.compare-tip { position: fixed; z-index: var(--z-dock-tip); width: auto; min-width: 120px; padding: 4px 8px; white-space: nowrap; pointer-events: none; }
 .mc-ench.removed { color: var(--mc-red); text-decoration: line-through; text-shadow: 1px 1px 0 var(--mc-red-shadow); }
 .mc-ench.removed::before { content: "- "; text-decoration: none; display: inline-block; }
 
@@ -2537,7 +2580,7 @@ button.work-line:hover, button.work-line:focus-visible { text-decoration: underl
 .cover-ring .ring-track { stroke: color-mix(in srgb, var(--mc-green) 25%, transparent); }
 .cover-ring .ring-fill { stroke: var(--mc-green); stroke-linecap: round; }
 .entry-card.merge-target { outline: 2px solid var(--accent); outline-offset: 2px; }
-.merge-ghost { position: fixed; z-index: 70; display: flex; align-items: flex-start; gap: 8px; pointer-events: none; filter: drop-shadow(0 6px 12px var(--ink-35)); }
+.merge-ghost { position: fixed; z-index: var(--z-drag); display: flex; align-items: flex-start; gap: 8px; pointer-events: none; filter: drop-shadow(0 6px 12px var(--ink-35)); }
 .merge-ghost.done { opacity: 0; transition: opacity 0.4s ease 1.1s; }
 .merge-chip { min-width: 80px; max-width: 230px; padding: 5px 9px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: 12px/1.35 system-ui, sans-serif; }
 .merge-chip:empty { display: none; }
@@ -2807,7 +2850,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .graph-node.unmatched { opacity: 0.18; }
 .graph-node.match circle.graph-dot { stroke: var(--text); stroke-width: 3.5; }
 /* The conflict-bracket tooltip: a game tooltip placed by Wanted.js (fixed, so no row or card clips it). */
-.conflict-tip { position: fixed; z-index: 60; width: max-content; max-width: 300px; padding: 4px 8px; color: var(--mc-tip-text); pointer-events: none; }
+.conflict-tip { position: fixed; width: max-content; max-width: 300px; padding: 4px 8px; color: var(--mc-tip-text); pointer-events: none; }
 /* The "Conflicts with N" chip: hover or focus it to light the rows it conflicts with and list them; click it to keep them. */
 .conflict-chip { margin-left: 8px; padding: 1px 7px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface-alt); color: var(--text-secondary); font: 11px/1.5 system-ui, sans-serif; white-space: nowrap; cursor: pointer; vertical-align: middle; }
 .conflict-chip:hover, .conflict-chip:focus-visible, .conflict-chip.pinned { color: var(--text); border-color: var(--accent); }
@@ -2839,31 +2882,28 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .settings-section + .settings-section { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); }
 .settings-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .settings-section-title { font-size: 13px; font-weight: 600; color: var(--text); }
-/* "Show animations" (off): no animation or transition anywhere (JS animations are skipped by motionOk). */
-html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after {
+/* "Show animations" (off): no animation and no moving transition anywhere (JS animations are skipped by motionOk). A transition's delay
+   stays (`transition-duration`, not `transition: none`): the waits that are not motion, a row's description waiting for the pointer to rest,
+   still wait. The glints have their own setting ("Show glints"), so their ::after is left out here (and keeps its own pause off screen). */
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] :not(.glint, .ench-row.chosen)::after {
     animation: none !important;
-    transition: none !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
 }
-/* The device's own "reduce motion": the same, everywhere (the glints below are stopped too, as a still band). */
+html[data-motion="off"] .picker-row.spot { background: var(--accent-bg); } /* (a still highlight for the row a line opened) */
+/* The device's own "reduce motion": the same, everywhere, the glints too (as a still band). */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation: none !important;
-        transition: none !important;
+        transition-duration: 0s !important;
         scroll-behavior: auto !important;
     }
-}
-/* ...except the glints, which have their own setting (but not when the device asks for reduced motion). */
-@media (prefers-reduced-motion: no-preference) {
-    html[data-motion="off"] .mc-slot.glint::after { animation: glint 3s linear infinite !important; }
-    html[data-motion="off"] .tree-slot.glint::after { animation: glint 3s linear infinite !important; }
-    html[data-motion="off"] .hotbar-slot.glint::after { animation: glint 3s linear infinite !important; }
-    html[data-motion="off"] .ench-row.chosen::after { animation: row-glint 7s linear infinite !important; }
 }
 /* A glint that is off screen waits (Dom.js keepGlintsInStep) and comes back in step. */
 .glint-paused::after { animation-play-state: paused !important; }
 /* Glints off: the slots keep a still band (as with reduced motion), the rows' sheen goes. */
-html[data-glint="off"] .mc-slot.glint::after, html[data-glint="off"] .tree-slot.glint::after, html[data-glint="off"] .hotbar-slot.glint::after { animation: none !important; background-position: 50% 0; }
+html[data-glint="off"] .mc-slot.glint::after, html[data-glint="off"] .tree-slot.glint::after { animation: none !important; transform: translateX(calc(-100% * 0.75 / 3.5)); }
+html[data-glint="off"] .hotbar-slot.glint::after { animation: none !important; background-position: 50% 0; }
 html[data-glint="off"] .ench-row.chosen::after { display: none; }
 /* "Several groups": a block for each part (a small label, then its lanes), nested as the conflicts nest. */
 .pick-groups > .ench-group-label { padding-left: 4px; }
@@ -2946,7 +2986,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .has-breakdown.open .cost-breakdown, .compare-tip { animation: pop-in 0.14s ease-out; }
 /* While the item grid is open in the card, the card scrolls with the page instead of sticking (and never condenses: Wanted.js setupItemDock),
    so every item can be reached however tall the grid is. */
-@media (max-width: 1359px) { .item-dock:has(.wanted-head.menu-open) { position: relative; top: auto; } }
+.item-dock:has(.wanted-head.menu-open) { position: relative; top: auto !important; } /* (!important: over the inline top the bar sticks by; at every width: beside the sections, a sticky card left the grid's last rows out of reach) */
 
 /* Steps view: the "+" and the arrow line up with the slots' middles (past the 10px "Left slot" label and its 6px gap), and the arrow's glyph
    is on the "+"'s line; the cost sits under the arrow (wide) or beside it (narrow), never moving the glyph. */
@@ -3047,16 +3087,16 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
    <body> for a section (Section 4's search progress tip, the Next step card's slot tip, the conflict chips' tip) sit just under it; the item card's own
    compare tooltip (45) stays over it, as do drag copies, toasts and dialogs. */
 .inputs { position: relative; z-index: 1; }
-.results-column { isolation: isolate; z-index: 1; } /* (it is sticky on wide windows, so its z-index applies there; under 900px the columns stack and never overlap) */
+.results-column { isolation: isolate; z-index: 1; } /* (positioned at every width, in its first rule, so its z-index always applies) */
 /* The column in use (pointer or focus) is the upper of the two, so its popups can reach over the other column; both stay under the bar. */
 .inputs:is(:hover, :focus-within), .results-column:is(:hover, :focus-within) { z-index: 2; }
 /* ...and a column holding something open (a pinned "?" bubble, a menu, a popover, a cost breakdown, a pinned conflict) stays on top of it, whatever is hovered:
    hovering the other column had lifted that one over the open bubble. */
 :is(.inputs, .results-column):has(.info-tip.open, details[open] > .copy-panel, .entry-popover, .anvil-cost.open, .conflict-chip[aria-pressed="true"]) { z-index: 3; }
-.search-tip, .conflict-tip { z-index: 24; }
+.search-tip, .conflict-tip { z-index: var(--z-page-tip); }
 
 /* The guided tour (js/Tour.js). The dim layer is the spotlight's own shadow; the tour's layer takes the pointer (no hover tooltips), and Tour.js stops presses and clicks. */
-.tour { position: fixed; inset: 0; z-index: 1000; } /* (it takes the pointer, so the page shows no hover tooltips during the tour; it still scrolls under it) */
+.tour { position: fixed; inset: 0; z-index: var(--z-tour); } /* (it takes the pointer, so the page shows no hover tooltips during the tour; it still scrolls under it) */
 .tour-hole {
     position: fixed; border-radius: var(--radius-lg); pointer-events: none;
     box-shadow: 0 0 0 2px var(--accent), 0 0 0 200vmax var(--tour-dim);
@@ -3136,7 +3176,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 /* An enchantment whose max is I is one slot, and every bar starts at the same left edge, so the I of Mending lines up with the other bars' I. */
 .level-bar.short { grid-template-columns: repeat(var(--cols), var(--seg)); width: calc(var(--cols) * var(--seg)); }
 .level-bar.one-level .level-seg { min-width: var(--seg); }
-@container wanted (min-width: 431px) {
+@container wanted (min-width: 430.02px) {
     .ench-row { grid-template-columns: minmax(0, 1fr) 46px 150px 22px; }
 }
 .ench-row > .level-bar { justify-self: start; }
@@ -3186,7 +3226,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 
 /* One-line rows on a phone: the name on the left with its cost under it, a compact bar on the right (the bar's column is five segments wide, so a one-slot bar starts
    where the others do); the description stays behind a long press. */
-@media (max-width: 599px) {
+@media (max-width: 599.98px) {
     .ench-row {
         grid-template-columns: minmax(0, 1fr) 120px 22px; grid-template-areas: "name bar clear" "cost bar clear";
         row-gap: 0; column-gap: 6px; align-items: center; min-height: 44px; padding: 4px 2px 4px 8px;
@@ -3207,13 +3247,14 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 }
 
 /* The step hotbar, under the toolbar: one row that scrolls sideways and sticks under the item bar while the steps scroll; the edge fades where slots are out of view (Results.js watchHotbar). */
-.hotbar-bar { position: sticky; top: var(--dock-h, 0px); z-index: 6; margin: 4px -4px 0; padding: 4px 4px 6px; background: var(--surface); }
-.hotbar-scroll {
-    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
-    --fade-left: 0px; --fade-right: 0px;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent 100%);
-}
+.hotbar-bar { position: sticky; top: var(--dock-h, 0px); z-index: 6; margin: 4px -4px 0; padding: 4px 4px 6px; background: var(--surface); --fade-left: 0px; --fade-right: 0px; }
+/* A step scrolled to (a hotbar jump, Motion.js revealBelow) lands below the hotbar, which sticks over the steps (its height: Results.js watchHotbar). */
+#results [data-step-card] { scroll-margin-top: calc(var(--hotbar-h, 0px) + 8px); }
+.hotbar-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+/* The edge fades: the bar's own colour laid over the row's ends (a mask on the row would clip its slots' fixed tooltips with it). */
+.hotbar-bar::before, .hotbar-bar::after { content: ""; position: absolute; top: 4px; bottom: 6px; z-index: 1; pointer-events: none; }
+.hotbar-bar::before { left: 4px; width: var(--fade-left); background: linear-gradient(to right, var(--surface), transparent); }
+.hotbar-bar::after { right: 4px; width: var(--fade-right); background: linear-gradient(to left, var(--surface), transparent); }
 .hotbar-scroll::-webkit-scrollbar { display: none; }
 .hotbar-scroll .step-hotbar { flex-wrap: nowrap; width: max-content; max-width: none; }
 .result-tools.two-rows .levels-word { display: none; } /* (two rows: the order's levels show as the number alone) */

@@ -251,6 +251,8 @@ function follow() {
 
 function place() {
     if (!tour) return;
+    // (A part the page drew again, a redraw under the tour, is found anew: the old one measured as nothing at the window's corner.)
+    if (tour.target && !tour.target.isConnected) tour.target = findTarget(STEPS[tour.index]) || null;
     const { hole, card, target } = tour;
     const narrow = innerWidth <= 600;
     if (!target) {
@@ -280,9 +282,10 @@ function place() {
         : Object.fromEntries(["left", "top", "right", "bottom"].map(k => [k, tour.hole_from[k] + (tour.hole_to[k] - tour.hole_from[k]) * e]));
     tour.hole_now = now;
     const box = { left: Math.max(4, now.left), top: Math.max(4, now.top), right: Math.min(innerWidth - 4, now.right), bottom: Math.min(innerHeight - 4, now.bottom) };
+    const height = narrow ? 0 : card.offsetHeight; // (read before anything is written this frame: a read after the writes laid the page out again)
     hole.style.cssText = `left: ${box.left}px; top: ${box.top}px; width: ${Math.max(0, box.right - box.left)}px; height: ${Math.max(0, box.bottom - box.top)}px;`;
-    if (narrow) { card.style.cssText = ""; return; } // (a sheet along the bottom on phones, CSS)
-    const width = Math.min(360, innerWidth - 32), height = card.offsetHeight, gap = 14;
+    if (narrow) { if (card.style.cssText) card.style.cssText = ""; return; } // (a sheet along the bottom on phones, CSS)
+    const width = Math.min(360, innerWidth - 32), gap = 14;
     let top = box.bottom + gap;
     let left = Math.max(16, Math.min(innerWidth - width - 16, box.left + (box.right - box.left) / 2 - width / 2));
     if (top + height > innerHeight - 12) top = box.top - gap - height;

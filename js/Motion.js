@@ -1,7 +1,6 @@
 // Animations: slide a box to its new height or width, open and close tooltip lines, slide cards (FLIP), keep an element in place while the page redraws.
-import { afterAnimation, h, motionOk, SLOW, wakeGlints } from "./Dom.js";
+import { afterAnimation, h, motionOk, ownShift, scrollBehavior, SLOW, stickyTop, wakeGlints } from "./Dom.js";
 import { meta } from "./Store.js";
-import { steps_scroll } from "./Results.js";
 
 // How long Section 2's view and mode switches, coverage bars, chips and highlights take, and how they ease.
 const MORPH_MS = 360;
@@ -19,53 +18,82 @@ function fadeOutCover(copy, duration) {
     return copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * COVER_FADE, easing: "ease-in-out", fill: "forwards" });
 }
 
-// Holds the page's scroll at `y` (or at the page's new foot, when the page got shorter than that) for `ms`, frame by frame: while a box eases
-// smaller, iPhone Safari (WebKit) let the scroll fall well past the foot (to the very top at the page's end). A touch, wheel or key lets go at once.
+// One owner of the page's scroll at a time. `holdScroll` and `keepInPlace` each put the scroll back where it belongs, frame by frame, while
+// boxes ease: a new hold ends the one before it (two of them fought every frame), and the reader takes it back at once (a wheel, a touch, a
+// key, a press on the scrollbar). A hold lasts while the animations in its `root` run (never past `cap` ms, never less than `min` ms), so
+// no number has to guess how long they take. Returns a promise of whether it ran its course (false: the reader or a newer hold ended it).
 let scroll_hold = null;
-export function holdScroll(y, ms = MORPH_MS + 200) {
-    if (scroll_hold) scroll_hold.stop();
-    const until = performance.now() + ms * SLOW; // (a clock, not a timer: slowed by hand)
-    let frame = 0;
-    const stop = () => { cancelAnimationFrame(frame); for (const type of ["wheel", "touchstart", "keydown"]) removeEventListener(type, stop, true); if (scroll_hold?.stop === stop) scroll_hold = null; };
-    for (const type of ["wheel", "touchstart", "keydown"]) addEventListener(type, stop, { capture: true, passive: true });
-    const tick = () => {
+const RELEASE_EVENTS = ["wheel", "touchstart", "keydown", "pointerdown"];
+const easingIn = root => root.getAnimations({ subtree: true }).some(a => a.playState !== "finished" && a.playState !== "idle" && Number.isFinite(a.effect?.getComputedTiming().endTime));
+function takeScroll(frame, { root = document.body, min = 0, cap = MORPH_MS * 3 } = {}) {
+    releaseScroll();
+    return new Promise(resolve => {
+        const start = performance.now();
+        let id = 0;
+        const stop = natural => {
+            cancelAnimationFrame(id);
+            for (const type of RELEASE_EVENTS) removeEventListener(type, release, true);
+            if (scroll_hold === release) scroll_hold = null;
+            resolve(natural);
+        };
+        const release = () => stop(false);
+        for (const type of RELEASE_EVENTS) addEventListener(type, release, { capture: true, passive: true });
+        scroll_hold = release;
+        const tick = () => {
+            if (frame() === false) return stop(true);
+            const ran = (performance.now() - start) / SLOW; // (a clock, not a timer: slowed by hand)
+            if (ran >= cap || (ran >= min && ran > 0 && !easingIn(root))) return stop(true);
+            id = requestAnimationFrame(tick);
+        };
+        tick();
+    });
+}
+// Lets go of the scroll (before a scroll of its own: a hold would undo it).
+export const releaseScroll = () => scroll_hold?.();
+
+// Holds the page's scroll at `y` (or at the page's new foot, when the page got shorter than that) while the boxes in `root` ease: while a
+// box eases smaller, iPhone Safari (WebKit) let the scroll fall well past the foot (to the very top at the page's end).
+export function holdScroll(y, root = document.body) {
+    if (!motionOk()) return Promise.resolve(true);
+    return takeScroll(() => {
         const want = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
         if (Math.abs(scrollY - want) > 1) scrollTo(scrollX, want);
-        if (performance.now() < until) frame = requestAnimationFrame(tick); else stop();
-    };
-    scroll_hold = { stop };
-    tick();
+    }, { root });
 }
 
-// `timing` (optional): { duration, easing } to slide with instead of the default 0.25s ease-out.
+// `timing` (optional): { duration, easing } to slide with instead of a fold's. The same ease as easeHeight (one owner per box).
 export function growSmoothly(element, from, timing = null) {
-    const to = element.getBoundingClientRect().height;
-    if (Math.abs(to - from) < 1 || !motionOk()) return;
-    // A WAAPI animation, not a CSS transition: a transition is cancelled when an ancestor is hidden for a moment (the item bar's `measure`
-    // switches the card to its condensed form and back to measure it, and the card jumped to its new height), an animation is not.
-    // `.resizing` clips the box meanwhile (`overflow: clip`: a hidden overflow could be scrolled, and focusing inside it scrolled the box).
-    const duration = timing ? timing.duration : FOLD_MS; // (the page's one fold timing unless asked otherwise)
-    element.getAnimations().filter(a => a.id === "grow").forEach(a => a.cancel());
-    element.classList.add("resizing");
-    const animation = element.animate([{ height: from + "px" }, { height: to + "px" }], { duration, easing: timing ? timing.easing : FOLD_EASING });
-    animation.id = "grow";
-    // Back to its natural height once done. The timer covers a slide that never ends (a hidden tab), so it can never stay stuck.
-    afterAnimation(animation, () => {
-        if (!element.getAnimations().some(a => a.id === "grow" && a !== animation)) element.classList.remove("resizing");
-    }, duration + 150);
+    easeHeight(element, from, timing || {});
 }
 
-// New tooltip lines open from no height in their own place (and fade in), so the lines
-// below them slide down with the box, wherever in the list they were added. Same
-// duration and easing as growSmoothly, so the lines and the box move together.
-function openLines(lines) {
+// A tooltip line (or a typed preview's) opening or closing, the box that holds it easing with it (Wanted.js renderItem's preview), and the
+// tooltip's width sliding (slideWidth): one timing, so the three move together; a line fades in a little longer than it opens.
+export const LINE_TIMING = { duration: 250, easing: "ease-out" };
+const LINE_FADE = { duration: 350, easing: "ease-out" };
+
+// New lines open from no height in their own place (and fade in), so the lines below them slide down with the box, wherever in the list
+// they were added. Every height is read before any line is changed (a read after the last line's write laid the page out again, per line).
+export function openLines(lines) {
     if (!motionOk()) return;
-    for (const line of lines) {
-        const height = line.getBoundingClientRect().height;
-        line.style.overflow = "clip";
-        afterAnimation(line.animate([{ height: "0px" }, { height: height + "px" }], { duration: 250, easing: "ease-out" }), () => { line.style.overflow = ""; });
-        line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" });
-    }
+    lines = [...lines];
+    const heights = lines.map(line => line.getBoundingClientRect().height);
+    lines.forEach((line, index) => {
+        line.style.overflow = "clip"; // never over the lines beside it while it opens
+        afterAnimation(line.animate([{ height: "0px" }, { height: heights[index] + "px" }], LINE_TIMING), () => { line.style.overflow = ""; });
+        line.animate([{ opacity: 0 }, { opacity: 1 }], LINE_FADE);
+    });
+}
+
+// Copies of lines that went, each laid back where it was by `place(copy)`, then all fold away together (shrinking and fading), so the lines
+// below slide up with the box instead of jumping.
+export function closeLineCopies(copies, place) {
+    if (!motionOk() || !copies.length) return;
+    for (const copy of copies) { copy.style.pointerEvents = "none"; place(copy); }
+    const heights = copies.map(copy => copy.getBoundingClientRect().height);
+    copies.forEach((copy, index) => {
+        copy.style.overflow = "clip";
+        afterAnimation(copy.animate([{ height: heights[index] + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { ...LINE_TIMING, fill: "forwards" }), () => copy.remove());
+    });
 }
 
 // A copy of a tooltip line that is going (rolling or folding away): for show only.
@@ -123,13 +151,13 @@ function rollLines(preview, old_lines) {
         if (line) {
             // Clipped to its own row while it rolls, so it never draws over the rows beside it.
             line.style.overflow = "clip";
-            afterAnimation(rollIn(line, up), () => { line.style.overflow = ""; }, 450);
+            afterAnimation(rollIn(line, up), () => { line.style.overflow = ""; });
         }
         if (old && old.box) {
             const ghost = retireLine(old.node);
             Object.assign(ghost.style, { position: "absolute", left: old.box.left + "px", top: old.box.top + "px", width: old.box.width + "px", height: old.box.height + "px", margin: "0", pointerEvents: "none", overflow: "clip" });
             tooltip.append(ghost);
-            afterAnimation(rollOut(ghost, up), () => ghost.remove(), 450);
+            afterAnimation(rollOut(ghost, up), () => ghost.remove());
         }
     }
 }
@@ -164,11 +192,11 @@ export function slideWidth(tooltip, from, from_height = null) {
     if (!Object.keys(frames[0]).length) return;
     const style = tooltip.style;
     style.boxSizing = "border-box";
-    style.overflow = "hidden";
+    style.overflow = "clip";
     style.whiteSpace = "nowrap";
     // Held at the end size until the lines closing in it (closeLines, rollLines) are gone,
     // which happens just after, so the box never flashes larger.
-    const slide = tooltip.animate(frames, { duration: 250, easing: "ease-out", fill: "forwards" });
+    const slide = tooltip.animate(frames, { ...LINE_TIMING, fill: "forwards" });
     // (A slide started while one runs owns the styles: the earlier one's end leaves them to it.)
     const token = tooltip.width_slide = {};
     const finish = () => {
@@ -177,8 +205,7 @@ export function slideWidth(tooltip, from, from_height = null) {
         tooltip.width_slide = null;
         style.boxSizing = style.overflow = style.whiteSpace = "";
     };
-    slide.finished.then(() => setTimeout(finish, 0), finish);
-    setTimeout(finish, 450); // a hidden tab never finishes animations
+    afterAnimation(slide, () => setTimeout(finish, 0)); // (a task later: after the closing lines' copies, which end with it, are gone)
 }
 
 // A tooltip's enchantment lines before a redraw: `{ rect, lines: [{ ns, node, box }] }`, each line a copy (inert: nothing in it may take
@@ -205,24 +232,18 @@ export function changeLines(container, old_lines, fresh, same_size) {
     }
 }
 
-// Removed tooltip lines close the way new ones open: a copy stays in its place and folds
-// away (shrinking and fading), so the lines below slide up with the box instead of jumping.
+// Removed tooltip lines close the way new ones open: a copy stays in its place and folds away.
 function closeLines(preview, old_lines) {
     if (!motionOk()) return;
     const tooltip = preview.querySelector(".mc-tooltip");
     if (!tooltip) return;
     const kept = new Set([...tooltip.querySelectorAll(".mc-ench[data-ns]")].map(line => line.dataset.ns));
-    old_lines.forEach(({ ns, node }, index) => {
-        if (kept.has(ns)) return;
-        const ghost = retireLine(node);
-        ghost.style.pointerEvents = "none";
+    const at = new Map();
+    old_lines.forEach(({ ns, node }, index) => { if (!kept.has(ns)) at.set(retireLine(node), index); });
+    closeLineCopies([...at.keys()], ghost => {
         const lines = tooltip.querySelectorAll(".mc-ench");
-        const before = lines[Math.min(index, lines.length)];
+        const before = lines[Math.min(at.get(ghost), lines.length)];
         before ? before.before(ghost) : tooltip.append(ghost);
-        const height = ghost.getBoundingClientRect().height;
-        ghost.style.overflow = "clip"; // never over the lines beside it while it closes
-        const remove = () => ghost.remove();
-        afterAnimation(ghost.animate([{ height: height + "px", opacity: 1 }, { height: "0px", opacity: 0 }], { duration: 250, easing: "ease-out", fill: "forwards" }), remove, 400);
     });
 }
 
@@ -257,6 +278,8 @@ export function inertCopy(node) {
 // A look-alike of the card laid out as it was (`box`: its size then), for the old contents to
 // fade out in place while the real card is already drawn in its new shape. `hide_slot`: the
 // slot keeps its room but is not drawn (the real slot travels on its own).
+// A copy of a card for show (no key, so no lookup of the grid's cards finds it), `box` its size.
+export const cardCopy = (card, box) => cardGhost(card, null, box, false);
 function cardGhost(card, unit, box, hide_slot) {
     const clone = inertCopy(card);
     const index = [...card.children].indexOf(unit);
@@ -316,14 +339,14 @@ export function cardRects(box, ghosts = false) {
     return rects;
 }
 
-// A copy of something that is gone, left where it was and fading out (then removed).
-function leaveInGrid(grid, spec, timing) {
+// A copy of something that is gone, left where it was and fading out (then removed). `spec`: its place in the grid and `solo()`, its copy.
+export function leaveInGrid(grid, spec, timing) {
     if (!spec.solo) return;
     const leaving = h("div", { class: "card-leaving", "aria-hidden": "true" }, spec.solo());
     Object.assign(leaving.style, { left: spec.left + "px", top: spec.top + "px", width: spec.width + "px", height: spec.height + "px" });
     grid.append(leaving);
     const remove = () => leaving.remove();
-    afterAnimation(leaving.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.96)" }], { duration: timing.duration * 0.6, easing: "ease-in", fill: "forwards" }), remove, timing.duration + 150);
+    afterAnimation(leaving.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.96)" }], { duration: timing.duration * 0.6, easing: "ease-in", fill: "forwards" }), remove);
 }
 
 // After a redraw, each card slides from where it was to where it is now (reordering,
@@ -474,7 +497,7 @@ function morphCard(card, old, now, timing, how) {
         for (const { wrap, button } of tool_flyers) { wrap.remove(); button.style.visibility = ""; }
         card.classList.remove("morphing");
         if (unit) unit.style.zIndex = "";
-    }, timing.duration + 150);
+    });
 }
 
 // An element's box as keyframe values (its height, margins, paddings and borders), and the same all
@@ -494,28 +517,33 @@ function boxOf(element) {
 // (`.closing`). Both sizes are fixed while it slides, since on a wide screen section 4's card and body
 // stretch to fill the column. A second toggle mid-slide finishes the first at once.
 export function slideSection(card, closing, apply) {
-    if (card.finishSlide) card.finishSlide();
     const body = card.querySelector(":scope > .section-body");
     const head = card.querySelector(":scope > h2, :scope > .section-head");
-    if (!motionOk() || !body || !head) return apply();
     const gapOf = () => parseFloat(getComputedStyle(head).marginBottom) || 0;
-    let from = { height: body.getBoundingClientRect().height, gap: gapOf() };
-    let to = { height: 0, gap: 0 };
+    // A second toggle mid-slide turns it back from where it is drawn (its height, gap and fade), as a <details> fold does, instead of
+    // jumping to the first slide's end and starting the other way from there.
+    const drawn = card.finishSlide && body && head && motionOk()
+        ? { height: body.getBoundingClientRect().height, gap: gapOf(), opacity: Number(getComputedStyle(body).opacity) }
+        : null;
+    if (card.finishSlide) card.finishSlide();
+    if (!motionOk() || !body || !head) return apply();
+    let from = { height: body.getBoundingClientRect().height, gap: gapOf(), opacity: 1 };
+    let to = { height: 0, gap: 0, opacity: 0 };
     if (closing) {
         card.classList.add("closing");
     } else {
         apply();
         wakeGlints(body);
-        to = { height: body.getBoundingClientRect().height, gap: gapOf() };
-        from = { height: 0, gap: 0 };
+        to = { height: body.getBoundingClientRect().height, gap: gapOf(), opacity: 1 };
+        from = { height: 0, gap: 0, opacity: 0 };
     }
-    const frame = box => ({ height: box.height + "px", marginBottom: box.gap + "px" });
+    if (drawn) from = drawn;
     const fixed = [card, body];
     for (const element of fixed) element.style.flex = "none";
-    body.style.overflow = "hidden";
+    body.style.overflow = "clip";
     const animations = [
-        body.animate([{ height: frame(from).height, opacity: closing ? 1 : 0 }, { height: frame(to).height, opacity: closing ? 0 : 1 }], { duration: MORPH_MS, easing: MORPH_EASING }),
-        head.animate([{ marginBottom: frame(from).marginBottom }, { marginBottom: frame(to).marginBottom }], { duration: MORPH_MS, easing: MORPH_EASING })
+        body.animate([{ height: from.height + "px", opacity: from.opacity }, { height: to.height + "px", opacity: to.opacity }], { duration: FOLD_MS, easing: FOLD_EASING }),
+        head.animate([{ marginBottom: from.gap + "px" }, { marginBottom: to.gap + "px" }], { duration: FOLD_MS, easing: FOLD_EASING })
     ];
     card.finishSlide = afterAnimation(animations, () => {
         card.finishSlide = null;
@@ -524,7 +552,7 @@ export function slideSection(card, closing, apply) {
         body.style.overflow = "";
         card.classList.remove("closing");
         if (closing) apply();
-    }, MORPH_MS + 150);
+    });
 }
 
 // A box that has just appeared opens from no height and fades in; one that has gone (a copy of it,
@@ -532,17 +560,21 @@ export function slideSection(card, closing, apply) {
 function openBox(element, duration, easing) {
     if (!motionOk()) return;
     const box = boxOf(element);
-    element.style.overflow = "hidden";
+    element.style.overflow = "clip";
     const clear = () => { element.style.overflow = ""; };
-    afterAnimation(element.animate([{ ...FOLDED, opacity: 0 }, { ...box, opacity: 1 }], { duration, easing }), clear, duration + 150);
+    afterAnimation(element.animate([{ ...FOLDED, opacity: 0 }, { ...box, opacity: 1 }], { duration, easing }), clear);
 }
 
+// (A copy on its way out is marked `.leaving` and has no `data-ns`, so the next redraw's snapshot, taken while it is still closing, never takes
+// it for a row that is there.)
 function closeBox(copy, duration, easing) {
-    copy.style.overflow = "hidden";
+    copy.classList.add("leaving");
+    copy.removeAttribute("data-ns");
+    copy.style.overflow = "clip";
     copy.style.pointerEvents = "none";
     const box = boxOf(copy);
     const remove = () => copy.remove();
-    afterAnimation(copy.animate([{ ...box, opacity: 1 }, { ...FOLDED, opacity: 0 }], { duration, easing, fill: "forwards" }), remove, duration + 150);
+    afterAnimation(copy.animate([{ ...box, opacity: 1 }, { ...FOLDED, opacity: 0 }], { duration, easing, fill: "forwards" }), remove);
 }
 
 // Custom's coverage chips (revealBar) appear and (leaveBar: `old` is { box, clone }, from barSnapshot, and
@@ -551,8 +583,10 @@ export function revealBar(bar) {
     openBox(bar, MORPH_MS, MORPH_EASING);
 }
 
-export function barSnapshot(bar) {
+// `copy`: false when only whether there was a bar matters (its copy is needed only when it leaves).
+export function barSnapshot(bar, copy_it = true) {
     if (!bar) return null;
+    if (!copy_it) return { box: null, clone: null };
     const copy = inertCopy(bar);
     copy.style.margin = "0";
     return { box: boxOf(bar), clone: copy };
@@ -604,15 +638,15 @@ export function rollChipsOut(strip, done) {
     for (const { chip } of chips) chip.style.display = "none";
     const closed = strip.getBoundingClientRect().height;
     for (const { chip } of chips) chip.style.display = "";
-    strip.style.overflow = "hidden";
+    strip.style.overflow = "clip";
     strip.style.pointerEvents = "none";
     // All at once, the reverse of opening: each chip goes back into the summary in a straight line while the strip shrinks.
-    strip.animate([{ height: open + "px" }, { height: closed + "px" }], { duration: CHIP_ROLL_MS, easing: MORPH_EASING, fill: "forwards" });
+    const animations = [strip.animate([{ height: open + "px" }, { height: closed + "px" }], { duration: CHIP_ROLL_MS, easing: MORPH_EASING, fill: "forwards" })];
     for (const { chip } of chips) {
         const { dx, dy } = fromSummary(summary, chip);
-        chip.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.8)` }], { duration: CHIP_ROLL_MS, easing: MORPH_EASING, fill: "forwards" });
+        animations.push(chip.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.8)` }], { duration: CHIP_ROLL_MS, easing: MORPH_EASING, fill: "forwards" }));
     }
-    setTimeout(done, CHIP_ROLL_MS + 20);
+    afterAnimation(animations, done); // (the redraw then replaces the strip, and its held look with it)
 }
 
 // A "Pick one" group's chosen row when it appears (None to an enchantment) opens from no height
@@ -687,14 +721,14 @@ export function animateChips(strip, old) {
         chip.animate([{ transform: `translate(${dx}px, ${dy}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing);
         const ghost = leavingChip(strip, was);
         const remove = () => ghost.remove();
-        afterAnimation(ghost.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${-dx}px, ${-dy}px)`, opacity: 0 }], timing), remove, timing.duration + 150);
+        afterAnimation(ghost.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${-dx}px, ${-dy}px)`, opacity: 0 }], timing), remove);
     }
     // Chips that are no longer there fade out where they were.
     for (const [ns, was] of old.chips) {
         if (seen.has(ns)) continue;
         const ghost = leavingChip(strip, was);
         const remove = () => ghost.remove();
-        afterAnimation(ghost.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.85)" }], { duration: 220, easing: "ease-in", fill: "forwards" }), remove, 400);
+        afterAnimation(ghost.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.85)" }], { duration: 220, easing: "ease-in", fill: "forwards" }), remove);
     }
     const fill = strip.querySelector(".ring-fill");
     if (fill && old.ring != null && old.ring !== fill.getAttribute("stroke-dasharray")) {
@@ -732,54 +766,40 @@ export function slidePills(box, old) {
         switcher.prepend(pill);
         switcher.classList.add("sliding");
         const finish = () => { pill.remove(); switcher.classList.remove("sliding"); };
-        afterAnimation(pill.animate([{ left: was.left + "px", width: was.width + "px" }, { left: now.left + "px", width: now.width + "px" }], { duration: MORPH_MS, easing: MORPH_EASING }), finish, MORPH_MS + 150);
+        afterAnimation(pill.animate([{ left: was.left + "px", width: was.width + "px" }, { left: now.left + "px", width: now.width + "px" }], { duration: MORPH_MS, easing: MORPH_EASING }), finish);
     }
 }
 
-// Scrolls down just enough to show `card` when it is below the visible part of the steps
-// (their own box on desktop, the window on phones); never up.
+// Scrolls down just enough to show `card` when it is below the window's foot; never up, and never its top under what sticks over it (the item
+// bar, and the card's own scroll margin: a step's is the step hotbar's height).
 export function revealBelow(card) {
-    const box = card.closest(".steps-scroll");
-    const scrolls = box && box.scrollHeight > box.clientHeight;
-    const bottom = scrolls ? box.getBoundingClientRect().bottom : innerHeight;
     const rect = card.getBoundingClientRect();
-    const over = Math.min(rect.bottom - bottom, rect.top - (scrolls ? box.getBoundingClientRect().top : 0));
+    const over = Math.min(rect.bottom - innerHeight, rect.top - stickyTop() - (parseFloat(getComputedStyle(card).scrollMarginTop) || 0));
     if (over <= 0) return;
-    const behavior = motionOk() ? "smooth" : "auto";
-    if (scrolls) box.scrollBy({ top: over, behavior });
-    else scrollBy({ top: over, behavior });
+    releaseScroll();
+    scrollBy({ top: over, behavior: scrollBehavior() });
 }
 
-// Runs `redraw` (which rebuilds the steps), then scrolls so the element matching
-// `selector` is where it was on screen. Ticking or folding a step folds or unfolds others
-// too (ticking one ticks the steps it needs), which moves everything below them; without
-// this the list would jump, and the old scroll position would land somewhere else.
-// The steps scroll inside their own box on desktop and with the page on phones.
-export function keepInPlace(selector, redraw, eased = false) {
+// Runs `redraw` (which rebuilds the steps), then scrolls so the element matching `selector` is where it was on screen. Ticking or folding a
+// step folds or unfolds others too (ticking one ticks the steps it needs), which moves everything below them; without this the list would
+// jump, and the old scroll position would land somewhere else. `eased`: the boxes in `root` ease to their new heights, so the element is held
+// there frame by frame until they end. Returns the hold's promise (true once it has run its course; false when the reader scrolled).
+export function keepInPlace(selector, redraw, eased = false, root = document.body) {
+    releaseScroll();
     const before = document.querySelector(selector);
     const top = before ? before.getBoundingClientRect().top : null;
     redraw();
-    if (top == null) return;
+    if (top == null) return Promise.resolve(true);
     // Moves the scroll so the element is back at `top`; false when it is gone.
     const follow = () => {
         const after = document.querySelector(selector);
         if (!after) return false;
         const shift = after.getBoundingClientRect().top - top;
-        if (Math.abs(shift) < 1) return true;
-        const box = after.closest(".steps-scroll");
-        if (box && box.scrollHeight > box.clientHeight) {
-            box.scrollTop += shift;
-            steps_scroll.top = box.scrollTop;
-        } else {
-            scrollBy(0, shift);
-        }
+        if (Math.abs(shift) >= 1) scrollBy(0, shift);
         return true;
     };
-    if (!follow() || !eased || !motionOk()) return;
-    // The boxes above ease to their new heights (easeFold): hold the element in place frame by frame meanwhile.
-    const start = performance.now();
-    const tick = () => { follow(); if (performance.now() - start < FOLD_MS + 60) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
+    if (!follow() || !eased || !motionOk()) return Promise.resolve(true);
+    return takeScroll(follow, { root });
 }
 
 // A level bar that changes length (switching Depth Strider, III, for Frost Walker, II, in a
@@ -788,7 +808,7 @@ export function keepInPlace(selector, redraw, eased = false) {
 // and are removed. `old_levels` is how many the old bar had.
 export function rollLevelBar(bar, old_levels, old_segments) {
     if (!motionOk()) return;
-    const segments = [...bar.querySelectorAll(".level-seg")];
+    const segments = [...bar.querySelectorAll(".level-seg[data-level]")]; // (not the copies of the old bar's still rolling away)
     const levels = segments.length;
     if (!levels || levels === old_levels) return;
     const options = { duration: 260, easing: "ease-out", fill: "backwards" };
@@ -801,7 +821,7 @@ export function rollLevelBar(bar, old_levels, old_segments) {
     const rows = Math.ceil(levels / 5);
     const { width, height } = segments[0].getBoundingClientRect();
     if (rows !== old_rows) {
-        bar.style.overflow = "hidden";
+        bar.style.overflow = "clip";
         animations.push(bar.animate([{ height: old_rows * height + "px" }, { height: rows * height + "px" }], { duration: 260, easing: "ease-out" }));
     }
     for (let index = old_levels; index < levels; index++) {
@@ -817,7 +837,7 @@ export function rollLevelBar(bar, old_levels, old_segments) {
         bar.append(ghost);
         const remove = () => ghost.remove();
         const out = ghost.animate([...roll].reverse(), { duration: 260, easing: "ease-in", fill: "forwards" });
-        afterAnimation(out, remove, 900);
+        afterAnimation(out, remove);
         animations.push(out);
     }
     // The empty track after the last level fades with it: cells that were track fade out (a copy), and cells
@@ -838,27 +858,53 @@ export function rollLevelBar(bar, old_levels, old_segments) {
         bar.append(ghost);
         const remove = () => ghost.remove();
         const out = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in", fill: "forwards" });
-        afterAnimation(out, remove, 900);
+        afterAnimation(out, remove);
         animations.push(out);
     }
-    afterAnimation(animations, () => { bar.style.overflow = ""; }, 1000);
+    afterAnimation(animations, () => { bar.style.overflow = ""; });
 }
 
 // Eases `element` from the height it had (`from`) to its new one, like a section folding (FOLD_MS, FOLD_EASING); it clips while it
 // does (a folding step hides what is inside). Options: `duration`/`easing` (a fold's by default), `fade` (opacity follows a box that
 // opens from or closes to nothing), `during` (runs when it starts and returns what to run when it ends).
 // `overhang`: what the element draws outside its box on the sides and top, in px (a step's circle on the rail, its ring): then only the bottom edge, the
-// one that moves, clips (a clip-path), instead of every edge (overflow: hidden), so those parts stay on show while it eases.
+// one that moves, clips (a clip-path), instead of every edge (overflow: clip), so those parts stay on show while it eases.
+// A WAAPI animation, not a CSS transition: a transition is cancelled when an ancestor is hidden for a moment (the item bar's `measure` switches
+// the card to its condensed form and back), an animation is not. One ease per box: a new one ends the one before it first (its animation
+// and its styles, at once), so its new height is measured free of the old ease, and the old ease's end can never undo the new one's clip
+// or run its `during` restore while the new one plays. `from` is measured by the caller under the old ease, where the box is drawn, so
+// nothing jumps. `.resizing` marks the box meanwhile (Style.css: what may draw past its edge, `overflow-clip-margin`).
+const CLIP_MARGIN = CSS.supports("overflow-clip-margin", "1px");
 export function easeHeight(element, from, { duration = FOLD_MS, easing = FOLD_EASING, fade = false, during, overhang = 0 } = {}) {
+    element.ease_height?.end();
     const to = element.getBoundingClientRect().height;
     if (Math.abs(to - from) < 1 || !motionOk()) return;
     wakeGlints(element);
-    if (overhang) element.style.clipPath = `inset(-${overhang}px -${overhang}px 0 -${overhang}px)`;
-    else element.style.overflow = "clip"; // (clip, not hidden: a hidden box can be scrolled, and focusing inside it scrolled it)
+    element.classList.add("resizing");
+    if (overhang) {
+        element.style.clipPath = `inset(-${overhang}px -${overhang}px 0 -${overhang}px)`;
+        // A clip-path cuts only the painting: what is inside still hung below the shrinking box in the layout, so the page kept its old
+        // length to the end and then shrank at once (a 456px jump folding a step at the page's foot). Clipping the height in the layout as
+        // well, with the overhang as its margin, lets the page shrink with it. (Where the margin isn't known (Safari) that would cut the parts
+        // that hang over the top, so there it stays as it was.)
+        if (CLIP_MARGIN) { element.style.overflowY = "clip"; element.style.overflowClipMargin = overhang + "px"; }
+    } else element.style.overflow = "clip"; // (clip, not hidden: a hidden box can be scrolled, and focusing inside it scrolled it)
     const restore = during && during();
-    const clear = () => { element.style.overflow = ""; element.style.clipPath = ""; if (restore) restore(); };
     const frame = height => ({ height: height + "px", ...(fade ? { opacity: height ? 1 : 0 } : {}) });
-    afterAnimation(element.animate([frame(from), frame(to)], { duration, easing }), clear, duration + 150);
+    const animation = element.animate([frame(from), frame(to)], { duration, easing });
+    const owner = {
+        end: () => {
+            if (element.ease_height !== owner) return;
+            element.ease_height = null;
+            animation.cancel();
+            element.classList.remove("resizing");
+            element.style.overflow = element.style.overflowY = element.style.overflowClipMargin = "";
+            element.style.clipPath = "";
+            if (restore) restore();
+        }
+    };
+    element.ease_height = owner;
+    afterAnimation(animation, owner.end);
 }
 
 // A summary's click: fold its `<details>` with the shared slide (foldDetails) instead of the browser's own jump. `remember(open)` saves the new state at
@@ -891,6 +937,13 @@ function relayoutClosed(details) {
     }
 }
 
+// Opens or closes a `<details>` at once, ending any slide it is in (the boxes inside one that folds, which just follow it).
+export function setFoldNow(details, open) {
+    if (details.folding) { details.folding.drop(); details.style.overflow = ""; }
+    details.wantOpen = undefined;
+    details.open = open;
+}
+
 export function foldDetails(details, open, inside = []) {
     // A second click mid-slide turns the slide back from the height it has reached (the first slide is dropped, not finished, so
     // nothing snaps); a click the same way as the slide changes nothing.
@@ -904,7 +957,9 @@ export function foldDetails(details, open, inside = []) {
     details.wantOpen = open; // where it is heading, for a second click mid-slide (foldTarget)
     // The boxes inside close first, while this one is still drawn: iPhone browsers (WebKit) don't lay out a <details> closed while it is hidden in a closed
     // one, so it kept its open height and reopened as an empty space.
-    const settle = () => { if (!open) for (const nested of inside) nested.open = false; details.open = open; if (open) relayoutClosed(details); };
+    // (Every way out ends here, so `wantOpen` lives only while a slide runs: a stale one outlived a fold with no motion, and a box later opened
+    // or closed by a script answered foldTarget with the old state.)
+    const settle = () => { details.wantOpen = undefined; if (!open) for (const nested of inside) setFoldNow(nested, false); details.open = open; if (open) relayoutClosed(details); };
     if (!motionOk()) return settle();
     if (from == null) from = details.getBoundingClientRect().height;
     let to;
@@ -919,18 +974,17 @@ export function foldDetails(details, open, inside = []) {
         details.open = true;
     }
     if (Math.abs(to - from) < 1) return settle();
-    details.style.overflow = "hidden";
+    details.style.overflow = "clip";
     const animation = details.animate([{ height: from + "px" }, { height: to + "px" }], { duration: FOLD_MS, easing: FOLD_EASING });
     let dropped = false;
     const finish = afterAnimation(animation, () => {
         if (dropped) return;
         details.finishFold = null;
         details.folding = null;
-        details.wantOpen = undefined;
         animation.cancel();
         details.style.overflow = "";
         settle();
-    }, FOLD_MS + 150);
+    });
     details.finishFold = finish;
     details.folding = { open, drop: () => { dropped = true; details.finishFold = null; details.folding = null; animation.cancel(); } };
 }
@@ -1011,7 +1065,9 @@ function treeWords(line, base) {
 }
 // Each Tree child's stub (and the last child's end of the upright) goes at the middle of its own item icon: `--stub-y` on the node, from its top. (A
 // line is as tall as its tooltip, and the icon is centred on it, so a fixed place was off by up to the tooltip's half height on a phone.)
+// All are read first, then only the ones that changed are written: a write between two reads made the browser lay the tree out again for each node.
 export function placeTreeStubs(root) {
+    const places = [];
     for (const node of root.querySelectorAll(".tree-children > .tree-node")) {
         const slot = node.querySelector(":scope > .tree-line > .tree-slot");
         if (!slot) continue;
@@ -1019,8 +1075,9 @@ export function placeTreeStubs(root) {
         // (By offsets, not boxes: a view switch moves the lines with transforms meanwhile, and the stub is for where they rest.)
         let y = slot.offsetHeight / 2;
         for (let el = slot; el && el !== node; el = el.offsetParent) y += el.offsetTop;
-        node.style.setProperty("--stub-y", Math.round(y - 0.5) + "px");
+        places.push([node, Math.round(y - 0.5) + "px"]);
     }
+    for (const [node, value] of places) if (node.style.getPropertyValue("--stub-y") !== value) node.style.setProperty("--stub-y", value);
 }
 function treeLines(scroller, base) {
     placeTreeStubs(scroller);
@@ -1040,13 +1097,66 @@ function treeLines(scroller, base) {
     });
 }
 
-let settling = null; // ends the morph in progress (set by morphView)
-const arc_stops = new Set(); // the arcs in progress (morphStep): a new switch stops them first, or it measured the arrow where the last frame had put it
+// The layers of a Section 4 view switch, in the scroller's own stacking order: the cards' frames, then (between Steps and Slots) the old copy, then
+// the anvil panels' frames, so a panel covers the old text it passes over; the captions under the tooltips that cover them; the copies of boxes;
+// the flyers (icons, chevrons, words, the result's riders) over all. Between other views the old copy is over the new view and fades.
+const VIEW_Z = { card_frame: "-3", copy_under: "-2", panel_frame: "-1", caption: "1", clone: "2", copy_over: "2", flyer: "3" };
+// What every copy laid in the switch's layer is given: placed by its own box (`left`/`top`/size set by the caller), never laid out by the layer.
+// (Its size is the one given, whatever its container: no limit of the page's own layout, a max-width or a flex share, is left on a clone.)
+const FLYER = { position: "absolute", margin: "0", pointerEvents: "none", visibility: "visible", maxWidth: "none", maxHeight: "none", minWidth: "0", minHeight: "0", flex: "none" };
+
+// A view switch in progress (`current_morph`): what it laid over the page, every animation it started and what undoes each, and one clock for
+// all that is placed frame by frame. Each frame the "lead" parts (a step's result icon circling its arrow) read, then write; then where every
+// icon's copy is drawn is read once (`at.icon(id)`, in the layer's coordinates); then the "follow" parts (tooltips riding their icon, flying words,
+// the tree's lines) write from that. (Each part had its own frame loop, reading the layout after the others' writes: a layout of the page per part
+// per frame.) It ends once all its animations have (or at once, `end()`, when the next switch begins), running its cleanups once, last first.
+let current_morph = null;
+function viewMorph(scroller, layer) {
+    const m = {
+        layer, animations: [], cleanups: [], lead: [], follow: [], ended: false, frame: 0,
+        add(...animations) { for (const animation of animations.flat()) if (animation) m.animations.push(animation); return animations[0]; },
+        onEnd(fn) { m.cleanups.push(fn); },
+        // `part`: for "lead", { read() -> what it measured or null (done), write(measured) }; for "follow", a function of `at`.
+        onFrame(part, phase = "follow") { m[phase].push(part); },
+        tick() {
+            if (m.ended) return;
+            const reads = m.lead.map(part => part.read());
+            m.lead.forEach((part, index) => { if (reads[index]) part.write(reads[index]); });
+            if (!m.follow.length || !layer.isConnected) return;
+            const base = layer.getBoundingClientRect(), icons = new Map();
+            for (const el of layer.querySelectorAll("[data-fly-icon]")) {
+                if (icons.has(el.dataset.flyIcon)) continue;
+                const q = el.getBoundingClientRect();
+                icons.set(el.dataset.flyIcon, { left: q.left - base.left, top: q.top - base.top, width: q.width, height: q.height });
+            }
+            const at = { icon: id => (id == null ? null : icons.get(String(id)) || null) };
+            for (const part of m.follow) part(at);
+        },
+        start() {
+            queueMicrotask(() => m.tick()); // (placed before the first paint, once the redraw that called the switch has finished its own work)
+            const loop = () => { if (m.ended) return; m.tick(); m.frame = requestAnimationFrame(loop); };
+            m.frame = requestAnimationFrame(loop);
+            afterAnimation(m.animations, () => m.end());
+        },
+        end() {
+            if (m.ended) return;
+            m.ended = true;
+            cancelAnimationFrame(m.frame);
+            for (const animation of m.animations) if (animation.playState !== "finished") animation.cancel();
+            for (const fn of m.cleanups.reverse()) fn();
+            if (current_morph === m) current_morph = null;
+        }
+    };
+    current_morph = m;
+    return m;
+}
+
 export function viewSnapshot(scroller) {
-    for (const stop of [...arc_stops]) stop();
     // A switch while the last one is still running starts from where that one ends (not from a copy of its frames and its old copy).
-    if (settling) { const end = settling; settling = null; end(); }
+    current_morph?.end();
     // So does one that folds a step (its contents stay on show while it shrinks): it ends first, or they would be copied as if they stayed.
+    // (Their cleanups run now, not a moment later as a cancelled animation's would: the copy below is taken at once.)
+    for (const eased of [scroller, ...scroller.querySelectorAll(".resizing")]) eased.ease_height?.end();
     for (const animation of scroller.getAnimations({ subtree: true })) if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.cancel();
     for (const folding of scroller.querySelectorAll(".folding")) { folding.classList.remove("folding"); folding.style.overflow = ""; }
     const base = scroller.getBoundingClientRect();
@@ -1127,13 +1237,14 @@ export function viewSnapshot(scroller) {
 
 // One step's box, from where it was (`was`) to where it is (`now`), both relative to the scroller's visible box.
 // `same`: between Steps and Slots (the old copy is under the panels, and each part of it goes by itself); else the old copy lies over everything and fades.
-function morphStep(box, was, now, origin, timing, same, follow, layer) {
+function morphStep(box, was, now, origin, timing, same, follow, m) {
+    const layer = m.layer;
     const dx = was.left - now.left;
     const dy = was.top - now.top;
     // The box (and the anvil panel's) is a frame in the overlay layer, not in the card: the card's transform and clip make a layer of their own, and
     // the old copy has to sit between the frames (layers -3 and -1) to be covered by the panel and not the card. Positions are in the scroller's visible box.
     const frameOf = z => { const el = h("div", { class: "card-frame view-overlay", "aria-hidden": "true" }); el.style.cssText = `z-index: ${z}; left: 0; top: 0; width: 0; height: 0`; layer.append(el); return el; };
-    const frame = frameOf("-3");
+    const frame = frameOf(VIEW_Z.card_frame);
     const looks = (rect, chrome) => ({
         left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px",
         backgroundColor: chrome.background, borderColor: chrome.border, borderRadius: chrome.radius, borderWidth: chrome.width + "px"
@@ -1147,7 +1258,7 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
         const after = slot.getBoundingClientRect();
         matched.add(role);
         moving.set(slot, { before, left: after.left - origin.left, top: after.top - origin.top, width: after.width, height: after.height, centred: role === "op" || role === "arrow" });
-        slot.style.zIndex = slot.matches(".arrow-glyph") ? "3" : "2"; // (the arrow over the cost circling it)
+        slot.style.zIndex = slot.matches(".arrow-glyph") ? VIEW_Z.flyer : VIEW_Z.clone; // (the arrow over the cost circling it)
     }
     for (const [role, bit] of was.twin_bits) if (!matched.has(role)) bit.style.visibility = "";
     const row = box.querySelector(":scope > .anvil-row");
@@ -1223,7 +1334,7 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
         ];
         clock.effect.setKeyframes([{ opacity: 1 }, { opacity: 1 }]); // (only its clock is kept: the place is set below, frame by frame)
         // The result's label, tooltip and prior-work line pass over the cost as its icon does (the icon flies above the page): drawn over it too.
-        for (const part of riders) { if (getComputedStyle(part).position === "static") part.style.position = "relative"; part.style.zIndex = "3"; }
+        for (const part of riders) { if (getComputedStyle(part).position === "static") part.style.position = "relative"; part.style.zIndex = VIEW_Z.flyer; }
         // The arrow's own glide is set here too, on the same line (its glide was not where the arc's centre is reckoned).
         for (const glide of arrow.getAnimations()) glide.effect.setKeyframes([{ opacity: 1 }, { opacity: 1 }]);
         // The cost goes in a straight line from its old place to its new one, eased like the rest of the switch (in step with the arrow and the icons).
@@ -1236,7 +1347,6 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
         })() : null;
         arrow.style.transform = "none"; // (the narrow card's own quarter turn waits for the end: meanwhile `rotate` alone turns the plain "→")
         fly.style.transformOrigin = "0 0";
-        let frame_id = 0;
         // The icon's place at a point q (0 to 1) of its path round the arrow.
         const iconAt = q => {
             const ax = a0.x + (a1.x - a0.x) * q, ay = a0.y + (a1.y - a0.y) * q;
@@ -1250,15 +1360,30 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
         const input = side => layer.querySelector(`[data-fly-input="${CSS.escape(box.dataset.stepCard + ":" + side)}"]`);
         const pace = by_rest && input("left") && input("right") ? { q: 0 } : null;
         const aimed = { reached: false }; // (the arrow has reached its last resting direction: it stays there)
-        const place = () => {
-            const p = clock.effect.getComputedTiming().progress ?? 1; // eased, as the arrow's glide is
+        // The shifts set last frame on the arrow, the cost and the riders (the arrow's and the cost's start as their CSS has them: the wide card
+        // centres the cost by a translate of its own): each is measured as drawn and the shift taken back, instead of clearing it to measure, which
+        // made the page lay itself out again for each, every frame.
+        const shiftOf = el => ownShift(el, el.getBoundingClientRect());
+        let arrow_shift = shiftOf(arrow), cost_shift = orbit ? shiftOf(cost) : null, rider_shift = { x: 0, y: 0 };
+        const centreOf = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - origin.left, y: r.top + r.height / 2 - origin.top }; };
+        // Read: how far its clock has run, and where the inputs, the arrow, the cost and the riders are drawn (before anything is written this frame).
+        // Null once its clock has run out or its icon is gone: the arrow is then left as the page draws it.
+        const read = () => {
+            if (!fly.isConnected || !arrow.isConnected || clock.playState === "finished" || clock.playState === "idle") return null;
+            return {
+                p: clock.effect.getComputedTiming().progress ?? 1, // eased, as the arrow's glide is
+                inputs: pace ? { l: centreOf(input("left")), r: centreOf(input("right")) } : null,
+                arrow: arrow.getBoundingClientRect(),
+                cost: orbit ? cost.getBoundingClientRect() : null,
+                riders: was.panel && now_panel ? riders.map(part => part.getBoundingClientRect()) : null
+            };
+        };
+        const write = ({ p, inputs, arrow: arrow_at, cost: cost_at, riders: rider_at }) => {
             const ax = a0.x + (a1.x - a0.x) * p, ay = a0.y + (a1.y - a0.y) * p;
             const angle = t0 + turn * p;
-            let q = p;
-            let { x, y, w, h } = iconAt(q);
+            let { x, y, w, h } = iconAt(p);
             if (pace) {
-                const centre = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - origin.left, y: r.top + r.height / 2 - origin.top }; };
-                const l = centre(input("left")), rgt = centre(input("right"));
+                const { l, r: rgt } = inputs;
                 const length = Math.hypot(rgt.x - l.x, rgt.y - l.y);
                 if (pace.d0 == null) {
                     // Its distance from the right input at the start and at the end (where both icons rest in the old and the new view).
@@ -1285,23 +1410,26 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
             // Its label, tooltip and prior-work line (the new view's, and the old copy's) follow the icon's straight path on their own: they are
             // shifted by how far the arc is from that path, so they keep their place beside the icon.
             const lx = fly.arc.from.left + (natural.left - fly.arc.from.left) * p, ly = fly.arc.from.top + (natural.top - fly.arc.from.top) * p; // (their own straight path goes at p)
-            const shift = `${x - lx}px ${y - ly}px`;
-            for (const part of riders) part.style.translate = shift;
-            // ...and, since their own clips moved with them, each is cut here to where the panel's inside is now (eased as the panel's frame is).
-            if (was.panel && now_panel) {
+            const shift = { x: x - lx, y: y - ly };
+            for (const part of riders) part.style.translate = `${shift.x}px ${shift.y}px`;
+            // ...and, since their own clips moved with them, each is cut here to where the panel's inside is now (eased as the panel's frame is),
+            // from where it is drawn this frame moved by the change of its shift.
+            if (rider_at) {
                 const bw = now_panel.chrome ? now_panel.chrome.width : 0;
                 const lerp = key => was.panel[key] + (now_panel[key] - was.panel[key]) * p;
                 const inside = { left: origin.left + lerp("left") + bw, top: origin.top + lerp("top") + bw, right: origin.left + lerp("left") + lerp("width") - bw, bottom: origin.top + lerp("top") + lerp("height") - bw };
-                for (const part of riders) {
+                const mx = shift.x - rider_shift.x, my = shift.y - rider_shift.y;
+                riders.forEach((part, index) => {
                     for (const own of part.getAnimations()) if (own.effect.getKeyframes().some(key => key.clipPath)) own.effect.setKeyframes([{}, {}]);
-                    const r = part.getBoundingClientRect();
+                    const was_at = rider_at[index], r = { left: was_at.left + mx, top: was_at.top + my, right: was_at.right + mx, bottom: was_at.bottom + my };
                     part.style.clipPath = `inset(${inside.top - r.top}px ${r.right - inside.right}px ${r.bottom - inside.bottom}px ${inside.left - r.left}px)`;
-                }
+                });
             }
+            rider_shift = shift;
             // The arrow: from where its box is now (the card's own glide moves it), to the point on its line.
-            arrow.style.translate = "";
-            const at = arrow.getBoundingClientRect();
-            arrow.style.translate = `${ax - (at.left + at.width / 2 - origin.left)}px ${ay - (at.top + at.height / 2 - origin.top)}px`;
+            const arrow_now = { x: arrow_at.left + arrow_at.width / 2 - origin.left - arrow_shift.x, y: arrow_at.top + arrow_at.height / 2 - origin.top - arrow_shift.y };
+            arrow_shift = { x: ax - arrow_now.x, y: ay - arrow_now.y };
+            arrow.style.translate = `${arrow_shift.x}px ${arrow_shift.y}px`;
             if (by_rest) {
                 // It points at the icon, but only between its two resting directions (right and down), and once it has reached the one it ends at
                 // it stays there (the icon may still swing past it, as it does in a phone-width card).
@@ -1313,21 +1441,13 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
             } else arrow.style.rotate = angle + "rad";
             if (orbit) {
                 const target = { x: orbit.c0.x + (orbit.c1.x - orbit.c0.x) * p, y: orbit.c0.y + (orbit.c1.y - orbit.c0.y) * p };
-                cost.style.translate = "0px 0px"; // (measured with no shift at all: the wide card's CSS centres it with a translate of its own)
-                const now = cost.getBoundingClientRect();
-                cost.style.translate = `${target.x - (now.left + now.width / 2 - origin.left)}px ${target.y - (now.top + now.height / 2 - origin.top)}px`;
+                const cost_now = { x: cost_at.left + cost_at.width / 2 - origin.left - cost_shift.x, y: cost_at.top + cost_at.height / 2 - origin.top - cost_shift.y };
+                cost_shift = { x: target.x - cost_now.x, y: target.y - cost_now.y };
+                cost.style.translate = `${cost_shift.x}px ${cost_shift.y}px`;
             }
         };
-        // (It ends with the morph: once its clock has run out or its icon is gone, the arrow is left as the page draws it.)
-        const tick = () => {
-            if (!fly.isConnected || !arrow.isConnected || clock.playState === "finished" || clock.playState === "idle") { done(); return; }
-            place();
-            frame_id = requestAnimationFrame(tick);
-        };
-        const done = () => { cancelAnimationFrame(frame_id); arrow.style.rotate = arrow.style.translate = arrow.style.transform = ""; if (orbit) cost.style.translate = ""; for (const part of riders) part.style.translate = part.style.clipPath = part.style.zIndex = part.style.position = ""; arc_stops.delete(done); };
-        arc_stops.add(done);
-        tick();
-        Promise.allSettled([clock.finished, ...animations.map(animation => animation.finished)]).then(done);
+        m.onFrame({ read, write }, "lead");
+        m.onEnd(() => { arrow.style.rotate = arrow.style.translate = arrow.style.transform = ""; if (orbit) cost.style.translate = ""; for (const part of riders) part.style.translate = part.style.clipPath = part.style.zIndex = part.style.position = ""; });
     }
     // (Clipped to the panel's inside, within its embossed border, not its outer edge.)
     const inner = panel => { const w = panel.chrome ? panel.chrome.width : 0; return { left: panel.left + w, top: panel.top + w, width: panel.width - 2 * w, height: panel.height - 2 * w }; };
@@ -1375,7 +1495,7 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
     // The anvil panel grows, shrinks and moves to its new place as a frame of its own (the row itself is drawn clear meanwhile).
     let panel_frame = null;
     if (now_panel) {
-        panel_frame = frameOf("-1");
+        panel_frame = frameOf(VIEW_Z.panel_frame);
         // The current step's ring (an outline on the panel) is drawn by the frame, so it grows with it instead of standing at the new size from the start.
         const ring = getComputedStyle(row);
         if (ring.outlineStyle !== "none" && parseFloat(ring.outlineWidth) > 0) Object.assign(panel_frame.style, { outline: `${ring.outlineWidth} ${ring.outlineStyle} ${ring.outlineColor}`, outlineOffset: ring.outlineOffset });
@@ -1383,12 +1503,13 @@ function morphStep(box, was, now, origin, timing, same, follow, layer) {
         animations.push(panel_frame.animate([looks(was.panel, was.panel.chrome), looks(now_panel, now_panel.chrome)], { ...timing, fill: "forwards" }));
     }
     // The old contents (the copy) stay exactly where they were while they fade out.
-    return afterAnimation(animations, () => {
+    m.add(animations);
+    m.onEnd(() => {
         frame.remove();
         box.classList.remove("morphing");
         if (panel_frame) { panel_frame.remove(); row.classList.remove("morphing"); }
         for (const slot of moving.keys()) slot.style.zIndex = "";
-    }, timing.duration + 150);
+    });
 }
 
 // Called after the redraw with what viewSnapshot took. `container` holds the copy (position: relative).
@@ -1411,7 +1532,6 @@ export function morphView(scroller, container, old) {
     }
     growSmoothly(scroller, rect.height, timing); // first, so the boxes below are measured in the layout they are animated in
     const origin = scroller.getBoundingClientRect();
-    const finishers = [];
     // One layer holds every flyer (and nothing else is put among the page's own parts).
     const layer = h("div", { class: "view-overlay", "aria-hidden": "true" });
     // (The layer is the scroller's visible box, clipped, and positions in it are the scroller's own, a `rect` relative to its box: it is as big as the scroller, so a clone
@@ -1421,6 +1541,9 @@ export function morphView(scroller, container, old) {
     // overlay went up would cut off, for the whole flight, everything below that: the tooltips at the bottom of a taller tree.)
     layer.style.cssText = `position: absolute; left: 0; top: ${scroller.scrollTop}px; width: 100%; height: 100%; overflow: hidden; pointer-events: none`;
     scroller.append(layer);
+    const m = viewMorph(scroller, layer);
+    // (Its first cleanup, so the last to run: the scroller is itself again once everything laid over it has gone.)
+    m.onEnd(() => { layer.remove(); scroller.classList.remove("morphing-view"); scroller.style.overflowY = ""; });
     const follow = { old: new Map(), new: new Map() }; // how far each icon travels, by the old icon's index and by the new icon: what sits beside it goes with it
     // Each item icon flies from where it was to where it is, in a layer above everything: a clone of the new icon, so it is never faded, only moved
     // (and scaled to the new icon's size). An item shown twice in one view (an input made by an earlier step) flies from both places to its one place
@@ -1457,10 +1580,9 @@ export function morphView(scroller, container, old) {
                 // (And the inputs, by step and side: on a phone the result keeps in line with them, morphStep.)
                 for (const side of ["left", "right"]) if (n.el.closest(".anvil-cell." + side)) fly.dataset.flyInput = (n.el.closest("[data-step-card]")?.dataset.stepCard || "") + ":" + side;
                 fly.setAttribute("aria-hidden", "true");
-                Object.assign(fly.style, {
-                    position: "absolute", left: natural.left + "px", top: natural.top + "px", width: natural.width + "px", height: natural.height + "px",
-                    margin: "0", zIndex: "3", pointerEvents: "none", visibility: "visible", transformOrigin: o.shown && n.shown ? "0 0" : "50% 50%",
-                    maxWidth: "none", maxHeight: "none", minWidth: "0", minHeight: "0", flex: "none"
+                Object.assign(fly.style, FLYER, {
+                    left: natural.left + "px", top: natural.top + "px", width: natural.width + "px", height: natural.height + "px",
+                    zIndex: VIEW_Z.flyer, transformOrigin: o.shown && n.shown ? "0 0" : "50% 50%"
                 });
                 layer.append(fly);
                 flyers.push(fly);
@@ -1497,7 +1619,7 @@ export function morphView(scroller, container, old) {
                 const fly = inertCopy(el);
                 fly.removeAttribute("id");
                 fly.dataset.flyFold = step;
-                Object.assign(fly.style, { position: "absolute", left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px", margin: "0", zIndex: "3", pointerEvents: "none", visibility: "visible", flex: "none" });
+                Object.assign(fly.style, FLYER, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px", zIndex: VIEW_Z.flyer, maxWidth: "", maxHeight: "", minWidth: "", minHeight: "" });
                 layer.append(fly);
                 flyers.push(fly);
                 animations.push(slideFrom(fly, o.rect.left - to.left, o.rect.top - to.top, timing));
@@ -1516,11 +1638,9 @@ export function morphView(scroller, container, old) {
                 return clone;
             };
             const place = (clone, rect) => {
-                Object.assign(clone.style, {
-                    position: "absolute", left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px",
-                    boxSizing: "border-box", margin: "0", zIndex: "2", pointerEvents: "none", visibility: "visible", overflow: "hidden",
-                    // Its size is the one given, whatever its container: no limit of the page's own layout (a max-width, a flex share) is left on a clone.
-                    maxWidth: "none", maxHeight: "none", minWidth: "0", minHeight: "0", flex: "none"
+                Object.assign(clone.style, FLYER, {
+                    left: rect.left + "px", top: rect.top + "px", width: rect.width + "px", height: rect.height + "px",
+                    boxSizing: "border-box", zIndex: VIEW_Z.clone, overflow: "hidden"
                 });
                 layer.append(clone);
                 flyers.push(clone);
@@ -1576,7 +1696,7 @@ export function morphView(scroller, container, old) {
                             const shut = `inset(${rect.height / 2}px ${rect.width}px ${rect.height / 2}px 0)`, open = "inset(0 0 0 0)";
                             animations.push(fly.animate(coming ? [{ clipPath: shut }, { clipPath: open }] : [{ clipPath: open }, { clipPath: shut }], { ...timing, fill: "forwards" }));
                             fly.dataset.rideFor = String(id);
-                            fly.style.zIndex = "2"; // (over the compact captions)
+                            fly.style.zIndex = VIEW_Z.clone; // (over the compact captions)
                             tip_riders.push({ fly, id: String(id), off, rect });
                             if (coming) hidden.add(n.el); else o.twin.style.visibility = "hidden";
                             continue;
@@ -1601,20 +1721,13 @@ export function morphView(scroller, container, old) {
                     }
                 }
             }
-            if (tip_riders.length) {
-                const ride = () => {
-                    if (!layer.isConnected) return;
-                    const l = layer.getBoundingClientRect();
-                    for (const { fly, id, off, rect } of tip_riders) {
-                        const icon = layer.querySelector(`[data-fly-icon="${CSS.escape(id)}"]`);
-                        if (!icon) continue;
-                        const q = icon.getBoundingClientRect();
-                        fly.style.translate = `${q.left - l.left + off.dx - rect.left}px ${q.top - l.top + q.height / 2 + off.dy - rect.height / 2 - rect.top}px`;
-                    }
-                    requestAnimationFrame(ride);
-                };
-                queueMicrotask(ride);
-            }
+            // (Each frame, by its icon's copy as drawn: the switch's clock, viewMorph.)
+            if (tip_riders.length) m.onFrame(at => {
+                for (const { fly, id, off, rect } of tip_riders) {
+                    const q = at.icon(id);
+                    if (q) fly.style.translate = `${q.left + off.dx - rect.left}px ${q.top + q.height / 2 + off.dy - rect.height / 2 - rect.top}px`;
+                }
+            });
             // Compact Tree's captions (the text beside each icon) follow their icon: an old one travels with it as far as the icon goes, and fades; a new
             // one starts where its icon starts and fades in.
             // (A caption is only drawn inside the compact Tree, by a rule of the tree's, so its clone, laid in the overlay, gets that look itself.)
@@ -1651,7 +1764,7 @@ export function morphView(scroller, container, old) {
                         const fly = h("span", { class: "view-overlay", "aria-hidden": "true" }, t.text);
                         fly.dataset.flyWord = o.id + ":" + key;
                         // (Room on its left, WORD_PAD, for the "+": inside its box, so the fade's mask doesn't cut it away.)
-                        Object.assign(fly.style, { position: "absolute", left: "0", top: "0", margin: "0", paddingLeft: WORD_PAD + "px", whiteSpace: "pre", pointerEvents: "none", zIndex: "3", transformOrigin: "0 0", lineHeight: t.rect.height + "px", fontFamily: t.family, fontSize: t.size + "px" });
+                        Object.assign(fly.style, { position: "absolute", left: "0", top: "0", margin: "0", paddingLeft: WORD_PAD + "px", whiteSpace: "pre", pointerEvents: "none", zIndex: VIEW_Z.flyer, transformOrigin: "0 0", lineHeight: t.rect.height + "px", fontFamily: t.family, fontSize: t.size + "px" });
                         // (Its comma rides with it, as part of it: kept where both views show one, faded in or out where only one does.)
                         if (a.sep || b.sep) {
                             const sep = h("span", {}, a.sep || b.sep);
@@ -1683,15 +1796,13 @@ export function morphView(scroller, container, old) {
                 }
                 if (word_flights.length) {
                     const lerp = (x, y, p) => x + (y - x) * p;
-                    const fly_words = () => {
-                        if (!layer.isConnected) return;
-                        const l = layer.getBoundingClientRect();
+                    for (const w of word_flights) w.width = w.fly.offsetWidth; // (its width never changes: read once, all together, not each frame after a write)
+                    m.onFrame(at => {
                         for (const w of word_flights) {
                             const p = w.clock.effect.getComputedTiming().progress;
                             if (p == null) continue;
-                            const icon_el = layer.querySelector(`[data-fly-icon="${CSS.escape(w.id)}"]`);
-                            const q = icon_el ? icon_el.getBoundingClientRect() : null;
-                            const ix = q ? q.left - l.left : w.end.left, iy = q ? q.top - l.top : w.end.top;
+                            const q = at.icon(w.id);
+                            const ix = q ? q.left : w.end.left, iy = q ? q.top : w.end.top;
                             const s = lerp(w.scale[0], w.scale[1], p);
                             const x = ix + lerp(w.from.left, w.to.left, p);
                             const y = iy + lerp(w.from.top + w.from.height / 2, w.to.top + w.to.height / 2, p) - w.h0 * s / 2;
@@ -1700,15 +1811,13 @@ export function morphView(scroller, container, old) {
                             const bt = iy + lerp(w.box_from.top, w.box_to.top, p);
                             const br = ix + lerp(w.box_from.left + w.box_from.width, w.box_to.left + w.box_to.width, p);
                             const bb = bt + lerp(w.box_from.height, w.box_to.height, p);
-                            w.fly.style.clipPath = `inset(${(bt - y) / s - 2}px ${Math.max(-4, (x - WORD_PAD * s + w.fly.offsetWidth * s - br) / s)}px ${(y + w.h0 * s - bb) / s - 2}px 0)`;
+                            w.fly.style.clipPath = `inset(${(bt - y) / s - 2}px ${Math.max(-4, (x - WORD_PAD * s + w.width * s - br) / s)}px ${(y + w.h0 * s - bb) / s - 2}px 0)`;
                             if (w.last) {
                                 const fade = 24 * (w.to_cap ? p : 1 - p) / s, edge = (br - x) / s + WORD_PAD;
                                 w.fly.style.maskImage = w.fly.style.webkitMaskImage = `linear-gradient(to right, #000 ${edge - fade}px, transparent ${edge}px)`;
                             }
                         }
-                        requestAnimationFrame(fly_words);
-                    };
-                    fly_words();
+                    });
                 }
             }
             const captionLook = clone => Object.assign(clone.style, { display: "block", fontFamily: '"Minecraft", system-ui, sans-serif', fontSize: "11px", color: "var(--text-secondary)", whiteSpace: "nowrap", textOverflow: "ellipsis" });
@@ -1720,7 +1829,7 @@ export function morphView(scroller, container, old) {
                 captionLook(gone);
                 place(gone, caption.rect);
                 gone.dataset.flyCaption = old.slot_list[caption.icon]?.id || "";
-                gone.style.zIndex = "1"; // (under the full Tree's tooltips, which cover it as they open)
+                gone.style.zIndex = VIEW_Z.caption; // (under the full Tree's tooltips, which cover it as they open)
                 animations.push(gone.animate([{ transform: "none" }, { transform: `translate(${moved.dx}px, ${moved.dy}px)` }], { ...timing, fill: "forwards" }));
                 if (to_other_view) animations.push(fadeOutCover(gone, timing.duration)); // (into Steps no tooltip covers it: it fades)
                 else if (narrow_tree) animations.push(gone.animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(0 100% 0 0)" }], { ...timing, easing: "linear", fill: "forwards" })); // (wiped away from the right, at an even pace)
@@ -1736,7 +1845,7 @@ export function morphView(scroller, container, old) {
                 captionLook(fly);
                 place(fly, rect);
                 fly.dataset.flyCaption = el.parentElement.querySelector("[data-node]")?.dataset.node || "";
-                fly.style.zIndex = "1"; // (under the full Tree's tooltips: they uncover it as they close)
+                fly.style.zIndex = VIEW_Z.caption; // (under the full Tree's tooltips: they uncover it as they close)
                 // (Moving at the icon's own pace, so it keeps its place by the icon all the way; not faded: the tooltips cover or uncover it.)
                 animations.push(slideFrom(fly, moved.dx, moved.dy, timing));
                 if (to_other_view) animations.push(fly.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, easing: "ease-out" })); // (out of Steps: it fades in)
@@ -1758,15 +1867,9 @@ export function morphView(scroller, container, old) {
                 const was = old.tree_lines[i];
                 return { line, was, upright: bar({ width: "1px" }), stubs: line.stubs.map((_, k) => { const stub = bar({ width: line.stub_width + "px", height: "1px" }); stub.dataset.forIcon = line.by_icon[k]?.id || ""; return stub; }) };
             });
-            // Where an icon's copy is drawn this frame, in the layer (its own place, `left`/`top`, plus how far its glide has it from there).
-            const iconAt = id => {
-                const el = id && layer.querySelector(`[data-fly-icon="${CSS.escape(id)}"]`);
-                if (!el) return null;
-                const q = el.getBoundingClientRect(), l = layer.getBoundingClientRect();
-                return { x: q.left - l.left, y: q.top - l.top };
-            };
-            const follow_lines = () => {
-                if (!layer.isConnected) return;
+            // (Where an icon's copy is drawn this frame, in the layer: the switch's clock reads them all once, viewMorph.)
+            m.onFrame(at => {
+                const iconAt = id => { const q = id ? at.icon(id) : null; return q && { x: q.left, y: q.top }; };
                 for (const { line, upright, stubs } of parts) {
                     let last = null;
                     stubs.forEach((stub, k) => {
@@ -1779,22 +1882,20 @@ export function morphView(scroller, container, old) {
                     upright.style.transform = `translate(${x}px, ${top}px)`;
                     upright.style.height = Math.max(0, bottom - top) + "px";
                 }
-                requestAnimationFrame(follow_lines);
-            };
-            queueMicrotask(follow_lines);
+            });
         }
         for (const el of hidden) el.style.visibility = "hidden";
-        finishers.push(afterAnimation(animations, () => {
-            layer.remove();
+        m.add(animations);
+        m.onEnd(() => {
             for (const el of hidden) el.style.visibility = "";
             scroller.classList.remove("lines-flying");
-        }, MORPH_MS + 150));
+        });
     }
     for (const box of real(scroller, "[data-step-card]")) {
         const r = box.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) continue;
         const was = items.get(box.dataset.stepCard);
-        if (was) finishers.push(morphStep(box, was, { left: r.left - origin.left, top: r.top - origin.top, width: r.width, height: r.height, chrome: chromeOf(getComputedStyle(box)) }, origin, timing, same, follow, layer));
+        if (was) morphStep(box, was, { left: r.left - origin.left, top: r.top - origin.top, width: r.width, height: r.height, chrome: chromeOf(getComputedStyle(box)) }, origin, timing, same, follow, m);
     }
     // Nothing new is faded in over the old copy (see COVER_FADE): the rail, the labels and the tree's branches and starting items are simply there under it.
     const labels = real(scroller, ".round-label");
@@ -1803,7 +1904,7 @@ export function morphView(scroller, container, old) {
         const was = old.shared[index];
         const now = label.getBoundingClientRect();
         if (!was || Math.abs(was.top - (now.top - origin.top)) < 1 && Math.abs(was.left - (now.left - origin.left)) < 1) return;
-        slideFrom(label, was.left - (now.left - origin.left), was.top - (now.top - origin.top), timing);
+        m.add(slideFrom(label, was.left - (now.left - origin.left), was.top - (now.top - origin.top), timing));
     });
     // The old view's copy goes inside the scroller. Between Steps and Slots it is on the layer between the cards' boxes (-3) and the anvil panels (-1), so a
     // panel covers the old text it passes over, and it lays out as the old view did (the old width, bar excluded); between other views it is above
@@ -1811,7 +1912,7 @@ export function morphView(scroller, container, old) {
     Object.assign(copy.style, {
         position: "absolute", top: scroller.scrollTop + "px", left: "0", width: old.client[0] + "px", height: old.client[1] + "px",
         // (The scroller's own padding comes from a rule for a direct child of the results box, so the copy, inside it, is given it.)
-        boxSizing: "border-box", padding: old.padding, overflow: "hidden", margin: "0", pointerEvents: "none", zIndex: same ? "-2" : "2"
+        boxSizing: "border-box", padding: old.padding, overflow: "hidden", margin: "0", pointerEvents: "none", zIndex: same ? VIEW_Z.copy_under : VIEW_Z.copy_over
     });
     scroller.append(copy);
     copy.scrollTop = top;
@@ -1821,21 +1922,11 @@ export function morphView(scroller, container, old) {
         scroller.prepend(old.held_copy);
         old.held_copy.scrollTop = top;
     }
-    // (Between Steps and Slots each part of the copy fades by itself, in morphStep, and the copy goes at the end.)
-    afterAnimation(same
-        ? copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: MORPH_MS, fill: "forwards" })
-        : fadeOutCover(copy, MORPH_MS), () => { copy.remove(); old.held_copy.remove(); }, MORPH_MS + 600);
-    const end = () => {
-        for (const animation of scroller.getAnimations({ subtree: true })) if (Number.isFinite(animation.effect.getComputedTiming().endTime)) animation.cancel();
-        for (const finish of finishers) finish();
-        copy.remove();
-        old.held_copy.remove();
-        layer.remove();
-        scroller.classList.remove("morphing-view", "resizing");
-        scroller.style.height = "";
-        scroller.style.overflowY = "";
-    };
-    settling = end;
-    setTimeout(() => { scroller.classList.remove("morphing-view"); scroller.style.overflowY = ""; if (settling === end) settling = null; }, MORPH_MS + 300);
+    // (Between Steps and Slots each part of the copy fades by itself, in morphStep, and the copy goes at the end; between other views it fades, and
+    // goes as soon as it has.)
+    const leave = () => { copy.remove(); old.held_copy.remove(); };
+    afterAnimation(m.add(same ? copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: MORPH_MS, fill: "forwards" }) : fadeOutCover(copy, MORPH_MS)), leave);
+    m.onEnd(leave);
+    m.start();
 }
 
