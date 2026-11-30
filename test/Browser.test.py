@@ -879,6 +879,8 @@ def part_chip_drag(browser, base):
     q.mouse.up()
     settle(q)
     check("and dropping it there replaces the conflicting enchantment", lines_of("protection") == ["protection 4"] and chip("protection").count() == 0)
+    q.locator("#books .entry-add-card").scroll_into_view_if_needed()  # (a longer page, as on a Linux runner with other fonts, leaves it below the window's foot)
+    frames(q, 2)
     drag_to(q, chip("mending").bounding_box(), q.locator("#books .entry-add-card").bounding_box(), release=False)
     check("a chip over the add card outlines it", q.locator("#books .entry-add-card.drop-ok").count() == 1,
           q.evaluate("""() => { const a = document.querySelector('#books .entry-add-card'), r = a.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
