@@ -880,7 +880,9 @@ def part_chip_drag(browser, base):
     settle(q)
     check("and dropping it there replaces the conflicting enchantment", lines_of("protection") == ["protection 4"] and chip("protection").count() == 0)
     drag_to(q, chip("mending").bounding_box(), q.locator("#books .entry-add-card").bounding_box(), release=False)
-    check("a chip over the add card outlines it", q.locator("#books .entry-add-card.drop-ok").count() == 1)
+    check("a chip over the add card outlines it", q.locator("#books .entry-add-card.drop-ok").count() == 1,
+          q.evaluate("""() => { const a = document.querySelector('#books .entry-add-card'), r = a.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return JSON.stringify({ add: [r.left, r.top, r.width, r.height].map(Math.round), at: at && (at.className || at.tagName), classes: a.className, scroll: scrollY, vh: innerHeight, cards: [...document.querySelectorAll('#books .entry-card')].map(c => c.className) }); }"""))
     q.mouse.up()
     settle(q)
     check("dropping it there puts it in the box, with a live preview of the book, and makes nothing yet",
