@@ -165,7 +165,12 @@ def clear_all(page):
 def choose_max(page):
     """Every enchantment the item takes at its highest level (what the old "Best" preset gave): the page's own modules, imported by the same
     URLs it loaded them from, so these are the very state and helpers on screen."""
-    page.wait_for_selector("#item .wanted-preview")
+    try:
+        page.wait_for_selector("#item .wanted-preview", timeout=2500)
+    except Exception:
+        # (The item bar is one line while the page is scrolled, and the card's preview is hidden then: a focus that scrolled the page down, on a slow runner, leaves it so. Top, where the card is whole.)
+        page.evaluate("window.scrollTo(0, 0)")
+        page.wait_for_selector("#item .wanted-preview")
     page.evaluate("""(async () => {
         const store = await import('/js/Store.js'), app = await import('/js/App.js');
         store.state.wanted = store.logic.maxAll(store.state.item, {}, store.state.allow_incompatible);
