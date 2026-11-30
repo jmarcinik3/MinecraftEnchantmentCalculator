@@ -396,7 +396,8 @@ def part_phone_scroll(browser, base):
         was = p.evaluate("Math.round(scrollY)")
         p.evaluate("""() => { window.__t = []; const d = document.querySelector('#item-dock'); const rec = w => window.__t.push([w, Math.round(scrollY), document.documentElement.scrollHeight, d.offsetHeight, d.className.replace('item-dock', '').trim(), d.style.top]);
             if (!window.__hooked) { window.__hooked = true; addEventListener('scroll', () => rec('scroll')); new ResizeObserver(() => rec('resize')).observe(document.body); } rec('start'); }""")
-        p.locator("#books .seg-option, #books button", has_text=mode).first.click()
+        # (A script's click: a real one scrolls the button into view first when the sticky item bar is over it, which moves the page itself.)
+        p.locator("#books .seg-option, #books button", has_text=mode).first.evaluate("e => e.click()")
         settle(p)
         frames(p, 30)
         y, bottom = p.evaluate("Math.round(scrollY)"), foot()
