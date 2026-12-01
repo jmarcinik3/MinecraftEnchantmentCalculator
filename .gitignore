@@ -3,3 +3,6 @@ docs/
 
 # Local Claude Code settings and preview server config
 .claude/
+.codebuddy/
+.gemini/
+.qoder/

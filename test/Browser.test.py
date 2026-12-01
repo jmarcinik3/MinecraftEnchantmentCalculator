@@ -389,6 +389,14 @@ def part_phone_scroll(browser, base):
     """on a phone at the page's foot, Automatic <-> Custom and Expand all steps leave the page where it was (they dropped it toward the top)"""
     _, p, errors = open_page(browser, base, viewport={"width": 393, "height": 660})
     p.click('#wanted .item-grid button[data-focus="item-boots"]')
+    settle(p)
+    p.evaluate("scrollTo(0, 0)")
+    p.click("#item .item-menu-button")
+    settle(p)
+    check("opening the item menu at the top of the page does not scroll it", p.evaluate("Math.round(scrollY)") == 0, p.evaluate("scrollY"))
+    p.keyboard.press("Escape")
+    settle(p)
+    check("and closing it does not either", p.evaluate("Math.round(scrollY)") == 0 and p.locator("#item-menu").count() == 0, p.evaluate("scrollY"))
     choose_max(p)
     settle(p)
     p.evaluate("document.querySelector('[data-section=wanted] .collapse-toggle').click()")
@@ -1795,7 +1803,7 @@ def part_pick_each(browser, base):
     context, p20, errors20, _ = mocked_mod_page(browser, base, edges)
     section = p20.locator("#wanted .pick-groups")
     check("the hub is a side of its own, and the two groups it joins are Pick one sections in the other side",
-          [t.lower() for t in section.locator(".side-badge").all_inner_texts()] == ["tree 1", "tree 2"] and [t.lower() for t in section.locator(".lane-label").all_inner_texts()] == ["pick one", "pick one"]
+          [t.lower() for t in section.locator(".side-badge").all_inner_texts()] == ["leaf 1", "leaf 2"] and [t.lower() for t in section.locator(".lane-label").all_inner_texts()] == ["pick one", "pick one"]
           and section.locator('.switch-option[data-opt="spellbound:h"]').count() == 1, section.inner_text())
     tip = section.locator(".switch-option", has_text="Mod H").first.get_attribute("title")
     check("a chip's tooltip is the enchantment's description, with no Replaces note", tip == "Test enchantment h", tip)
@@ -1833,7 +1841,7 @@ def part_pick_side(browser, base):
     section = p21.locator("#wanted .pick-groups")
     check("each side is a Pick any lane marked by a badge, and no list of names is a title",
           [t.lower() for t in section.locator(".lane-label").all_inner_texts()] == ["pick any", "pick any"] and section.locator(".side-badge").count() == 2 and "Any of" not in section.inner_text())
-    check("the group is named Pick a tree, with its size", section.locator("xpath=ancestor::details[contains(@class, 'group-fold')]/summary").inner_text().lower() == "pick a tree (5)")
+    check("the group is named Pick a leaf, with its size (words count up from the bottom: no split inside it)", section.locator("xpath=ancestor::details[contains(@class, 'group-fold')]/summary").inner_text().lower() == "pick a leaf (5)")
     lane = lambda number: section.locator(".side-lane").nth(number)
     lane(0).locator(".switch-option").nth(0).click()
     lane(0).locator(".switch-option").nth(1).click()
@@ -1948,7 +1956,7 @@ def part_several_groups(browser, base):
     context, p, errors, _ = mocked_mod_page(browser, base, edges)
     section = p.locator("#wanted .pick-groups")
     check("the bracket is one Several groups card, with the sides of its Pick a side marked",
-          section.count() == 1 and [t.lower() for t in section.locator(".side-badge").all_inner_texts()] == ["tree 1", "tree 2", "tree 3"], section.locator(".side-badge").all_inner_texts())
+          section.count() == 1 and [t.lower() for t in section.locator(".side-badge").all_inner_texts()] == ["leaf 1", "leaf 2", "leaf 3"], section.locator(".side-badge").all_inner_texts())
     check("Pick one and Pick any are labels inside the sides, and no side repeats a list of names as a title",
           [t.lower() for t in section.locator(".label-title, .lane-label").all_inner_texts()] == ["pick one", "pick one", "pick any"] and "One of" not in section.inner_text() and "Any of" not in section.inner_text(), section.locator(".label-title, .lane-label").all_inner_texts())
     headers = [h.lower() for h in p.eval_on_selector_all("#wanted .group-fold > summary", "e => e.map(x => x.textContent.trim())")]
@@ -2064,9 +2072,9 @@ def part_stray_groups(browser, base):
     context, p, errors, _ = mocked_mod_page(browser, base, edges, singles=["z"])  # (Mod Z gives the mod's section a second group, so each is a subsection)
     section = p.locator("#wanted .pick-groups")
     summary = section.locator("xpath=ancestor::details[contains(@class, 'group-fold')]/summary")
-    check("a group whose first level is parts that never conflict is named Pick any forest, with its size", summary.inner_text().lower() == "pick any forest (5)", summary.inner_text())
+    check("a group whose first level is parts that never conflict is named Pick any twig, with its size (one above its tallest part, a Pick one)", summary.inner_text().lower() == "pick any twig (5)", summary.inner_text())
     badges = [t.lower() for t in section.locator('.side-lane[data-depth="1"] > .lane-title .side-badge').all_inner_texts()]
-    check("its parts are lanes marked Forest 1, Forest 2", badges == ["forest 1", "forest 2"], badges)
+    check("its parts are lanes marked Twig 1, Twig 2", badges == ["twig 1", "twig 2"], badges)
     bridges = section.locator(".switch-option.bridge")
     stray_ns = bridges.first.get_attribute("data-opt")  # (which of the equally small choices is set apart is up to the grouping)
     stray = section.locator('.switch-option.bridge[data-opt="%s"]' % stray_ns)

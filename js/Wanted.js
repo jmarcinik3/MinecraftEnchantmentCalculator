@@ -115,7 +115,8 @@ export function renderItem() {
     const new_cost_line = box.querySelector(".wanted-preview .cost-line");
     if (old_cost_copy && new_cost_line && new_cost_line.classList.contains("idle")) closeRow(new_cost_line.parentElement, old_cost_copy);
     restoreFocus(box, focus);
-    if (place_top != null) holdPlace('[data-section="wanted"]', place_top);
+    // (Opening or closing the item menu grows or shrinks the card on purpose: the page stays where it is, the sections below move.)
+    if (place_top != null && !menu_toggled) holdPlace('[data-section="wanted"]', place_top);
 }
 
 // Until an item is picked this section is the item picker, so it is "1 Item"; then the item has its own card (1) and this is
@@ -1427,10 +1428,20 @@ export function updateCostMeter() {
     for (const line of document.querySelectorAll("#item .cost-line")) fillCostMeter(line);
 }
 
+let menu_toggled = false; // renderItem is drawing a menu open or close (it does not hold the sections below in place)
+function redrawForMenu() {
+    const y = scrollY;
+    menu_toggled = true;
+    try { renderItem(); } finally { menu_toggled = false; }
+    // (Scrolled down, the browser's scroll anchoring chases the sections as the card grows: the page is put back, and held while it eases.)
+    if (Math.abs(scrollY - y) > 1) scrollTo(scrollX, y);
+    holdScroll(y, $("#item"));
+}
+
 // Opens or closes the item menu (the slot's button).
 function toggleItemMenu() {
     setItemMenuOpen(!item_menu_open);
-    renderItem();
+    redrawForMenu();
     if (item_menu_open) {
         const current = document.querySelector(`#items [data-focus="item-${state.item}"]`);
         if (current) current.focus({ preventScroll: true });
@@ -1440,7 +1451,7 @@ function toggleItemMenu() {
 // The item menu closes on a click outside it (or its button) and on Escape, which puts
 // the focus back on the slot.
 export function setupItemMenu() {
-    const close = () => { setItemMenuOpen(false); renderItem(); };
+    const close = () => { setItemMenuOpen(false); redrawForMenu(); };
     closeOnOutside({
         open: () => item_menu_open,
         inside: ".item-menu, .item-menu-button",
