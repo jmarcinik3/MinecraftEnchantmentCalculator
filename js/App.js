@@ -3,7 +3,7 @@ import { clampStepLimit, cleanName, createLogic, editionMetadata, EDITIONS, link
 import { DEFAULT_LANGUAGE, LANGUAGES, RTL_LANGUAGES, TEXT, loadLanguage, localeOf } from "./Text.js";
 import { setupLanguagePicker } from "./Languages.js";
 import { language, logic, meta, mod_data, nextBookId, setConflictsToggled, setWantedReshaped, setItemMenuOpen, setLanguage, setLogic, setMeta, setModData, state } from "./Store.js";
-import { $, closeDetails, closeOnOutside, copyText, showToast, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, readStorage, scrollToView, syncGearIcons, writeStorage } from "./Dom.js";
+import { $, closeDetails, closeOnOutside, copyText, showToast, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, motionOk, readStorage, scrollToView, stickyTop, syncGearIcons, writeStorage } from "./Dom.js";
 import { slideSection } from "./Motion.js";
 import { renderItem, renderPresetsMenu, renderWanted, setupConflictTips, setupItemDock, setupItemMenu } from "./Wanted.js";
 import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } from "./Books.js";
@@ -228,7 +228,50 @@ function setCollapsed(section, closed) {
     closed ? collapsed.add(section) : collapsed.delete(section);
     writeStorage(COLLAPSED_STORAGE_KEY, [...collapsed]);
     const card = document.querySelector(`.card.collapsible[data-section="${section}"]`);
+    // The results column (900px+) sticks by its bottom once it is taller than the window: opened at the page's foot, it grew upward and took
+    // the heading just clicked off the window's top. It is pinned where it is instead, while the page glides to where the column sits there
+    // by itself (pinColumn).
+    const column = !closed && card.closest(".results-column");
+    const sticky = column && getComputedStyle(column).position === "sticky";
+    const column_top = sticky ? column.getBoundingClientRect().top : 0;
     slideSection(card, closed, () => applyCollapsed(card));
+    if (sticky) {
+        const body = card.querySelector(":scope > .section-body");
+        const grown = column.getBoundingClientRect().height - body.getBoundingClientRect().height + body.scrollHeight; // (its height once open)
+        if (column_top + grown > innerHeight - COLUMN_GAP_PX) pinColumn(column_top);
+    }
+}
+
+// Holds the results column's top at `top` (its sticky top) while the page scrolls up to where its place in the page puts it there (the inputs
+// column beside it starts at the same height), then lets go: the column stays still, only the page beside it moves. The item bar's flow height
+// changes with the scroll, so the goal is read again each frame. A wheel, touch, key or press ends it where it is.
+const PIN_SHARE = 0.25, PIN_MAX_PX = 60, PIN_CAP_MS = 1500; // (a share of the way a frame, never more than PIN_MAX_PX)
+let column_pin = null, unpin = null;
+function pinColumn(top) {
+    unpin?.();
+    column_pin = top;
+    placeResultsColumn();
+    const start = performance.now();
+    let id = 0;
+    const stop = () => {
+        cancelAnimationFrame(id);
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) removeEventListener(type, stop, true);
+        unpin = null;
+        column_pin = null;
+        placeResultsColumn();
+    };
+    unpin = stop;
+    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, stop, { capture: true, passive: true });
+    const tick = () => {
+        const goal = Math.max(0, document.querySelector(".inputs").getBoundingClientRect().top + scrollY - top);
+        const left = goal - scrollY;
+        if (Math.abs(left) < 1 || performance.now() - start > PIN_CAP_MS) return stop();
+        const before = scrollY;
+        scrollBy(0, motionOk() ? (Math.abs(left) < 2 ? left : Math.sign(left) * Math.min(PIN_MAX_PX, Math.abs(left) * PIN_SHARE)) : left);
+        if (Math.abs(scrollY - before) < 0.5) return stop(); // (the page's top or foot: nothing more to give)
+        id = requestAnimationFrame(tick);
+    };
+    tick();
 }
 
 // Opens a closed section at once (no slide, so what is scrolled to next is where it will stay): the Item bar's Steps button opens Anvil uses first.
@@ -703,7 +746,7 @@ let results_column = null;
 export function placeResultsColumn() {
     if (!results_column) return;
     const dock = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
-    const value = Math.min(COLUMN_GAP_PX + dock, innerHeight - results_column.offsetHeight - COLUMN_GAP_PX) + "px";
+    const value = (column_pin ?? Math.min(COLUMN_GAP_PX + dock, innerHeight - results_column.offsetHeight - COLUMN_GAP_PX)) + "px";
     if (results_column.style.getPropertyValue("--column-top") !== value) results_column.style.setProperty("--column-top", value);
 }
 function setupResultsColumn() {
@@ -711,6 +754,40 @@ function setupResultsColumn() {
     new ResizeObserver(placeResultsColumn).observe(results_column);
     addEventListener("resize", placeResultsColumn);
     placeResultsColumn();
+}
+
+// A change of the window's width (a phone turned) reflows the page: what was at the window's top (under the item bar) stays there. It is noted
+// as the page scrolls (the browser's own anchoring had let the reader's card slide 200px down the turned phone).
+function keepPlaceOnResize() {
+    let width = innerWidth, place = null, pending = false, hold = 0;
+    const note = () => {
+        pending = false;
+        const el = document.elementFromPoint(innerWidth / 2, stickyTop() + 8);
+        place = el && el.closest(".layout") ? { el, top: el.getBoundingClientRect().top } : null;
+    };
+    const later = () => { if (!pending && !hold) { pending = true; requestAnimationFrame(note); } };
+    addEventListener("scroll", later, { passive: true });
+    // (Put back for a few frames more: the item bar is measured again a frame later at the new width, and moves what is under it.)
+    const HOLD_FRAMES = 12;
+    const put = () => {
+        if (!place?.el.isConnected) return;
+        const shift = place.el.getBoundingClientRect().top - place.top;
+        if (Math.abs(shift) >= 1) scrollBy(0, shift);
+    };
+    // (Not while the item bar's flow height follows the scroll, part way through its change: each scroll moved what is held, and it ran away.)
+    const step = () => {
+        if (document.documentElement.classList.contains("dock-changing")) hold = 0; else put();
+        if (--hold > 0) requestAnimationFrame(step); else { hold = 0; later(); }
+    };
+    addEventListener("resize", () => {
+        if (innerWidth === width) return;
+        width = innerWidth;
+        put();
+        if (!hold) requestAnimationFrame(step);
+        hold = HOLD_FRAMES; // (and the scrolls it makes are not noted: what is held stays the same)
+    });
+    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => { hold = 0; }, { capture: true, passive: true }); // (the reader's own scroll wins)
+    later();
 }
 
 // What the page says when it can't start (no text file: English; it is the only text there can be).
@@ -759,6 +836,7 @@ async function init() {
     setupInfoTip();
     new MutationObserver(renderBadges).observe($("#books-alert"), { childList: true }); // (Books.js draws and clears the alert badge)
     setupResultsColumn();
+    keepPlaceOnResize();
     setupItemMenu();
     setupMenuClosing($("#presets-menu")); // (the header's Presets menu: Wanted.js renderPresetsMenu)
     $("#presets-menu > summary").addEventListener("click", () => { if (!$("#presets-menu").open) renderPresetsMenu(true); }); // (drawn just before it opens)

@@ -3,7 +3,7 @@ import { updateCostMeter } from "./Wanted.js";
 import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, priorWorkPenalty, roman, searchSize } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { SLOW_SPLITS, language, logic, state } from "./Store.js";
-import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, follow, keepTipInView, placeFloating, readStorage, roving, scrollToView, segmented, svgIcon, writeStorage, showToast } from "./Dom.js";
+import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, follow, keepTipInView, placeFloating, readStorage, roving, scrollToView, segmented, stickyTop, svgIcon, writeStorage, showToast } from "./Dom.js";
 import { easeHeight, FOLD_EASING, FOLD_MS, slideBetween, STEP_OVERHANG, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
 import { renderMetrics } from "./Ranking.js";
 import { resultNode } from "./Options.js";
@@ -82,6 +82,16 @@ function easedChange(selector, change) {
     fold_change = stepHeights();
     return keepInPlace(selector, change, true, document.querySelector("#results"));
 }
+
+// The step the reader is at: the first one whose top shows below what sticks over the window's top (the item bar, the step hotbar). Uncheck all
+// (from the hotbar, which sticks) unfolds every step above it, and held nothing: the step being read was pushed down the window.
+function readerStep() {
+    const results = document.querySelector("#results");
+    const ceiling = stickyTop() + (parseFloat(getComputedStyle(results).getPropertyValue("--hotbar-h")) || 0);
+    const card = [...results.querySelectorAll(".anvil-step[data-step-card], .tree-line[data-step-card]")].find(el => el.getBoundingClientRect().top >= ceiling - 1); // (not one cut by the top: it may unfold, and push the rest)
+    return card ? `[data-step-card="${card.dataset.stepCard}"]` : null;
+}
+const keepReader = change => { const selector = readerStep(); return selector ? easedChange(selector, change) : change(); };
 
 // An id for each item in the order (the same across redraws of the same result), so an icon is the same icon in every view (Motion.js morphView).
 const node_ids = new WeakMap();
@@ -1006,14 +1016,12 @@ function stepProgress(steps, done, order_key) {
                 type: "button", class: "step-reset", title: TEXT.results.uncheck_all_help, "aria-label": TEXT.results.uncheck_all,
                 onclick: () => {
                     const before = new Set(done);
-                    saveTicks(order_key, steps, done, new Set());
-                    renderResults();
+                    keepReader(() => { saveTicks(order_key, steps, done, new Set()); renderResults(); });
                     undoToast(TEXT.results.unticked({ count: before.size }), () => {
                         // (From the ticks as they are now. A different order on screen has its own ticks.)
                         const saved = readStorage(CHECKLIST_STORAGE_KEY, null);
                         if (saved && saved.key !== order_key) return;
-                        saveTicks(order_key, steps, loadChecklist(order_key), before);
-                        renderResults();
+                        keepReader(() => { saveTicks(order_key, steps, loadChecklist(order_key), before); renderResults(); });
                     });
                 }
             }, ICON.restart()) : null)

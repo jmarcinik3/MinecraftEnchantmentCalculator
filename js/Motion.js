@@ -1008,7 +1008,14 @@ export function foldDetails(details, open, inside = []) {
     // Measured at its new height (a closing box measured closed, then shown again while it slides: its content stays drawn until the end).
     details.open = open;
     if (open) relayoutClosed(details);
-    const easing = easeHeight(details, from, { done: settle, during: open ? undefined : () => { details.open = true; } });
+    // (`contain: paint` while it slides: Chrome's `overflow: clip` on a <details> cuts the painting but not the page's length, so a box sliding
+    // shut kept the page long to the end, and the scroll then fell all at once: thousands of pixels at Collapse all.)
+    const during = () => {
+        const restore = styleWhile(details, { contain: "paint" });
+        if (!open) details.open = true;
+        return restore;
+    };
+    const easing = easeHeight(details, from, { done: settle, during });
     if (!easing) settle();
 }
 

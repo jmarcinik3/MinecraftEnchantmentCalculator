@@ -379,6 +379,7 @@ export function setupItemDock() {
         if (flyers) for (const { flyer, hidden } of flyers) { flyer.remove(); if (hidden) for (const el of hidden) el.style.visibility = ""; }
         flyers = null;
         dock.classList.toggle("morphing", false);
+        dock.classList.toggle("morph-late", false);
     };
     const frameLike = el => {
         const look = getComputedStyle(el);
@@ -467,7 +468,22 @@ export function setupItemDock() {
         // height never goes below what that takes, or the page's foot would sit inside the change and the scroll and the height would push each other.
         const rest = restOfPage();
         const room = Math.min(geo.full.dock_h, geo.range + innerHeight - rest);
-        return Math.max(height, room, scrolled() + innerHeight - rest);
+        // (The page is never shortened below the scroll, but never lengthened to reach it either: past the change, scroll anchoring moves the scroll
+        // by whatever the dock grows, and growing it to the scroll fed itself, the page running away under a smooth scroll near its foot: Add book.)
+        const held = parseFloat(dock.style.height) || geo.full.dock_h;
+        return Math.max(height, room, Math.min(held, scrolled() + innerHeight - rest));
+    };
+    // Whenever the dock's flow height changes, scroll anchoring is off for that frame too, and looked at again on the next: past the change's range
+    // (a scroll from the top that jumps over it, `scrollTo`), the first frame's height still followed the form shown, and the browser added what
+    // it grew to the scroll (240 landed at 344).
+    let anchor_check = 0;
+    const setFlow = e => {
+        const height = flowHeight(e) + "px";
+        if (dock.style.height === height) return;
+        dock.style.height = height;
+        anchoring(false);
+        cancelAnimationFrame(anchor_check);
+        anchor_check = requestAnimationFrame(() => inFrame(() => anchoring(anchorOn(shown))));
     };
     // The dock sticks `lead` above the window's top while the card is tall, and at the top once it is the bar.
     // (Never while the item grid is open in the card: the card is then `position: relative`, and an inline top moved it up over the header.)
@@ -475,10 +491,13 @@ export function setupItemDock() {
     // Scroll anchoring is off only while the dock's height in the page's flow follows the scroll (the browser must not "correct" the scroll for
     // what that moves); the rest of the time it is on, so a section opening above the reader doesn't push their place off the screen.
     const anchoring = on => root.classList.toggle("dock-changing", !on);
+    const anchorOn = e => {
+        const x = geo && !item_menu_open ? past() - start() : 0;
+        return !(geo && !item_menu_open && ((x > -lead && x < pageRoom().range) || (e > 0 && e < 1)));
+    };
     const apply = e => {
         if (geo) stick(e); else dock.style.top = "";
-        const x = geo && !item_menu_open ? past() - start() : 0;
-        anchoring(!(geo && !item_menu_open && ((x > -lead && x < pageRoom().range) || (e > 0 && e < 1))));
+        anchoring(anchorOn(e));
         if (!geo) {
             dock.classList.toggle("condensed", Boolean(state.item) && past() > 0);
             setDockHeight(0);
@@ -488,7 +507,7 @@ export function setupItemDock() {
         if (e <= 0 || e >= 1) {
             clear(P);
             dock.classList.toggle("condensed", e >= 1);
-            dock.style.height = flowHeight(e) + "px";
+            setFlow(e);
             setDockHeight(e >= 1 ? geo.cond.item_h : 0);
             return;
         }
@@ -505,6 +524,9 @@ export function setupItemDock() {
             dock.style.setProperty("--mini-w", cond.row_w + "px");
         }
         dock.style.setProperty("--morph-h", full.item_h + (cond.item_h - full.item_h) * s + "px");
+        // (Which form takes a click part way: the card's controls until half way, then the bar's. The bar's row lies over the card's slot, and a
+        // click meant for the item menu went to the bar's "back to the top".)
+        dock.classList.toggle("morph-late", s >= 0.5);
         move(P.slot, full.slot, cond.slot, s);
         if (!flyers) makeFlyers(P);
         let tip_box = null;
@@ -574,7 +596,7 @@ export function setupItemDock() {
             to_el.style.opacity = 0;
             if (key === "reset" && P.reset_label) P.reset_label.style.opacity = Math.max(0, 1 - 2 * s); // the words fade as the box closes round the arrow
         }
-        dock.style.height = flowHeight(e) + "px";
+        setFlow(e);
         setDockHeight(cond.item_h);
     };
     const follow = now => {
@@ -622,7 +644,7 @@ export function setupItemDock() {
         clearTimeout(settle_timer);
         if (user_scrolled) settle_timer = setTimeout(settle, DOCK_SETTLE_MS);
         if (!geo || !motionOk()) { inFrame(() => { shown = target(); apply(shown); }); return; }
-        inFrame(() => { dock.style.height = flowHeight(shown) + "px"; }); // (the sections under the card follow the scroll in this very frame; the card's own form chases it in `follow`)
+        inFrame(() => setFlow(shown)); // (the sections under the card follow the scroll in this very frame; the card's own form chases it in `follow`)
         if (!following) { following = true; requestAnimationFrame(follow); }
     }, { passive: true });
     narrow.addEventListener("change", syncDock);
@@ -1045,6 +1067,7 @@ function watchFolds() {
 // Expand all / Collapse all for section 1: every fold-away box and group subsection, and the folds of the plain conflict brackets.
 // Each box that changes eases like a section does (foldDetails, easeHeight); ones inside another that changes just follow it.
 function foldWanted(open) {
+    const y = scrollY; // (measuring a box shut shortens the page for a moment, and the scroll was pulled up with it: put back below)
     const changing = new Set([...document.querySelectorAll(FOLDS)].filter(details => foldTarget(details) !== open)); // (where each is heading: one mid-slide is still `open`)
     const outer = node => { let up = node.parentElement.closest("details"); while (up && !changing.has(up)) up = up.parentElement.closest("details"); return up; };
     const tops = [...changing].filter(details => !outer(details));
@@ -1052,12 +1075,19 @@ function foldWanted(open) {
     const free = brackets.filter(group => !outer(group)).map(group => [group, group.getBoundingClientRect().height]);
     const run = () => { for (const [group, from] of free) easeHeight(group, from); };
     // Every lane of the splits (forests to leaves) opens or folds with them, and stays so across redraws (`folded_lanes`).
-    for (const lane of document.querySelectorAll("#wanted .side-lane")) {
+    // (Closing, a lane inside a box that slides shut folds once the box has: folded first, the box's height was measured without them, and
+    // thousands of pixels of the page went at once, the scroll with them.)
+    const lanes = [...document.querySelectorAll("#wanted .side-lane")];
+    const shutting = lane => !open && tops.find(details => details.contains(lane));
+    const foldLane = lane => {
         const title = lane.querySelector(":scope > .lane-title");
-        const key = title?.dataset.focus?.slice("lane-".length);
         lane.classList.toggle("lane-folded", !open);
         title?.setAttribute("aria-expanded", String(open));
+    };
+    for (const lane of lanes) {
+        const key = lane.querySelector(":scope > .lane-title")?.dataset.focus?.slice("lane-".length);
         if (key) { if (open) folded_lanes.delete(key); else folded_lanes.add(key); }
+        if (!shutting(lane)) foldLane(lane);
     }
     if (open) {
         for (const details of changing) if (outer(details)) setFoldNow(details, true);
@@ -1068,7 +1098,15 @@ function foldWanted(open) {
         for (const details of tops) foldDetails(details, false, [...changing].filter(nested => nested !== details && details.contains(nested)));
         for (const group of brackets) setBracket(group, true);
         run();
+        for (const details of tops) {
+            const inside = lanes.filter(lane => shutting(lane) === details);
+            if (!inside.length) continue;
+            const slide = details.getAnimations();
+            const later = () => { if (!foldTarget(details)) inside.forEach(foldLane); }; // (not if Expand all turned it back meanwhile)
+            if (slide.length) afterAnimation(slide, later); else later();
+        }
     }
+    if (Math.abs(scrollY - y) > 1) scrollTo(scrollX, y); // (the boxes now hold their old heights while they ease: the page follows them down)
     syncFoldToggle();
 }
 

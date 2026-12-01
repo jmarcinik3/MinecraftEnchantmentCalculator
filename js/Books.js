@@ -3,7 +3,7 @@ import { MAX_COPIES, MAX_PRIOR_WORK, clampCopies, maxPriorWork, movePriority, pr
 import { TEXT } from "./Text.js";
 import { logic, nextBookId, state } from "./Store.js";
 import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior, showToast, stickyTop, dragActive, keepTipInView, pointerDrag } from "./Dom.js";
-import { inertCopy, revealInView, animateCards, cardCopy, closeLineCopies, easeHeight, leaveInGrid, openLines, animateChips, holdScroll, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
+import { inertCopy, revealInView, animateCards, cardCopy, closeLineCopies, easeHeight, leaveInGrid, openLines, animateChips, holdPlace, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
 import { levelBar } from "./Wanted.js";
 import { stepLimit } from "./Options.js";
 import { previewMerge } from "./Calc.js";
@@ -21,6 +21,7 @@ export function renderBooks(scroll = scrollY) {
     if (coverage_closing) endCoverageClose();
     const box = $("#books");
     const focus = focusState(box);
+    const section_top = box.closest(".card")?.getBoundingClientRect().top; // (where the reader sees Books: kept there while the page changes above it)
     // Switching Cards/Slots/List morphs each card into its new shape (animateCards).
     const view_changed = box.dataset.view != null && box.dataset.view !== shownView();
     box.dataset.view = shownView();
@@ -104,7 +105,9 @@ export function renderBooks(scroll = scrollY) {
     } else if (!view_changed && old_cards.size && old_keys === new_keys) animateLines(box, old_cards);
     else animateCards(box, old_rects, old_height, view_changed ? "view" : false); // holds the old height while it slides
     if (scrollY !== scroll) scrollTo(scrollX, scroll);
-    if (mode_changed || view_changed) holdScroll(scroll, box); // (the grid eases to its new height: the scroll stays put, or at the page's foot)
+    // (The grid eases to its new height. Books stays where it is on screen, not the scroll: the item card above can change height with the
+    // switch (its cost), and the switch just clicked was pushed off the window.)
+    if ((mode_changed || view_changed) && section_top != null) holdPlace('[data-section="books"]', section_top, box);
     restoreFocus(box, focus);
     if (fresh_entry != null) {
         const id = fresh_entry;
@@ -1359,12 +1362,12 @@ function closePopover(refocus) {
         dropBook(book);
         commit();
         const add = refocus && document.querySelector('#books [data-focus="add-book"]');
-        if (add) add.focus();
+        if (add) add.focus({ preventScroll: true });
         return;
     }
     renderBooks();
     const again = refocus && toggle && document.querySelector(`#books [data-focus="${CSS.escape(toggle)}"]`);
-    if (again) again.focus();
+    if (again) again.focus({ preventScroll: true });
 }
 
 function isPlainBook(book) {

@@ -206,7 +206,7 @@ export function closeOnOutside({ open, inside = () => false, close, escape = clo
     document.addEventListener("keydown", event => {
         if (event.key !== "Escape" || !open()) return;
         escape();
-        refocus?.()?.focus();
+        refocus?.()?.focus({ preventScroll: true }); // (the focus goes back, the page stays where the reader scrolled it)
     });
 }
 
@@ -292,7 +292,7 @@ export function keepTipInView(tip, { within = null, margin = 6, anchor = null, g
 export function closeDetails(menu) {
     const inside = menu.contains(document.activeElement);
     menu.open = false;
-    if (inside) menu.querySelector(":scope > summary")?.focus();
+    if (inside) menu.querySelector(":scope > summary")?.focus({ preventScroll: true }); // (no jump back to the menu's button off-screen)
 }
 
 // Runs `fn` once when `animation` (one or several: once all have ended) finishes or is cancelled; returns that finish, so a caller can end it
@@ -468,7 +468,7 @@ function watchGlints() {
 // Classes that are set and taken away many times a second (a hover lighting cards, a morph's every frame, a drag) and never show or hide a glint:
 // a change of only these is not looked at. (Looking costs a pass over every animation on the page, which makes the browser bring its styles up to
 // date at once, in the middle of the very frames that animate.) Any other change of a class, or of `hidden`, or a node added, is.
-const GLINT_QUIET = new Set(["morph-travel", "morphing", "resizing", "glint-paused", "leaving", "rival", "rival-self", "path-self", "path-up", "path-down",
+const GLINT_QUIET = new Set(["morph-travel", "morphing", "morph-late", "resizing", "glint-paused", "leaving", "rival", "rival-self", "path-self", "path-up", "path-down",
     "highlight", "drag-source", "drag-space", "dragging", "drop-ok", "drop-no", "merge-target", "pointer-in", "tip-open", "show-desc", "flash", "shake",
     "spot", "armed", "copied", "lines-flying", "sliding", "dismissed", "match", "self", "lit"]);
 const quietChange = record => {

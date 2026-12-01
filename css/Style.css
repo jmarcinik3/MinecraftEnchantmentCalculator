@@ -529,6 +529,8 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     .item-dock.morphing #item::before { content: ""; position: absolute; z-index: -1; left: -1px; right: -1px; top: -1px; height: var(--morph-h); box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
     .item-dock.morphing .item-mini-row { position: absolute; left: var(--mini-x); top: var(--mini-y); width: var(--mini-w); }
     .item-dock.morphing .item-mini-row > .item-mini { display: flex; }
+    /* (Part way, one form takes clicks: the card's until half way, then the bar's; Wanted.js setupItemDock `morph-late`.) */
+    .item-dock.morphing:not(.morph-late) .item-mini-row, .item-dock.morphing.morph-late #item > :not(.item-mini-row) { pointer-events: none; }
     /* The tooltip's box morphs into the bar's (Wanted.js makeFlyers: one .tip-frame between the two, whose own boxes are hidden meanwhile). */
     .item-dock.morphing :is(.tip-frame, .morph-frame) { position: absolute; z-index: 0; box-sizing: border-box; pointer-events: none; }
     .item-dock.morphing .wanted-preview .mc-tooltip, .item-dock.morphing .mini-text { background: none; outline-color: transparent; border-color: transparent; }
