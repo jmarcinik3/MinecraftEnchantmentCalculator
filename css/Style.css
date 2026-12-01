@@ -2963,13 +2963,13 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .pick-groups .each-cards > .side-lane:not(:first-child) { border-top-left-radius: 0; border-top-right-radius: 0; }
 .pick-groups .each-cards > .side-lane:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 /* A subsection of the same kind as the one above shares its header (it has none), so it sits close under it. */
-.pick-groups .cluster.same-kind { margin-top: -8px; }
+.pick-groups .cluster.same-kind { margin-top: -4px; }
 .pick-groups .cluster.same-kind > .each-card { padding-top: 0; }
 /* A run of Pick ones or Pick anys is one box. */
 .pick-groups .kind-run { padding: 4px 0 2px; border-radius: var(--radius); background: var(--surface-alt); }
 .each-card .kind-run { background: var(--surface); }
 .pick-groups .kind-run > .cluster > .each-card { background: transparent; border-radius: 0; }
-.pick-groups .kind-run > .cluster.same-kind { margin-top: -4px; }
+.pick-groups .kind-run > .cluster.same-kind { margin-top: 0; }
 .pick-groups .kind-run > .cluster:has(+ .cluster.same-kind) > .each-card { padding-bottom: 0; }
 .pick-groups .kind-run > .cluster.same-kind > .each-card { padding-top: 0; }
 /* A group (Pick one, Pick a side...) is a fold-away subsection under its section, not a card: its header is the summary. */
@@ -3249,6 +3249,8 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .graph-box { margin: 8px 0; }
 /* Pick ones side by side in one subsection: no outline, the tight spacing of same-kind subsections in a Pick any forest. */
 .group-run { display: flex; flex-direction: column; gap: 0; }
+.group-run > .ench-group ~ .ench-group { margin-top: -8px; } /* top-level groups of one kind sit as far apart as the same subsections nested in a lane */
+.group-run > .ench-group.pick-groups ~ .ench-group.pick-groups { margin-top: -12px; }
 /* The search row stays at the top of the window, under the item bar, while the list scrolls. */
 .search-row { position: sticky; top: var(--dock-h, 0px); z-index: 22; margin: 0; padding: 8px 0 6px; background: var(--surface); }
 

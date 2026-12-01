@@ -897,8 +897,7 @@ function wantedList() {
         const several = severalOf(group);
         if (!several) return null;
         const kind = groupKind(several.tree);
-        if (kind === "side") return null;
-        const label = kind === "one" ? TEXT.wanted.group_pick_one : TEXT.wanted[splitWords(laneHeight(several.tree) + 1)[2]];
+        const label = { one: TEXT.wanted.group_pick_one, side: TEXT.wanted[splitWords(splitHeight(several.tree))[0]], any: TEXT.wanted[splitWords(laneHeight(several.tree) + 1)[2]] }[kind];
         return { label, count: members.length, key: members[0], make: () => pickGroupsSection(members, several, short, label) };
     };
     const groupRow = (group, bare = false) => {
@@ -1845,16 +1844,17 @@ function pickGroupsSection(members, found, short, label) {
     };
     // The subsections inside a node: a "side" is one (a Pick one, or a split); an "each" is its loose enchantments' (Pick any), the Pick ones, then
     // the splits, each kind in the tree's order. `path`: the lane titles above, `depth`: how many splits.
-    const sectionOf = (node, depth, path) => (isPickOne(node) ? pickOne(leavesOf(node)) : split(node, depth, path));
+    const sectionOf = (node, depth, path, level) => (isPickOne(node) ? pickOne(leavesOf(node)) : split(node, depth, path, level));
     // (As thunks: a part is drawn once the path of the lane that holds it is known.)
-    const partsOf = (node, depth) => {
-        if (node.kind !== "each") return [{ ids: leavesOf(node), of: path => sectionOf(node, depth, path) }];
+    // `level`: the split's height by its place (a split sits one level below the one that holds it, even when its own tree is shorter than its neighbour's).
+    const partsOf = (node, depth, level) => {
+        if (node.kind !== "each") return [{ ids: leavesOf(node), of: path => sectionOf(node, depth, path, level) }];
         const loose = node.children.filter(child => child.kind === "leaf").map(child => child.ns);
         const others = node.children.filter(child => child.kind !== "leaf").map((part, index) => ({ part, index, rank: isPickOne(part) ? 0 : 1 }))
-            .sort((a, b) => a.rank - b.rank || a.index - b.index).map(({ part }) => ({ ids: leavesOf(part), of: path => sectionOf(part, depth, path) }));
+            .sort((a, b) => a.rank - b.rank || a.index - b.index).map(({ part }) => ({ ids: leavesOf(part), of: path => sectionOf(part, depth, path, level) }));
         return [...(loose.length ? [{ ids: loose, of: () => pickAny(loose) }] : []), ...others];
     };
-    const sectionsOf = (node, depth, path) => partsOf(node, depth).map(part => part.of(path));
+    const sectionsOf = (node, depth, path, level) => partsOf(node, depth, level).map(part => part.of(path));
     // A lane: a button-like title (the chevron, its badge with the whole path, and the label of what it holds when that is all of one kind)
     // that folds it, then its content. `content(here)`: { chips, label } (one enchantment) or { items, wrap } (subsections), given the lane's path.
     const lane = (name, path, total, ids, content) => {
@@ -1882,8 +1882,8 @@ function pickGroupsSection(members, found, short, label) {
         return card;
     };
     // A split: a lane for each part (the lone enchantments of a side are a lane of their own, first).
-    function split(node, depth, path) {
-        const [pick_key, n_key] = splitWords(splitHeight(node));
+    function split(node, depth, path, level = splitHeight(node)) {
+        const [pick_key, n_key] = splitWords(level);
         const lone = node.children.filter(child => child.kind === "leaf").map(child => child.ns);
         const rest = node.children.filter(child => child.kind !== "leaf");
         const total = (lone.length ? 1 : 0) + rest.length;
@@ -1892,7 +1892,7 @@ function pickGroupsSection(members, found, short, label) {
         const lanes = [];
         if (lone.length === 1) lanes.push(lane(next(), path, total, lone, () => ({ chips: chips(lone, logic.enchName(lone[0])), label: looseLabel(lone) === TEXT.wanted.group_pick_one ? TEXT.wanted.group_pick_one : null })));
         else if (lone.length) lanes.push(lane(next(), path, total, lone, () => ({ items: [pickOne(lone)] })));
-        for (const child of rest) lanes.push(lane(next(), path, total, leavesOf(child), here => ({ items: sectionsOf(child, depth + 1, here), wrap: child.kind === "each" })));
+        for (const child of rest) lanes.push(lane(next(), path, total, leavesOf(child), here => ({ items: sectionsOf(child, depth + 1, here, level - 1), wrap: child.kind === "each" })));
         return {
             ids: leavesOf(node), label: TEXT.wanted[pick_key], boxed: false,
             make: show => h("div", { class: "cluster" }, show ? h("div", { class: "cluster-label" }, TEXT.wanted[pick_key]) : null, h("div", { class: "each-cards" }, lanes))
@@ -1902,12 +1902,12 @@ function pickGroupsSection(members, found, short, label) {
     let top;
     if (tree.kind === "each") {
         // Parts that never conflict: a Pick any forest, each part a lane Forest N (its trees inside).
-        const parts = partsOf(tree, 0);
+        const parts = partsOf(tree, 0, laneHeight(tree));
         // (Named from the bottom up too: one level above the tallest part's splits.)
         const [, part_n] = splitWords(laneHeight(tree) + 1);
         const forests = parts.map((part, index) => lane(TEXT.wanted[part_n]({ n: index + 1 }), [], parts.length, part.ids, here => ({ items: [part.of(here)] })));
         top = h("div", { class: "cluster-list" }, h("div", { class: "cluster" }, h("div", { class: "each-cards" }, forests)));
-    } else top = h("div", { class: "cluster-list" }, sectionOf(tree, 0, []).make(false));
+    } else top = h("div", { class: "cluster-list" }, sectionOf(tree, 0, [], splitHeight(tree)).make(false));
     return h("div", { class: "ench-group exclusive pick-side pick-groups" + (members.some(chosen) ? " has-chosen" : ""), "data-side": members[0], role: "group", "aria-label": label },
         top,
         h("div", { class: "each-rows" }, members.filter(chosen).map(ns => wantedRow(ns, short.get(ns)))));

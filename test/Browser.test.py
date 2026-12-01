@@ -2120,7 +2120,7 @@ def part_hub_tree(browser, base):
     summary = section.locator("xpath=ancestor::details[contains(@class, 'group-fold')]/summary")
     check("the hoe's 50 enchantments are one group named from the bottom up: Pick a branch", summary.inner_text().lower() == "pick a branch (50)", summary.inner_text())
     badges = [t.lower() for t in section.locator(".side-badge").all_inner_texts()]
-    check("the lanes' badges show the whole path, Leaf at the bottom", badges[:2] == ["branch 1", "branch 2"] and "branch 2 › twig 2 › leaf 1" in badges and "branch 2 › leaf 1" in badges, badges)
+    check("the lanes' badges show the whole path, Leaf at the bottom", badges[:2] == ["branch 1", "branch 2"] and "branch 2 › twig 2 › leaf 1" in badges and "branch 2 › twig 1" in badges and "branch 2 › leaf 1" not in badges, badges)
     # Collapse all and Expand all reach the lanes too.
     offer_wanted_fold(p, "collapse")
     p.click("#wanted .fold-toggle")
@@ -2135,7 +2135,7 @@ def part_hub_tree(browser, base):
     check("Tree 1 is Automata with the strays, its Pick one label beside its badge", "Automata" in tree1.inner_text() and tree1.locator(".lane-label").inner_text().lower() == "pick one" and tree1.locator(".switch-option.bridge").count() >= 2, tree1.inner_text())
     check("the Pick ones of Tree 2 sit in one box under one header", section.locator(".kind-run").count() >= 1 and section.locator(".kind-run > .cluster").count() >= 4
           and sum(1 for t in section.locator(".label-title").all_inner_texts() if t.lower() == "pick one") == 1, section.locator(".label-title").all_inner_texts())
-    check("the two splits are named by their own height: a twig (it holds a leaf) and a leaf", [t.lower() for t in section.locator(".cluster-label").all_inner_texts()] == ["pick a twig", "pick a leaf"], section.locator(".cluster-label").all_inner_texts())
+    check("the two splits side by side share one level word (both a twig) and one header", [t.lower() for t in section.locator(".cluster-label").all_inner_texts()] == ["pick a twig"], section.locator(".cluster-label").all_inner_texts())
     indents = p.evaluate("""() => [...document.querySelectorAll('#wanted .pick-groups .side-lane')].map(l => [l.dataset.depth, Math.round(l.getBoundingClientRect().left)])""")
     left = {depth: x for depth, x in indents}
     check("each depth is indented 12px more than the one above", left["2"] - left["1"] >= 12 and left["3"] - left["2"] >= 12, left)
