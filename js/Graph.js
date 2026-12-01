@@ -4,7 +4,6 @@
 import { TEXT } from "./Text.js";
 import { logic, state } from "./Store.js";
 import { h, svg, motionOk, pointerDrag, readStorage, writeStorage } from "./Dom.js";
-import { foldClick } from "./Motion.js";
 import { clashes, setWanted } from "./App.js";
 import { renderWanted } from "./Wanted.js";
 import { roman } from "./Logic.js";
@@ -17,7 +16,6 @@ const FONT_PX = 11;          // the labels' size (viewBox units)
 const NODE_R = 10;           // a dot's radius (viewBox units), room for the book on it
 const ZOOM_MAX = 4;
 const GLIDE = { duration: 450, easing: "cubic-bezier(.2,.7,.2,1)" }; // a node moving to its new place when the layout changes
-let graph_open = false;
 let show_labels = readStorage(GRAPH_LABELS_STORAGE_KEY, true) !== false;
 let graph_zoom = 1;
 // The last layout, kept while the same enchantments, conflicts and labels are drawn (choosing a level redraws section 1 but moves nothing).
@@ -392,7 +390,6 @@ function clearEdges(comp, local) {
 
 function packedLayout(nodes, edges) {
     const points = new Map(), prefer = new Map(), placed = [];
-    let tallest = 0;
     for (const comp of components(nodes, edges).sort((a, b) => b.nodes.length - a.nodes.length)) {
         const lay = layoutComponent(comp);
         const local = new Map(comp.nodes.map((ns, i) => [ns, lay.pts[i]]));
@@ -416,19 +413,32 @@ function packedLayout(nodes, edges) {
         // (Laid at its own origin; placed below, once the tallest is known.)
         for (const ns of comp.nodes) { const [px, py] = local.get(ns); points.set(ns, [px - b[0], py - b[1]]); }
         placed.push({ nodes: comp.nodes, w, hh });
-        tallest = Math.max(tallest, hh);
     }
-    const GAP_Y = 18, GAP_X = 24, columns = [];
-    for (const p of [...placed].sort((p, q) => q.hh - p.hh)) {
+    const GAP_Y = 18, GAP_X = 24, SINGLE_ROWS = 8, columns = [];
+    const groups = placed.filter(p => p.nodes.length > 1), singles = placed.filter(p => p.nodes.length === 1);
+    let tallest = Math.max(0, ...groups.map(p => p.hh));
+    for (const p of [...groups].sort((p, q) => q.hh - p.hh)) {
         const col = columns.find(c => c.used + GAP_Y + p.hh <= tallest + 0.5);
         if (col) { col.items.push(p); col.used += GAP_Y + p.hh; col.w = Math.max(col.w, p.w); }
         else columns.push({ items: [p], used: p.hh, w: p.w });
+    }
+    // The enchantments with no conflict are single dots: one column of their own, alphabetical, as tall as the groups beside it (at least SINGLE_ROWS
+    // high), and more columns when there are more of them than that.
+    if (singles.length) {
+        singles.sort((p, q) => logic.enchName(p.nodes[0]).localeCompare(logic.enchName(q.nodes[0])));
+        const cap = Math.max(tallest, SINGLE_ROWS * (Math.max(...singles.map(p => p.hh)) + GAP_Y) - GAP_Y);
+        let col = null;
+        for (const p of singles) {
+            if (!col || col.used + GAP_Y + p.hh > cap + 0.5) columns.push(col = { items: [], used: -GAP_Y, w: 0 });
+            col.items.push(p); col.used += GAP_Y + p.hh; col.w = Math.max(col.w, p.w);
+        }
+        tallest = Math.max(tallest, ...columns.map(c => c.used));
     }
     let x = MARGIN, right = 0;
     for (const col of columns) {
         let top = MARGIN + (tallest - col.used) / 2;
         for (const p of col.items) {
-            const left = x + (col.w - p.w) / 2;
+            const left = p.nodes.length === 1 ? x : x + (col.w - p.w) / 2; // (single dots stand on one line: their names are all to the right)
             for (const ns of p.nodes) { const pt = points.get(ns); pt[0] += left; pt[1] += top; }
             top += p.hh + GAP_Y;
         }
@@ -623,19 +633,19 @@ const magnifier = plus => svg("svg", { viewBox: "0 0 16 16", width: 16, height: 
 const tag = filled => svg("svg", { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true", fill: filled ? "currentColor" : "none", stroke: "currentColor", "stroke-width": 1.5, "stroke-linejoin": "round" },
     svg("path", { d: "M2.25 2.25h6l5.5 5.5-6 6-5.5-5.5z" }), svg("circle", { cx: 5.5, cy: 5.5, r: 1.1, fill: filled ? "var(--surface)" : "currentColor", stroke: "none" }));
 
-// The graph for the chosen item, in a fold-away box (the last of section 1); null when nothing conflicts.
+// The graph for the chosen item: what section 2 shows in its Conflict graph view, in place of the lists; a dot for every enchantment, lines for the conflicts.
 export function conflictGraph(matches = null) {
     matcher = matches;
     if (!state.item) return null;
     const options = logic.applicable(state.item);
     const edges = [];
-    for (let i = 0; i < options.length; i++) for (let j = i + 1; j < options.length; j++) if (logic.conflicts(options[i], options[j])) edges.push([options[i], options[j]]);
-    const nodes = options.filter(ns => edges.some(edge => edge.includes(ns)));
+    // (With conflicts allowed nothing conflicts: every enchantment is a node of its own, with no lines.)
+    if (!state.allow_incompatible) for (let i = 0; i < options.length; i++) for (let j = i + 1; j < options.length; j++) if (logic.conflicts(options[i], options[j])) edges.push([options[i], options[j]]);
+    const nodes = options; // (the enchantments with no conflict are single dots)
     if (!nodes.length) return null;
     const neighbours = ns => edges.filter(edge => edge.includes(ns)).map(edge => (edge[0] === ns ? edge[1] : edge[0]));
 
-    const box = h("details", { class: "fold-box graph-box", open: graph_open, ontoggle: event => { graph_open = event.target.open; } },
-        h("summary", { onclick: foldClick(open => { graph_open = open; }) }, TEXT.wanted.graph_title));
+    const box = h("div", { class: "graph-box" });
     const hint = TEXT.wanted.graph_hint({ nodes: nodes.length, edges: edges.length });
     const caption = h("div", { class: "graph-caption", "aria-live": "polite" }, hint);
     let canvas = null;
@@ -646,10 +656,6 @@ export function conflictGraph(matches = null) {
         measure_font = "";
         layout = { key, ...packedLayout(nodes, edges) };
     }
-
-    // The graph is laid out and drawn when the box first opens, before the slide measures it (Motion.js foldDetails), so it eases open whether its own
-    // summary or Expand groups opened it, like every other fold-away box in section 1.
-    box.beforeFold = open => { if (open && !canvas) fill(); };
 
     function fill() {
         ensureLayout();
@@ -719,13 +725,13 @@ export function conflictGraph(matches = null) {
         box.insertBefore(area, caption);
         caption.after(legend());
 
-        // The whole box (its heading, the graph, the caption and legend) fits in the window under the item bar and the sticky search row: a graph
+        // The whole box (the graph, the caption and legend) fits in the window under the item bar and the sticky search row: a graph
         // taller than that is drawn smaller (never below 30%).
         area.fit = () => {
-            if (!area.isConnected || !box.open) return;
+            if (!area.isConnected) return;
             const dock = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
             const search = document.querySelector("#wanted .search-row")?.offsetHeight || 0;
-            const rest = box.scrollHeight - area.clientHeight; // (its full height, even while it slides open: the heading, tools, caption, legend and the area's borders)
+            const rest = box.scrollHeight - area.clientHeight; // (its full height: the tools, caption, legend and the area's borders)
             const k = Math.min(1, Math.max(0.3, (innerHeight - dock - search - rest - 1) / layout.height));
             area.fit_k = k;
             graph_zoom = clampZoom(area, graph_zoom);
@@ -781,6 +787,6 @@ export function conflictGraph(matches = null) {
     }
 
     box.append(caption);
-    if (graph_open) fill();
+    fill();
     return box;
 }

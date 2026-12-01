@@ -871,8 +871,8 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 #books > .toolbar { margin-bottom: 10px; }
 /* The view is a preference, so it sits at the right end. */
 .toolbar .view-switch { margin-left: auto; }
-.view-switch button, .view-icons button { display: inline-flex; align-items: center; padding: 4px 9px; }
-.view-switch svg, .view-icons svg { display: block; width: 16px; height: 16px; }
+.view-switch button, .view-icons button, .enchant-view button { display: inline-flex; align-items: center; padding: 4px 9px; }
+.view-switch svg, .view-icons svg, .enchant-view svg { display: block; width: 16px; height: 16px; }
 .entry-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; align-content: start; } /* (rows never stretch: while its height eases from a taller view the grid is held taller than its rows, and stretched rows put every card lower than it ends) */
 @container books (min-width: 460px) { /* (460: narrower, a card's "Enchanted Book" broke onto two lines) */
     .entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2974,7 +2974,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .pick-groups .kind-run > .cluster.same-kind > .each-card { padding-top: 0; }
 /* A group (Pick one, Pick a side...) is a fold-away subsection under its section, not a card: its header is the summary. */
 .group-fold { margin: 6px 0; }
-.group-fold > .ench-group.exclusive { display: flow-root; margin: 2px 0 4px; padding: 2px 0 0; border: none; } /* flow-root: the switch's bottom margin stays inside, so adding or removing the chosen row does not jump */
+.group-fold > .ench-group.exclusive, .group-run > .ench-group.exclusive { display: flow-root; margin: 2px 0 4px; padding: 2px 0 0; border: none; } /* flow-root: the switch's bottom margin stays inside, so adding or removing the chosen row does not jump */
 .group-fold > .pick-any-list { padding-top: 2px; }
 /* The search box with Expand all / Collapse all beside it, wrapping below when the card is narrow. */
 .search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 4px; }
@@ -3122,7 +3122,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     .group-fold > summary { padding-top: 12px; padding-bottom: 12px; }
     /* Section 2: the type box, and the view switch's 36px-wide buttons. */
     .type-add-input { min-height: 40px; box-sizing: border-box; }
-    :is(.view-switch, .view-icons) > button { min-width: 40px; justify-content: center; }
+    :is(.view-switch, .view-icons, .enchant-view) > button { min-width: 40px; justify-content: center; }
     /* Settings: Java | Bedrock and the other switches (32px) take taps 4px above and below. */
     #limit-panel .segmented > button { position: relative; }
     #limit-panel .segmented > button::after { content: ""; position: absolute; inset: -4px 0; }
@@ -3233,8 +3233,8 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 }
 .ench-row > .level-bar { justify-self: start; }
 .search-row .fold-buttons { margin-left: auto; }
-/* The box and the buttons stay on one row at every width: the box gives up its width (no minimum) for the buttons and the "?"; the preview of what Enter adds takes the line under. */
-.search-row .wanted-search { flex: 1 1 0; min-width: 0; }
+/* The box and the buttons share a row while the box keeps 140px at least; narrower than that (a phone, with the three-way view switch), the buttons wrap under it, at the right. The preview of what Enter adds takes the line under. */
+.search-row .wanted-search { flex: 1 1 0; min-width: 140px; }
 .search-row .fold-buttons { flex: none; }
 /* A long text fades out at the end that goes out of sight (Wanted.js fadeSearchEnds sets --fade-left and --fade-right). */
 .wanted-search {
@@ -3245,8 +3245,10 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 /* The funnel (the chosen filter): hollow while it shows everything, solid while it filters. */
 .chosen-filter svg { display: block; width: 16px; height: 16px; }
 .chosen-filter.on { color: var(--accent-text); }
-.by-mod-toggle svg { display: block; width: 16px; height: 16px; }
-.by-mod-toggle.on { color: var(--accent-text); }
+/* The graph view: the graph in the lists' place (no fold box). */
+.graph-box { margin: 8px 0; }
+/* Pick ones side by side in one subsection: no outline, the tight spacing of same-kind subsections in a Pick any forest. */
+.group-run { display: flex; flex-direction: column; gap: 0; }
 /* The search row stays at the top of the window, under the item bar, while the list scrolls. */
 .search-row { position: sticky; top: var(--dock-h, 0px); z-index: 22; margin: 0; padding: 8px 0 6px; background: var(--surface); }
 

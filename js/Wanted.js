@@ -2,9 +2,9 @@
 import { EDITIONS, roman, sameLevels, enchantmentList } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { conflicts_toggled, item_menu_open, language, logic, setConflictsToggled, setItemMenuOpen, setWantedReshaped, state, wanted_reshaped } from "./Store.js";
-import { $, ICON, afterAnimation, showToast, closeDetails, closeOnOutside, enchLine, focusState, follow, keepTipInView, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior } from "./Dom.js";
+import { $, ICON, afterAnimation, showToast, closeDetails, closeOnOutside, enchLine, focusState, follow, keepTipInView, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior, segmented } from "./Dom.js";
 import { hoverProgress, last_result, running, searchShare, searchShown } from "./Calc.js";
-import { changeLines, closeRow, easeHeight, LINE_TIMING, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, setFoldNow, growSmoothly, holdPlace, holdScroll, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines } from "./Motion.js";
+import { changeLines, closeRow, easeHeight, LINE_TIMING, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, setFoldNow, growSmoothly, holdPlace, holdScroll, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines, pillRects, slidePills } from "./Motion.js";
 import { anvilCell, foldIcon } from "./Results.js";
 import { nameField } from "./Options.js";
 import { floatBubble, infoTip } from "./Tips.js";
@@ -699,6 +699,7 @@ export function renderWanted() {
     // A redraw that changes the whole layout ("Allow conflicts" turns the groups into one list, a mod adds its boxes): the section eases from
     // its old height and its lists fade in (the groups that are in both still slide on their own, below).
     const reshaped = (conflicts_toggled || wanted_reshaped) && state.item ? box.getBoundingClientRect().height : null;
+    const old_pills = pillRects(box); // (the view switch's highlight slides to the new view)
     setConflictsToggled(false);
     setWantedReshaped(false);
     // Each "Pick a side" section: its chosen rows (a copy, height and level bar each), selected options and border.
@@ -755,10 +756,12 @@ export function renderWanted() {
         syncFoldToggle();
         return;
     }
-    const { list, mod_boxes } = wantedList();
-    box.append(...[wantedSearch(), list, ...mod_boxes].filter(Boolean)); // append(null) would print "null"
-    const graph = state.allow_incompatible ? null : conflictGraph(searchMatcher()); // (with conflicts allowed nothing conflicts)
-    if (graph) box.append(graph); // the last box of the section, at every width
+    const { list } = wantedList();
+    box.append(...[wantedSearch(), list].filter(Boolean)); // append(null) would print "null"
+    if (enchant_view === "graph") {
+        const graph = conflictGraph(searchMatcher());
+        if (graph) box.append(graph);
+    }
     if (reshaped != null && motionOk()) {
         // (Let go of the height held for the rebuild first, or a section that got shorter measured its old height and never eased; the
         // scroll goes back if the moment without it pulled it up.)
@@ -766,7 +769,7 @@ export function renderWanted() {
         box.style.minHeight = "";
         growSmoothly(box, reshaped, { duration: FOLD_MS, easing: FOLD_EASING });
         if (scrollY !== y) scrollTo(scrollX, y);
-        for (const part of box.querySelectorAll(":scope > .wanted-list, :scope > .mod-section, :scope > .graph-box")) {
+        for (const part of box.querySelectorAll(":scope > .wanted-list, :scope > .graph-box")) {
             part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay: 60, easing: "ease-out", fill: "backwards" });
         }
     }
@@ -792,6 +795,7 @@ export function renderWanted() {
     restoreFocus(box, focus);
     restoreConflicts();
     syncFoldToggle();
+    slidePills(box, old_pills);
 }
 
 const FOLDS = "#wanted details"; // every fold-away box of section 2
@@ -854,24 +858,24 @@ function wantedList() {
     // side" card stays whole when any of its options match, a bracket keeps just the matching rows, and a mod's section opens.
     const query = plain(wanted_query);
     const matches = searchMatcher() || (() => true);
+    // The graph view: the graph takes the lists' place (renderWanted draws it).
+    if (enchant_view === "graph") return { list: null };
     // The funnel button: just the chosen enchantments, in one plain list (no sections, no "Conflicts with" badge), by name.
     if (chosen_only) {
         const picked = Object.keys(state.wanted).filter(ns => logic.applicable(state.item).includes(ns) && matches(ns))
             .sort((a, b) => logic.enchName(a).localeCompare(logic.enchName(b), localeOf(language)));
-        return { list: h("div", { class: "wanted-list chosen-list" }, picked.length ? picked.map(ns => wantedRow(ns, short.get(ns))) : h("p", { class: "hint" }, query ? TEXT.wanted.search_none : TEXT.wanted.nothing_chosen)), mod_boxes: [] };
+        return { list: h("div", { class: "wanted-list chosen-list" }, picked.length ? picked.map(ns => wantedRow(ns, short.get(ns))) : h("p", { class: "hint" }, query ? TEXT.wanted.search_none : TEXT.wanted.nothing_chosen)) };
     }
-    // The layers button: every applicable enchantment as a plain row, one fold per source (Minecraft first, then each mod by name), the curses in a
-    // fold of their own; no conflict groups.
-    if (by_mod) {
+    // Group by source: every applicable enchantment as a plain row, one fold per source (Minecraft first, then each mod by name), the curses with
+    // the rest of their source; no conflict groups.
+    if (enchant_view === "source") {
         const all = logic.applicable(state.item).filter(matches);
         const sorted = list => list.sort((a, b) => logic.enchName(a).localeCompare(logic.enchName(b), localeOf(language)));
         const source_of = ns => logic.modOf(ns) || "";
-        const sources = [...new Set(all.filter(ns => !logic.isCurse(ns)).map(source_of))].sort((a, b) => (a !== "") - (b !== "") || a.localeCompare(b, localeOf(language)));
+        const sources = [...new Set(all.map(source_of))].sort((a, b) => (a !== "") - (b !== "") || a.localeCompare(b, localeOf(language)));
         const fold = (label, key, list) => groupFold(TEXT.wanted.group_titled({ label, count: list.length }), key, h("div", { class: "by-mod-rows" }, list.map(ns => wantedRow(ns, short.get(ns), true))));
-        const folds = sources.map(source => fold(source || TEXT.wanted.source_minecraft, "by-mod|" + source, sorted(all.filter(ns => !logic.isCurse(ns) && source_of(ns) === source))));
-        const curses = sorted(all.filter(ns => logic.isCurse(ns)));
-        if (curses.length) folds.push(fold(TEXT.wanted.curses, "curses", curses));
-        return { list: h("div", { class: "wanted-list by-mod-list" }, folds.length ? folds : h("p", { class: "hint" }, TEXT.wanted.search_none)), mod_boxes: [] };
+        const folds = sources.map(source => fold(source || TEXT.wanted.source_minecraft, "by-mod|" + source, sorted(all.filter(ns => source_of(ns) === source))));
+        return { list: h("div", { class: "wanted-list by-mod-list" }, folds.length ? folds : h("p", { class: "hint" }, TEXT.wanted.search_none)) };
     }
     const shown = group => {
         if (!query) return group;
@@ -884,6 +888,19 @@ function wantedList() {
     // Pick one, Pick a side, Pick any (not a bracket the search cut down: it may not be that shape).
     const severalOf = group => (state.allow_incompatible || group.reduced || group.exclusive ? null : logic.conflictTree(group.members));
     // Each Pick one / nested group is a fold-away subsection named by its type and how many enchantments it holds: "Pick a side (25)".
+    // What a Pick one or Pick any group is, so several in a row can share one subsection: its label, size, key and content (null for the rest).
+    const runPart = group => {
+        const members = group.members;
+        if (group.exclusive && !state.allow_incompatible) {
+            return { label: TEXT.wanted.group_pick_one, count: members.length, key: members[0], make: () => groupSwitch(members, short, TEXT.wanted.group_pick_one) };
+        }
+        const several = severalOf(group);
+        if (!several) return null;
+        const kind = groupKind(several.tree);
+        if (kind === "side") return null;
+        const label = kind === "one" ? TEXT.wanted.group_pick_one : TEXT.wanted[splitWords(laneHeight(several.tree) + 1)[2]];
+        return { label, count: members.length, key: members[0], make: () => pickGroupsSection(members, several, short, label) };
+    };
     const groupRow = (group, bare = false) => {
         const fold = (title, key, content) => (bare ? content : groupFold(title, key, content)); // bare: the section has this one group only
         const members = group.members;
@@ -929,34 +946,37 @@ function wantedList() {
     const firstName = group => group.members.map(ns => logic.enchName(ns)).sort((x, y) => x.localeCompare(y))[0];
     const byKind = groups => [...groups].sort((a, b) => (depth(a) === depth(b) ? 0 : depth(a) < depth(b) ? -1 : 1) || type(a) - type(b) || a.members.length - b.members.length || firstName(a).localeCompare(firstName(b)));
     const rows = [];
-    const own = [];
-    const curses = [];
-    const mods = new Map(); // mod name -> its groups (those with none of the game's own enchantments)
+    const own = []; // every group, a mod's and a curse's too (the sources have their own view)
     // With Allow conflicts every enchantment can go with every other, so none is shown as conflicting: each is a group of its own, and they all
-    // end up in the one "No conflicts (N)" subsection, alphabetical (the curses and each mod's still keep their own).
+    // end up in the one "No conflicts (N)" subsection, alphabetical.
     const all_groups = state.allow_incompatible
         ? logic.enchantmentGroups(state.item).flatMap(group => group.members.map(ns => ({ members: [ns], exclusive: false })))
         : logic.enchantmentGroups(state.item);
     for (const whole of all_groups) {
         const group = shown(whole);
-        if (!group) continue;
-        const mod = logic.modOf(whole.members[0]);
-        if (mod) {
-            if (!mods.has(mod)) mods.set(mod, []);
-            mods.get(mod).push(group);
-        } else {
-            (logic.isCurse(group.members[0]) ? curses : own).push(group);
-        }
+        if (group) own.push(group);
     }
-    // The enchantments with no conflicts go in one fold-away "Pick any (N)" subsection per section, ahead of its groups.
-    // A section with only one group (Flint & Steel in the game's own list) shows it without a subsection around it.
+    // The enchantments with no conflicts go in one fold-away "Pick any (N)" subsection, ahead of the groups.
+    // With only one group (Flint & Steel in the game's own list) it is shown without a subsection around it.
     const withPickAny = (groups, key) => {
         const sorted = byKind(groups);
         const alone = sorted.filter(group => group.members.length === 1);
         const others = sorted.filter(group => group.members.length !== 1);
         const single = (alone.length ? 1 : 0) + others.length === 1;
         if (single && !alone.length) return [groupRow(others[0], true)];
-        const rest = others.map(group => groupRow(group));
+        // Pick ones (or Pick anys of one name) side by side share one subsection, as the same subsections inside a Pick any forest do.
+        const rest = [];
+        for (let from = 0; from < others.length;) {
+            const part = runPart(others[from]);
+            let to = from + 1;
+            while (part && to < others.length && runPart(others[to])?.label === part.label) to++;
+            if (to - from > 1) {
+                const parts = others.slice(from, to).map(runPart);
+                const total = parts.reduce((sum, p) => sum + p.count, 0);
+                rest.push(groupFold(TEXT.wanted.group_titled({ label: part.label, count: total }), part.key, h("div", { class: "group-run" }, parts.map(p => p.make()))));
+            } else rest.push(groupRow(others[from]));
+            from = to;
+        }
         if (!alone.length) return rest;
         const lone = alone.map(group => groupRow(group));
         if (single && !state.allow_incompatible) return lone; // (with conflicts allowed they are still the one "No conflicts (N)" group)
@@ -964,34 +984,8 @@ function wantedList() {
         return [groupFold(title, key, h("div", { class: "pick-any-list", role: "group", "aria-label": TEXT.wanted.group_no_conflicts }, lone)), ...rest];
     };
     rows.push(...withPickAny(own, "pick-any"));
-    // The curses are a fold-away group like the others (its own closed state).
-    if (curses.length) {
-        const total = curses.reduce((sum, group) => sum + group.members.length, 0);
-        rows.push(groupFold(TEXT.wanted.group_titled({ label: TEXT.wanted.curses, count: total }), "curses", h("div", { class: "curse-list" }, byKind(curses).map(groupRow))));
-    }
-    // A mod's own enchantments get a fold-away box of their own, beside the list's and the graph's, folded until opened (or one is chosen).
-    const mod_boxes = [];
-    for (const [mod, groups] of mods) {
-        const count = groups.reduce((sum, group) => sum + group.members.length, 0);
-        const chosen = groups.some(group => group.members.some(ns => state.wanted[ns]));
-        mod_boxes.push(h("details", {
-            // A box the user closed stays closed through redraws (choosing a curse, say), even while one of its enchantments is chosen; a search opens it.
-            class: "fold-box mod-section", "data-mod": mod, open: (!mod_closed.has(mod) && (chosen || mod_open.has(mod))) || Boolean(query),
-            ontoggle: event => {
-                if (wanted_query.trim()) return; // opened by the search, not by the user
-                setModOpen(mod, foldTarget(event.target));
-            }
-        },
-            h("summary", {
-                onclick: foldClick(open => {
-                    if (wanted_query.trim()) return;
-                    setModOpen(mod, open);
-                })
-            }, TEXT.wanted.mod_group({ name: mod, count })),
-            withPickAny(groups, "pick-any-" + mod)));
-    }
-    if (query && !rows.length && !mod_boxes.length) rows.push(h("p", { class: "hint" }, TEXT.wanted.search_none));
-    return { list: h("div", { class: "wanted-list" }, rows), mod_boxes };
+    if (query && !rows.length) rows.push(h("p", { class: "hint" }, TEXT.wanted.search_none));
+    return { list: h("div", { class: "wanted-list" }, rows) };
 }
 
 // What is typed in section 1's search box (kept across redraws and items), and the text without case or accents.
@@ -1000,8 +994,14 @@ let wanted_query = "";
 // The funnel button's state: only the chosen enchantments (kept in this browser).
 const CHOSEN_ONLY_STORAGE_KEY = "enchantment-calculator-chosen-only";
 let chosen_only = readStorage(CHOSEN_ONLY_STORAGE_KEY, false) === true;
-const BY_MOD_STORAGE_KEY = "enchantment-calculator-by-mod";
-let by_mod = readStorage(BY_MOD_STORAGE_KEY, false) === true; // the layers button: every enchantment by its source, no conflict groups
+// How section 2 lists the enchantments: "conflicts" (the groups), "source" (every one by its source, no conflict groups) or "graph" (the conflict graph
+// instead of the lists). Kept in this browser; the old layers button's key ("by-mod") still reads as "source".
+const ENCHANT_VIEW_STORAGE_KEY = "enchantment-calculator-enchant-view";
+const ENCHANT_VIEWS = ["conflicts", "source", "graph"];
+let enchant_view = (() => {
+    const saved = readStorage(ENCHANT_VIEW_STORAGE_KEY, null);
+    return ENCHANT_VIEWS.includes(saved) ? saved : readStorage("enchantment-calculator-by-mod", false) === true ? "source" : "conflicts";
+})();
 
 // A tap and hold on a touch screen: `fn` after 450ms, unless the finger moves or lifts first (`el.long_press` stamps it, so the click that follows is ignored).
 function longPress(el, fn) {
@@ -1155,23 +1155,31 @@ function wantedSearch() {
         }
     }, svgIcon("0 0 16 16", [["path", { d: "M2 3h12l-4.6 5.6V13l-2.8 1.4V8.6z" }]],
         chosen_only ? { fill: "currentColor", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" } : { fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", "aria-hidden": "true" }));
-    // The layers button: the conflict groups, or every enchantment by its source (Minecraft, each mod, the curses apart). Solid while by source.
-    const layers = h("button", {
-        type: "button", class: "icon-btn by-mod-toggle" + (by_mod ? " on" : ""), "data-focus": "by-mod", "aria-pressed": String(by_mod),
-        title: by_mod ? TEXT.wanted.by_mod_on : TEXT.wanted.by_mod, "aria-label": TEXT.wanted.by_mod,
+    // How the enchantments are organized: by conflicts (the groups), by source (Minecraft, each mod, the curses apart) or as the conflict graph.
+    const graph_view = enchant_view === "graph";
+    const view_icons = {
+        conflicts: () => svgIcon("0 0 16 16", [["path", { d: "M2.5 3h4v10h-4zM9.5 3h4v4h-4zM9.5 9h4v4h-4z" }]], { fill: "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round", "aria-hidden": "true" }),
+        source: () => svgIcon("0 0 16 16", [["path", { d: "M8 2 1.5 5.2 8 8.4l6.5-3.2z" }], ["path", { d: "m1.5 8 6.5 3.2L14.5 8" }], ["path", { d: "m1.5 10.8 6.5 3.2 6.5-3.2" }]], { fill: "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round", "aria-hidden": "true" }),
+        graph: () => svgIcon("0 0 16 16", [["path", { d: "M4 4.5 12 3.5M4 4.5 8 12.5M12 3.5 8 12.5" }], ["circle", { cx: "4", cy: "4.5", r: "1.8" }], ["circle", { cx: "12", cy: "3.5", r: "1.8" }], ["circle", { cx: "8", cy: "12.5", r: "1.8" }]], { fill: "currentColor", stroke: "currentColor", "stroke-width": "1.2", "stroke-linecap": "round", "aria-hidden": "true" })
+    };
+    const view_switch = segmented("enchant-view", TEXT.wanted.view_label, ENCHANT_VIEWS.map(view => ({
+        selected: enchant_view === view, content: view_icons[view](),
+        attrs: { "data-focus": "view-" + view, title: TEXT.wanted["view_" + view], "aria-label": TEXT.wanted["view_" + view] },
         onclick: () => {
+            if (enchant_view === view) return;
             const y = scrollY;
-            by_mod = !by_mod;
-            writeStorage(BY_MOD_STORAGE_KEY, by_mod);
+            enchant_view = view;
+            writeStorage(ENCHANT_VIEW_STORAGE_KEY, view);
             renderWanted();
             holdScroll(y, document.querySelector("#wanted"));
         }
-    }, svgIcon("0 0 16 16", [["path", { d: "M8 2 1.5 5.2 8 8.4l6.5-3.2z" }], ["path", { d: "m1.5 8 6.5 3.2L14.5 8" }], ["path", { d: "m1.5 10.8 6.5 3.2 6.5-3.2" }]],
-        { fill: by_mod ? "currentColor" : "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round", "aria-hidden": "true" }));
+    })));
+    // (The graph shows every conflict at once: the funnel and Expand/Collapse have nothing to act on there.)
+    if (graph_view) { filter.disabled = true; toggle.disabled = true; }
     // What Enter would add, as cards, under the box.
     const preview = h("div", { class: "search-preview", role: "status", "aria-live": "polite" });
     fillTypedPreview(preview);
-    return h("div", { class: "search-row" }, searchInput(), h("span", { class: "fold-buttons" }, layers, filter, clear, toggle, groupLegend()), preview);
+    return h("div", { class: "search-row" }, searchInput(), h("span", { class: "fold-buttons" }, view_switch, filter, clear, toggle, groupLegend()), preview);
 }
 
 // A small × in a circle: Remove all.
@@ -1223,12 +1231,11 @@ function searchInput() {
         oninput: event => {
             wanted_query = event.target.value;
             fillTypedPreview(document.querySelector("#wanted .search-preview"));
+            if (enchant_view === "graph") { markGraphSearch(searchMatcher()); return; } // (the graph rings what matches; there is no list to filter)
             const section = document.querySelector("#wanted");
             const before = section.getBoundingClientRect().height; // (the list filters, and the section eases to its new height)
-            const { list, mod_boxes } = wantedList();
+            const { list } = wantedList();
             document.querySelector("#wanted .wanted-list").replaceWith(list);
-            for (const old of document.querySelectorAll("#wanted > .mod-section")) old.remove();
-            list.after(...mod_boxes);
             markGraphSearch(searchMatcher());
             restoreConflicts();
             growSmoothly(section, before, { duration: 200, easing: "ease-out" });
@@ -1322,7 +1329,7 @@ export function setupConflictTips() {
 // The conflict brackets the user folded (by their first enchantment), in this visit.
 const folded_groups = new Set();
 // A Pick one or nested group is a subsection under its section (Enchantments, a mod's), folded away by its header (kept across redraws).
-const closed_groups = new Set(["curses"]); // (the Curses group starts folded)
+const closed_groups = new Set();
 function groupFold(title, key, content) {
     const remember = open => {
         if (wanted_query.trim()) return; // opened by the search, not by the user
@@ -1332,13 +1339,6 @@ function groupFold(title, key, content) {
     // Reading `open` there undid a close when the section redrew mid-slide.)
     return h("details", { class: "group-fold", "data-fold": key, open: !closed_groups.has(key) || Boolean(wanted_query.trim()), ontoggle: event => remember(foldTarget(event.target)) },
         h("summary", { onclick: foldClick(remember) }, title), content);
-}
-
-// The mods whose section the user opened (in this visit).
-const mod_open = new Set();
-const mod_closed = new Set(); // the mod boxes the user closed (they stay closed while one of their enchantments is chosen)
-function setModOpen(mod, open) {
-    if (open) { mod_open.add(mod); mod_closed.delete(mod); } else { mod_open.delete(mod); mod_closed.add(mod); }
 }
 
 // The top of the item card: the rename box (the anvil's name bar, Options.js nameField), `controls` (the presets), then the preview.

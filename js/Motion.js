@@ -970,8 +970,7 @@ export const foldTarget = details => (details.wantOpen === undefined ? details.o
 
 // A `<details>` opening or closing the way a section does: its box slides between the closed and the open height. Closing
 // keeps the content shown until the end; `inside` (details nested in it) close then too, out of sight. Returns nothing; with no motion it
-// just sets `open`. A box whose content is made only when it opens (the conflict graph) sets `details.beforeFold(open)`: it runs first, so the content
-// is there when the slide measures the box, however the fold was asked for (a click on its summary, Expand groups).
+// just sets `open`.
 // iPhone browsers (WebKit) can keep a closed <details> inside another at the height it had open, an empty space, once the outer one opens again:
 // taking each closed one out of the layout for a moment makes it measure itself anew.
 function relayoutClosed(details) {
@@ -997,7 +996,6 @@ export function foldDetails(details, open, inside = []) {
     if (foldTarget(details) === open) return;
     const from = details.getBoundingClientRect().height; // (as drawn: mid-slide too)
     details.ease_height?.end();
-    if (details.beforeFold) details.beforeFold(open);
     details.wantOpen = open; // where it is heading, for a second click mid-slide (foldTarget)
     // The boxes inside close first, while this one is still drawn: iPhone browsers (WebKit) don't lay out a <details> closed while it is hidden in a closed
     // one, so it kept its open height and reopened as an empty space.
