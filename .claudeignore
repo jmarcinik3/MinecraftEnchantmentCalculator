@@ -1,0 +1,9 @@
+# Files Claude should not read by default (bulky or generated; ask for them by name when needed).
+# Note: Claude Code itself enforces ignores through `permissions.deny` in .claude/settings.json; this file documents the intent.
+docs/
+json/text/
+img/
+font/
+node_modules/
+*.png
+*.woff
