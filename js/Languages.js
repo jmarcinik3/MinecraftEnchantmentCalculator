@@ -10,7 +10,7 @@ const CODES = Object.keys(LANGUAGES);
 const familyOf = code => code.split("_")[0];
 const FAMILIES = {};
 for (const code of CODES) (FAMILIES[familyOf(code)] ||= []).push(code);
-const TIERS = [3, 2, 1];
+const TIERS = [3, 2, 1].filter(tier => CODES.some(code => CONFIDENCE[code] === tier)); // (a tier no language has gets no chip)
 const TIER_KEYS = { 3: "language_reviewed", 2: "language_moderate", 1: "language_draft" };
 
 // "EN", or "EN-GB" where a language has several.

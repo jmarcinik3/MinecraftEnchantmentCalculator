@@ -2,7 +2,7 @@
 
 _Read when adding UI text, a language, or touching Text.js, Languages.js or json/text._ (Moved from CLAUDE.md unchanged.)
 
-- `json/text/<code>.json`, named by the game's own locale codes as the Minecraft Wiki's Language page lists them (`en_us`, `es_es`; 145 files, all of the wiki's Java languages, all offered in the picker; only English and Spanish are checked by hand, the rest are drafts: subagent translations from the game's own lang files (names) and best guesses (the rest), several needing a native speaker, Klingon and Gothic most): every string the page shows (labels, tooltips, messages), grouped by
+- `json/text/<code>.json`, named by the game's own locale codes as the Minecraft Wiki's Language page lists them (`en_us`, `es_es`; 90 files, the wiki's Java languages that are Moderate or Reviewed; the 55 Draft ones (confidence 1: Klingon, Gothic, toki pona and the like) were removed; only English and Spanish are checked by hand, the rest are subagent translations from the game's own lang files (names) and best guesses (the rest). The picker shows a confidence chip only for a tier some language has, so there is no Draft chip now): every string the page shows (labels, tooltips, messages), grouped by
   section, plus `names: { items, enchantments, descriptions }` (the only place item and enchantment names live, English
   included; `descriptions`: what each enchantment does, in a few words).
   Templates use `{placeholder}` (arrays join as a localized list); number-dependent text is
