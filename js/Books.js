@@ -2,7 +2,7 @@
 import { MAX_COPIES, MAX_PRIOR_WORK, clampCopies, maxPriorWork, movePriority, priorWorkPenalty, roman, enchantmentList } from "./Logic.js";
 import { TEXT } from "./Text.js";
 import { logic, nextBookId, state } from "./Store.js";
-import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svg, svgIcon, writeStorage, scrollBehavior, showToast, stickyTop, dragActive, keepTipInView, pointerDrag } from "./Dom.js";
+import { $, ICON, afterAnimation, closeOnOutside, enchLine, flash, focusState, h, icon, holdRepeat, mcMark, motionOk, nameClass, plain, readStorage, restoreFocus, roving, scrollToView, scrubber, segmented, svgIcon, writeStorage, showToast, dragActive, keepTipInView, pointerDrag } from "./Dom.js";
 import { inertCopy, revealInView, animateCards, cardCopy, closeLineCopies, easeHeight, leaveInGrid, openLines, animateChips, holdPlace, barSnapshot, chipSnapshot, cardRects, changeLines, leaveBar, pillRects, revealBar, rollChipsIn, rollChipsOut, slidePills, snapshotLines, FOLD_MS, FOLD_EASING } from "./Motion.js";
 import { levelBar } from "./Wanted.js";
 import { stepLimit } from "./Options.js";

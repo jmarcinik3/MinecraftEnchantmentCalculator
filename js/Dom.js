@@ -210,8 +210,8 @@ export function closeOnOutside({ open, inside = () => false, close, escape = clo
     });
 }
 
-// How much of the window's top the item bar covers while it sticks there (0 beside the sections, from 1360px): a scroll that brings
-// something into view keeps it below that. (The same value as `scroll-padding-top`, Wanted.js setupItemDock sets it.)
+// How much of the window's top the sticky bars cover (the item bar over every tab but the item's and, on wide windows, the tabs under it): a
+// scroll that brings something into view keeps it below that. (The same value as `scroll-padding-top`; App.js placeBars sets it.)
 export const stickyTop = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
 
 // Runs `fn` whenever anything on the page scrolls (capture: the page or any box inside it) or the window resizes, so a fixed popup can follow
@@ -468,7 +468,7 @@ function watchGlints() {
 // Classes that are set and taken away many times a second (a hover lighting cards, a morph's every frame, a drag) and never show or hide a glint:
 // a change of only these is not looked at. (Looking costs a pass over every animation on the page, which makes the browser bring its styles up to
 // date at once, in the middle of the very frames that animate.) Any other change of a class, or of `hidden`, or a node added, is.
-const GLINT_QUIET = new Set(["morph-travel", "morphing", "morph-late", "resizing", "glint-paused", "leaving", "rival", "rival-self", "path-self", "path-up", "path-down",
+const GLINT_QUIET = new Set(["morphing", "resizing", "glint-paused", "leaving", "rival", "rival-self", "path-self", "path-up", "path-down",
     "highlight", "drag-source", "drag-space", "dragging", "drop-ok", "drop-no", "merge-target", "pointer-in", "tip-open", "show-desc", "flash", "shake",
     "spot", "armed", "copied", "lines-flying", "sliding", "dismissed", "match", "self", "lit"]);
 const quietChange = record => {

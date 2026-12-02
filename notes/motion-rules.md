@@ -13,20 +13,17 @@ _READ BEFORE adding or changing any animation, scroll hold, popup or z-index._ (
     `viewSnapshot` ends the eases inside the scroller before it copies it. Folds that slide by overflow use `overflow: clip`, never `hidden` (a scroll container stops a
     sticky child sticking and its margins collapsing).
   - Folds: `foldDetails` keeps `details.wantOpen` only while a slide runs (cleared in every exit, `settle`); `foldTarget(details)` is where a box is heading; set one at
-    once with `setFoldNow(details, open)` (ends its slide), never `details.open = …` while it may slide. `slideSection` reverses a second toggle from the drawn height,
-    gap and fade; App.js `applyCollapsed(only)` leaves a card that is still sliding alone. The Ranked by panel's finish is `afterAnimation`'s, so it runs once.
+    once with `setFoldNow(details, open)` (ends its slide), never `details.open = …` while it may slide. (The sections no longer slide shut: there is no collapsing, the tabs show one at a time.) The Ranked by panel's finish is `afterAnimation`'s, so it runs once.
   - Tooltip lines: Motion.js `openLines(lines)` / `closeLineCopies(copies, place)` (Books' typed preview uses them too), `LINE_TIMING` (250ms ease-out) for a line, the
-    box that holds it (Wanted.js renderItem's preview `growSmoothly(preview, old, LINE_TIMING)`) and `slideWidth`, so the three move together; heights are read before
+    box that holds it (the book tooltips' `openLines`/`closeLines`), so they move together; heights are read before
     any is written.
   - Scroll: one owner at a time in Motion.js (`takeScroll`): `holdScroll(y, root)` and `keepInPlace(selector, redraw, eased, root)` put the scroll back each frame while the
     animations in `root` run (capped), a new hold ends the last, a wheel, touch, key or press lets go (`releaseScroll()` before a scroll of your own). Both return a promise:
     true when the hold ran its course, false when the reader scrolled (a tick's `revealBelow` of the next step waits for it and is skipped then). `.steps-scroll` never
-    scrolls on its own (no inner-scroll branches). Section 4 opened at the page's foot, its column sticking by its bottom, grew upward over the
-    heading just clicked: App.js `pinColumn` holds the column's top (`column_pin`, read by `placeResultsColumn`) while the page glides (a quarter
-    of the way a frame, at most 60px) to where the column sits there by itself, then lets go. Uncheck all and its undo hold the first step whose top shows under the bars (Results.js
-    `readerStep`), not the scroll. Books' mode/view switch holds the Books card's top (`holdPlace`), not the scroll, since the item card above can
+    scrolls on its own (no inner-scroll branches). A tab switch (App.js `showTab`) lets go of any hold (`releaseScroll()`) and puts back that tab's own scroll (`tab_scroll`), at once. Uncheck all and its undo hold the first step whose top shows under the bars (Results.js
+    `readerStep`), not the scroll. Books' mode/view switch holds the Books card's top (`holdPlace`), not the scroll, since the item bar above can
     change with it. Refocusing after Escape (`closeOnOutside`, `closeDetails`, Books' picker) uses `preventScroll`. A change of the window's width
-    keeps what was under the bars at the window's top (App.js `keepPlaceOnResize`, held a few frames, not while the dock's flow height follows the scroll). `revealBelow` and `revealEntry` keep clear of the item bar (`stickyTop()`, Dom.js: `--dock-h`) and of an element's own
+    keeps what was under the bars at the window's top (App.js `keepPlaceOnResize`, held a few frames). `revealBelow` and `revealEntry` keep clear of the sticky bars (`stickyTop()`, Dom.js: `--dock-h`, App.js `placeBars`: the item bar and, on wide windows, the tabs) and of an element's own
     `scroll-margin-top` (a step's: the step hotbar's height, `--hotbar-h` on `#results`, set by `watchHotbar`).
   - Popups: `placeFloating` takes back the popup's own translate/transform (its `pop-in` entrance moved it 4px) before correcting for a containing block. Viewport
     followers (`onViewportChange(fn)`, returns its stop) run together once per animation frame, never for a scroll inside a popup's own box; Tips.js places only the
@@ -38,19 +35,11 @@ _READ BEFORE adding or changing any animation, scroll hold, popup or z-index._ (
     background-position loop (`glint-bar`); all three names are in Dom.js `GLINTS`. `keepGlintsInStep` ignores class changes made only of `GLINT_QUIET` classes (hovers,
     morph frames, drags), since each look costs a style flush. "Show animations" off kills animations and makes transitions take 0s but keeps their delays (hover intent),
     and leaves the glints' `::after` alone (their own switch, and their off-screen pause).
-  - The item card's morph: `flowHeight` never shortens the page below the scroll but never grows the dock to reach it (that fed scroll
-    anchoring into a runaway under Add book's smooth reveal); whenever the dock's flow height changes (`setFlow`), scroll anchoring is off
-    that frame and looked at again the next (a `scrollTo` jumping past the range landed 100px off); part way through, one form takes clicks (`.morph-late` from half way: the bar's, before
-    that the card's; the bar's row lay over the card's slot and a click meant for the item menu went back to the top).
   - Folds: `foldDetails` sets `contain: paint` on the <details> while it slides (Chrome's `overflow: clip` there cuts the painting but not the
     page's length). Collapse all folds the lanes inside a box sliding shut only once it has, and puts the scroll back after measuring the boxes shut.
-  - The item card's morph (Wanted.js `setupItemDock`): each frame reads the page once (`inFrame`/`readPage`: past the sentinel, the page without the dock, the scroll)
-    before writing anything; `clear` runs only when something was styled (`dirty`), classes change by `toggle(name, force)`; the ResizeObserver's `refit` reads only the
-    full form's heights while it is the full card at the same width (marking `geo.stale`, measured in full when the change next starts); `resetDock()` drops a morph's
-    copies before `renderItem` rebuilds the card, which then animates its preview only when the card is neither condensed nor morphing; `syncDock` keeps a glide in
-    progress. Scroll anchoring is off only while the dock's flow height follows the scroll (`<html class="dock-changing">`). Only scrolling input (wheel, a moving finger,
-    scroll keys outside text fields, a press on the page's scroll bar) marks a scroll as the reader's for the settle glide. While the item grid is open in the card, the card
-    is `position: relative; top: auto !important` at every width and `stick` writes no top. `--morph-h` is a registered, non-inherited property.
+  - The item card has no morph and no sticky bar any more: it is the Item tab's panel under the tab bar (App.js `applyTab` hides it on the other tabs), switched with the tab, never
+    with the scroll. The stuck bar (the tabs) lies inside `scroll-padding-top`: their `scroll-margin-top` is negative (`-1 * --dock-h - 8px`), or
+    focusing one of their controls scrolled the page up to "reveal" it. While the item grid is open in the card, the card is `position: relative; top: auto !important`.
   - Books and items: × removes the entry at once and fades a keyless copy where it was (`leaveInGrid`, `cardCopy`); the picker's search redraws only the rows under the
     box (the box stays: IME composition works); the tabs' line rests on inline styles and slides from where it was drawn (read in `renderBooks`, same entry only); an open
     menu keeps its card's height of when it opened but follows the card's top (`placeUnder`); a redraw during "All N reached" closing ends it closed
@@ -67,8 +56,6 @@ _READ BEFORE adding or changing any animation, scroll hold, popup or z-index._ (
     the flying words, the tree's lines) write from it. A new part of a switch registers here, never its own requestAnimationFrame loop or timer.
     The arc takes back the shift it set last frame instead of clearing it to measure (`ownShift`, Dom.js, gives a CSS translate's start). Layers
     are `VIEW_Z` (card frame -3, old copy -2 / 2, panel frame -1, caption 1, clone 2, flyer 3), and every copy laid in the layer starts from `FLYER`.
-  - The item card's scroll range is derived (`dockRange`: what the card gives up between its forms, less `lead`, kept within 80-260px), so the
-    dock's flow height is the same at both ends and Steps from the tall card lands where it should (tested at 375px: 91px, under the 73px bar).
   - Fixed popups that follow an anchor go through Dom.js `follow(el, anchor, { showing, lost, place, ...placeFloating options })`: one viewport
     pass a frame, every anchor read then every popup placed, letting go by itself when it stops showing or its anchor goes (`lost`). The "?"
     bubbles, the Settings panel, the hotbar and ranking tooltips, the conflict chip's tooltip, the cost breakdown and the search's progress use it.
@@ -88,7 +75,7 @@ _READ BEFORE adding or changing any animation, scroll hold, popup or z-index._ (
     timing, min)` is the FLIP every slide uses (cards, chips, round labels, the hotbar ring, the reorders); `revealInView(el, { bottom_el, margin,
     up })` is the one "scroll just enough" (`revealBelow` = up: false; Books `revealEntry`). `foldDetails` rides `easeHeight` (`done` runs only
     when a slide ends by itself; a reversed one or `setFoldNow` leaves the box to what ended it), so a `<details>` has one owner like every box.
-    `slideWidth` has an owner too (`tooltip.width_slide.end()`). `wakeGlints(root)` returns the re-observe its caller runs when its slide ends.
+    `wakeGlints(root)` returns the re-observe its caller runs when its slide ends.
     `holdRepeat` ends on its own pointer's release or the window's blur. Left apart on purpose: the Ranked by panel's fold (it folds margins and
     padding too, with its own reverse), `placeFloating` vs `keepTipInView` (fixed vs absolute), `scrubber`, and Section 2's `morphCard` vs
     Section 4's view switch.

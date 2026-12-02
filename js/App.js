@@ -1,11 +1,11 @@
-// The page: state changes, rendering, collapsing sections, language, saved setups, theme, and start-up.
+// The page: state changes, rendering, the tabs, language, saved setups, theme, and start-up.
 import { clampStepLimit, cleanName, createLogic, editionMetadata, EDITIONS, linkMods, modNames, modsInEffect, sameLevels, withMods, MOD_IDS, MOD_LABELS, enchantmentList } from "./Logic.js";
 import { DEFAULT_LANGUAGE, LANGUAGES, RTL_LANGUAGES, TEXT, loadLanguage, localeOf } from "./Text.js";
 import { setupLanguagePicker } from "./Languages.js";
-import { language, logic, meta, mod_data, nextBookId, setConflictsToggled, setWantedReshaped, setItemMenuOpen, setLanguage, setLogic, setMeta, setModData, state } from "./Store.js";
-import { $, closeDetails, closeOnOutside, copyText, showToast, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, icon, keepGlintsInStep, mcMark, motionOk, readStorage, scrollToView, stickyTop, syncGearIcons, writeStorage } from "./Dom.js";
-import { slideSection } from "./Motion.js";
-import { renderItem, renderPresetsMenu, renderWanted, setupConflictTips, setupItemDock, setupItemMenu } from "./Wanted.js";
+import { language, logic, meta, mod_data, nextBookId, setConflictsToggled, setWantedReshaped, setLanguage, setLogic, setMeta, setModData, state } from "./Store.js";
+import { $, closeDetails, closeOnOutside, copyText, showToast, GLINT_STORAGE_KEY, MOTION_STORAGE_KEY, h, keepGlintsInStep, mcMark, motionOk, readStorage, stickyTop, syncGearIcons, writeStorage } from "./Dom.js";
+import { FOLD_EASING, FOLD_MS, releaseScroll } from "./Motion.js";
+import { confirmReset, renderItem, renderPresetsMenu, renderWanted, setupConflictTips } from "./Wanted.js";
 import { focusPicker, openPicker, renderBooks, setupEntryPopover, markFresh } from "./Books.js";
 import { renderMetrics, setupOrderPanel } from "./Ranking.js";
 import { renderSettings, resultNode, setupOptionsMenu, syncRename } from "./Options.js";
@@ -20,7 +20,7 @@ const MODS_URL = "json/mods/";
 const MODS_VERSION = ""; // deploy sets it to "?v=<commit>" (like Text.js TEXT_VERSION)
 const SAVED_STORAGE_KEY = "enchantment-calculator-saved";
 const LANGUAGE_STORAGE_KEY = "enchantment-calculator-language";
-const COLLAPSED_STORAGE_KEY = "enchantment-calculator-collapsed";
+const TAB_STORAGE_KEY = "enchantment-calculator-tab";
 const THEME_STORAGE_KEY = "enchantment-calculator-theme"; // also read by index.html before the page draws
 const MAX_SETUP_NAME = 100;
 
@@ -30,9 +30,7 @@ export function commit() {
     scheduleCalculation();
 }
 
-// The "Try an example" button: a helmet with every enchantment it takes. The button is
-// under the long item grid, so on a phone the page would be left halfway down the
-// enchantment list: bring section 1's top back into view.
+// The example (the tour loads it; the browser tests' try_example too): boots with every enchantment. Like a first item picked, it goes on to the Enchantments tab.
 export function tryExample() {
     state.item = "boots";
     sanitizeAll();
@@ -41,22 +39,20 @@ export function tryExample() {
     if (!state.allow_incompatible) delete wanted.frost_walker;
     state.wanted = { ...wanted, depth_strider: 3 };
     commit();
-    const section = document.querySelector('[data-section="wanted"]');
-    if (section.getBoundingClientRect().top < 0) scrollToView(section, "start");
+    showTab("wanted");
 }
 
 // Switching item drops the enchantments the new one can't take.
 export function selectItem(item) {
-    // (The grid it was picked from goes; the focus goes on to what comes next, Section 1's search box (else the item's slot), not to the page's top.)
-    const from_grid = document.activeElement?.closest?.(".item-button");
-    setItemMenuOpen(false);
+    // (The first screen's grid goes once an item is picked; the focus goes on to what comes next, Section 1's search box, not to the page's top. The Item tab's own grid stays, and keeps it.)
+    const from_grid = document.activeElement?.closest?.("#wanted .item-button");
     if (state.item === item) renderItem();
     else {
         state.item = item;
         sanitizeAll();
         commit();
     }
-    if (from_grid && !from_grid.isConnected) (document.querySelector("#wanted .wanted-search") || document.querySelector("#item .item-menu-button"))?.focus({ preventScroll: true });
+    if (from_grid && !from_grid.isConnected) document.querySelector("#wanted .wanted-search")?.focus({ preventScroll: true });
 }
 
 // Re-checks every chosen enchantment against the current item and conflict setting.
@@ -202,7 +198,7 @@ export function addBook(type) {
 
 function render() {
     const scroll = scrollY; // redrawn sections are emptied first, which can pull the page up
-    renderSummaries();
+    applyTab();
     renderLanguage();
     renderFeedback();
     renderItem();
@@ -215,116 +211,93 @@ function render() {
     if (scrollY !== scroll) scrollTo(scrollX, scroll);
 }
 
-// ---------- Collapsing sections ----------
-// All three sections close from their heading (the arrow, or anywhere on the heading but its
-// badge), so the results are easier to reach once things are set. Closed sections are
-// remembered in this browser, and their heading says what is chosen inside.
+// ---------- Tabs ----------
+// One part of the page at a time (index.html #tabs): the item, its enchantments, the books, the steps. Over every tab but the item's, the item
+// stays in view as its one-line sticky bar (`.condensed`); on the Item tab it is the full card. The tab shown is kept in this browser, and each
+// tab keeps its own scroll while the page is open. Before an item is picked there are no tabs: the page is the item grid.
+const TABS = ["item", "wanted", "books", "steps"];
+const stored_tab = readStorage(TAB_STORAGE_KEY, "wanted");
+let tab = TABS.includes(stored_tab) ? stored_tab : "wanted";
+const tab_scroll = new Map();
+let tabs_had_item = null; // (whether the last applyTab had an item, null before the first: the first item picked goes on to its enchantments)
 
-// Only a list of section names counts (anything else stored there is ignored).
-const stored_collapsed = readStorage(COLLAPSED_STORAGE_KEY, []);
-let collapsed = new Set(Array.isArray(stored_collapsed) ? stored_collapsed.filter(section => typeof section === "string") : []);
+export function showTab(name) {
+    if (!TABS.includes(name)) return;
+    if (name === tab) { applyTab(); return; }
+    tab_scroll.set(tab, scrollY);
+    tab = name;
+    writeStorage(TAB_STORAGE_KEY, tab);
+    applyTab(true);
+    releaseScroll(); // (a hold on the tab left would put its scroll back)
+    scrollTo(scrollX, tab_scroll.get(tab) ?? 0);
+}
+export const currentTab = () => tab;
 
-function setCollapsed(section, closed) {
-    closed ? collapsed.add(section) : collapsed.delete(section);
-    writeStorage(COLLAPSED_STORAGE_KEY, [...collapsed]);
-    const card = document.querySelector(`.card.collapsible[data-section="${section}"]`);
-    // The results column (900px+) sticks by its bottom once it is taller than the window: opened at the page's foot, it grew upward and took
-    // the heading just clicked off the window's top. It is pinned where it is instead, while the page glides to where the column sits there
-    // by itself (pinColumn).
-    const column = !closed && card.closest(".results-column");
-    const sticky = column && getComputedStyle(column).position === "sticky";
-    const column_top = sticky ? column.getBoundingClientRect().top : 0;
-    slideSection(card, closed, () => applyCollapsed(card));
-    if (sticky) {
-        const body = card.querySelector(":scope > .section-body");
-        const grown = column.getBoundingClientRect().height - body.getBoundingClientRect().height + body.scrollHeight; // (its height once open)
-        if (column_top + grown > innerHeight - COLUMN_GAP_PX) pinColumn(column_top);
+function applyTab(animate_line = false) {
+    const has_item = Boolean(state.item);
+    if (has_item && tabs_had_item === false && tab !== "wanted") { tab = "wanted"; writeStorage(TAB_STORAGE_KEY, tab); }
+    tabs_had_item = has_item;
+    $(".layout").dataset.tab = tab;
+    for (const section of document.querySelectorAll(".layout [data-section]")) section.hidden = has_item ? section.dataset.section !== tab : section.dataset.section !== "wanted";
+    $(".inputs").hidden = has_item && tab !== "wanted" && tab !== "books";
+    $(".results-column").hidden = has_item && tab !== "steps";
+    for (const button of document.querySelectorAll("#tabs .tab")) {
+        const on = button.dataset.tab === tab;
+        button.setAttribute("aria-selected", String(on));
+        button.tabIndex = on ? 0 : -1;
     }
+    $("#item-dock").hidden = !has_item || tab !== "item";
+    placeBars();
+    placeTabLine(animate_line);
 }
 
-// Holds the results column's top at `top` (its sticky top) while the page scrolls up to where its place in the page puts it there (the inputs
-// column beside it starts at the same height), then lets go: the column stays still, only the page beside it moves. The item bar's flow height
-// changes with the scroll, so the goal is read again each frame. A wheel, touch, key or press ends it where it is.
-const PIN_SHARE = 0.25, PIN_MAX_PX = 60, PIN_CAP_MS = 1500; // (a share of the way a frame, never more than PIN_MAX_PX)
-let column_pin = null, unpin = null;
-function pinColumn(top) {
-    unpin?.();
-    column_pin = top;
-    placeResultsColumn();
-    const start = performance.now();
-    let id = 0;
-    const stop = () => {
-        cancelAnimationFrame(id);
-        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) removeEventListener(type, stop, true);
-        unpin = null;
-        column_pin = null;
-        placeResultsColumn();
-    };
-    unpin = stop;
-    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, stop, { capture: true, passive: true });
-    const tick = () => {
-        const goal = Math.max(0, document.querySelector(".inputs").getBoundingClientRect().top + scrollY - top);
-        const left = goal - scrollY;
-        if (Math.abs(left) < 1 || performance.now() - start > PIN_CAP_MS) return stop();
-        const before = scrollY;
-        scrollBy(0, motionOk() ? (Math.abs(left) < 2 ? left : Math.sign(left) * Math.min(PIN_MAX_PX, Math.abs(left) * PIN_SHARE)) : left);
-        if (Math.abs(scrollY - before) < 0.5) return stop(); // (the page's top or foot: nothing more to give)
-        id = requestAnimationFrame(tick);
-    };
-    tick();
+// What sticks at the window's top: on wide windows, the tabs. `--dock-h` is what they cover (the sticky search row and hotbar, `scroll-padding-top`
+// and Dom.js stickyTop keep clear of it); `--tab-bar-h` is the tabs' height (on a phone they run along the window's foot: the page keeps room for
+// them, the toasts sit above). Set only when they change (a custom property on <html> restyles the whole page).
+const PHONE = matchMedia("(max-width: 600px)");
+function placeBars() {
+    const tabs_h = state.item ? $("#tabs").offsetHeight : 0;
+    const values = { "--dock-h": (PHONE.matches ? 0 : tabs_h) + "px", "--tab-bar-h": tabs_h + "px" };
+    const root = document.documentElement.style;
+    for (const [name, value] of Object.entries(values)) if (root.getPropertyValue(name) !== value) root.setProperty(name, value);
 }
 
-// Opens a closed section at once (no slide, so what is scrolled to next is where it will stay): the Item bar's Steps button opens Anvil uses first.
-export function openSection(section) {
-    if (!collapsed.has(section)) return;
-    collapsed.delete(section);
-    writeStorage(COLLAPSED_STORAGE_KEY, [...collapsed]);
-    applyCollapsed();
+// The accent line under the shown tab slides to the tab just chosen, the tab names' colour fading with it (CSS `.tab-label`): the same timing as the
+// book menu's tabs (Books.js entryTabs). Set to where it belongs at once, then animated from where it was drawn (mid-slide too); no slide while the tabs
+// are hidden, on resize or with "Show animations" off.
+function placeTabLine(animate) {
+    const bar = $("#tabs"), line = bar.querySelector(".tab-line"), chosen = bar.querySelector('.tab[aria-selected="true"]');
+    if (!line || !chosen || !chosen.offsetWidth) return;
+    const box = bar.getBoundingClientRect(), drawn = line.getBoundingClientRect(), now = chosen.getBoundingClientRect();
+    const place = p => ({ left: p.left + "px", width: p.width + "px" });
+    const to = { left: now.left - box.left - bar.clientLeft, width: now.width };
+    const from = drawn.width ? { left: drawn.left - box.left - bar.clientLeft, width: drawn.width } : to;
+    Object.assign(line.style, place(to));
+    if (animate && motionOk() && (Math.abs(from.left - to.left) > 0.5 || Math.abs(from.width - to.width) > 0.5)) line.animate([place(from), place(to)], { duration: FOLD_MS, easing: FOLD_EASING });
 }
 
-// `only`: the one card a slide opens or closes. Otherwise every card, but one still sliding keeps its state until its slide ends (opening
-// another section, or a language switch, snapped it shut mid-slide); its labels are still redrawn.
-function applyCollapsed(only = null) {
-    for (const card of only ? [only] : document.querySelectorAll(".card.collapsible")) {
-        const section = card.dataset.section;
-        const closed = collapsed.has(section);
-        const sliding = !only && card.finishSlide;
-        if (!sliding) card.classList.toggle("collapsed", closed);
-        const button = card.querySelector(".collapse-toggle");
-        const title = card.querySelector(".section-title").textContent;
-        button.setAttribute("aria-expanded", String(!closed));
-        button.setAttribute("aria-label", closed ? TEXT.page.expand_label({ section: title }) : TEXT.page.collapse_label({ section: title }));
-        button.title = button.getAttribute("aria-label");
-        if (!sliding) card.querySelector(".section-body").hidden = closed;
-    }
-}
-
-function setupCollapsing() {
-    for (const card of document.querySelectorAll(".card.collapsible")) {
-        const toggle = () => setCollapsed(card.dataset.section, !collapsed.has(card.dataset.section));
-        card.querySelector("h2").addEventListener("click", event => {
-            if (event.target.closest(".info-tip")) return; // the badge and ? have their own bubbles
-            toggle();
-        });
-    }
-    applyCollapsed();
-}
-
-// What each section holds, shown in its heading while it is closed.
-function renderSummaries() {
-    const chosen = enchantmentList(state.wanted);
-    const entries = state.books.reduce((total, book) => total + (book.copies || 1), 0);
-    $("#wanted-summary").textContent = state.item
-        ? TEXT.page.summary_item({ item: logic.itemName(state.item), count: chosen.length })
-        : TEXT.page.summary_none;
-    $("#books-summary").textContent = state.auto_books ? TEXT.page.summary_automatic : TEXT.page.summary_entries({ count: entries });
+function setupTabs() {
+    const buttons = [...document.querySelectorAll("#tabs .tab")];
+    for (const button of buttons) button.addEventListener("click", () => showTab(button.dataset.tab));
+    // Left and Right (Home, End) move along the tabs and show the one reached, as tabs do.
+    $("#tabs").addEventListener("keydown", event => {
+        const at = buttons.indexOf(document.activeElement);
+        if (at < 0) return;
+        const ahead = document.documentElement.dir === "rtl" ? -1 : 1;
+        const step = event.key === "ArrowRight" ? ahead : event.key === "ArrowLeft" ? -ahead : 0;
+        const to = step ? (at + step + buttons.length) % buttons.length : event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : -1;
+        if (to < 0) return;
+        event.preventDefault();
+        buttons[to].focus({ preventScroll: true });
+        showTab(buttons[to].dataset.tab);
+    });
+    new ResizeObserver(() => { placeBars(); placeTabLine(false); }).observe($("#tabs"));
+    PHONE.addEventListener("change", placeBars);
 }
 
 // Section 4's Ranked by card (above the steps, shown once there is an order; its levels and the anvil's wear are by Set level, Results.js orderCost).
 export function renderStepsSummary() {
     const node = resultNode();
-    const uses = node ? logic.collectSteps(node).length : 0;
-    $("#steps-summary").textContent = node ? TEXT.page.summary_steps({ count: uses }) : TEXT.ranking.no_value;
     $("#order").hidden = !node;
     renderBadges();
 }
@@ -421,7 +394,6 @@ async function applyLanguage(code) {
     document.documentElement.lang = localeOf(language);
     document.documentElement.dir = RTL_LANGUAGES.has(language) ? "rtl" : "ltr";
     fillPageText();
-    applyCollapsed(); // the toggles' labels
     return ok && language === code;
 }
 
@@ -437,7 +409,7 @@ async function switchLanguage(code) {
 }
 
 // ---------- Saved setups ----------
-// Setups saved in this browser under a name, from the item card's presets row (+ Save; Wanted.js presetChips) and listed there and on the first
+// Setups saved in this browser under a name, from the header's Presets menu (Save current...; Wanted.js renderPresetsMenu) and listed there and on the first
 // screen. Each is a share link's text; loading one sets its item, enchantments and the game rules they need (edition, mods, Allow conflicts), and the item
 // card says which rules changed (`setupFit`, `applySetup`).
 
@@ -551,7 +523,6 @@ export async function applySetup(setup) {
     if (seq !== link_seq) return null; // another link or setup was opened while its mods loaded: that one wins
     const loaded = readLink(setup.link);
     if (!loaded) return null;
-    setItemMenuOpen(false);
     state.edition = loaded.edition;
     state.rename_to = cleanName(state.rename_to, state.edition);
     syncRename();
@@ -639,8 +610,8 @@ function setupTheme() {
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { syncGearIcons(); renderSettings(); });
 }
 
-// "Start over" (the Item card's button, and the restart icon on its sticky bar): clears the setup,
-// the ticks and every setting kept in this browser (view, collapsed sections, level, theme) so the
+// "Restart" (the header's button): clears the setup,
+// the ticks and every setting kept in this browser (view, the tab shown, level, theme) so the
 // first screen comes back, with its explainer and example. Saved setups and the language stay.
 // Start over keeps what the Settings menu holds and the Dark/Light theme: the Display switches and the theme (kept in this browser) stay in storage, and
 // the game rules (edition, level limit, conflicts, mods), which live in the link the reload drops, cross it in this tab's session storage (`keptRules`,
@@ -738,24 +709,6 @@ function fillPageText() {
 }
 
 
-// The right column (900px+) scrolls with the page, one scrollbar for every section: it sticks under the top (and the Item bar) while it fits the window,
-// and once taller it sticks by its bottom instead, a negative top, so reading down the steps scrolls the page. Set on the column itself, not on
-// <html>: it changes every frame while Section 4 eases, and a custom property on the root restyles the whole page each time.
-const COLUMN_GAP_PX = 16; // (the column's gap from the window's top and bottom; Style.css's fallback for --column-top)
-let results_column = null;
-export function placeResultsColumn() {
-    if (!results_column) return;
-    const dock = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
-    const value = (column_pin ?? Math.min(COLUMN_GAP_PX + dock, innerHeight - results_column.offsetHeight - COLUMN_GAP_PX)) + "px";
-    if (results_column.style.getPropertyValue("--column-top") !== value) results_column.style.setProperty("--column-top", value);
-}
-function setupResultsColumn() {
-    results_column = document.querySelector(".results-column");
-    new ResizeObserver(placeResultsColumn).observe(results_column);
-    addEventListener("resize", placeResultsColumn);
-    placeResultsColumn();
-}
-
 // A change of the window's width (a phone turned) reflows the page: what was at the window's top (under the item bar) stays there. It is noted
 // as the page scrolls (the browser's own anchoring had let the reader's card slide 200px down the turned phone).
 function keepPlaceOnResize() {
@@ -774,9 +727,8 @@ function keepPlaceOnResize() {
         const shift = place.el.getBoundingClientRect().top - place.top;
         if (Math.abs(shift) >= 1) scrollBy(0, shift);
     };
-    // (Not while the item bar's flow height follows the scroll, part way through its change: each scroll moved what is held, and it ran away.)
     const step = () => {
-        if (document.documentElement.classList.contains("dock-changing")) hold = 0; else put();
+        put();
         if (--hold > 0) requestAnimationFrame(step); else { hold = 0; later(); }
     };
     addEventListener("resize", () => {
@@ -835,19 +787,17 @@ async function init() {
     setupTheme();
     setupInfoTip();
     new MutationObserver(renderBadges).observe($("#books-alert"), { childList: true }); // (Books.js draws and clears the alert badge)
-    setupResultsColumn();
     keepPlaceOnResize();
-    setupItemMenu();
+    $("#restart").addEventListener("click", event => confirmReset(event.currentTarget));
     setupMenuClosing($("#presets-menu")); // (the header's Presets menu: Wanted.js renderPresetsMenu)
     $("#presets-menu > summary").addEventListener("click", () => { if (!$("#presets-menu").open) renderPresetsMenu(true); }); // (drawn just before it opens)
     $("#presets-menu > summary").title = TEXT.page.saved_help;
     $("#presets-menu > summary").setAttribute("aria-label", TEXT.wanted.presets); // (its label hides on narrow windows, leaving the star)
-    setupItemDock();
     setupConflictTips();
     setupEntryPopover();
     setupOptionsMenu();
     setupOrderPanel();
-    setupCollapsing();
+    setupTabs();
     render();
     runCalculation();
     offerResetUndo();

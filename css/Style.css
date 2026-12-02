@@ -3,9 +3,6 @@
     src: url("../font/minecraft.woff") format("woff");
     font-display: swap; /* (the page's own font shows its text at once, then swaps in the game font) */
 }
-/* The item card's box height while it changes form (Wanted.js setupItemDock), set on the dock every frame: not inherited, so only what asks for
-   it is restyled (`--morph-h: inherit` where it is used). */
-@property --morph-h { syntax: "<length>"; inherits: false; initial-value: 0px; }
 /* Breakpoints (window): 360, 420, 440, 600, 900, 1100, 1360. Where one rule ends and the next begins at the same place, the ending one stops
    0.02px short of it (`max-width: 1359.98px` against `min-width: 1360px`, `max-width: 600px` against `min-width: 600.02px`), so a zoomed
    window's fractional width falls in one of them, never in neither. (Not the `width < 1360px` range form: Safari before 16.4 ignores it.) */
@@ -17,7 +14,6 @@
     --z-page-tip: 24;  /* a section's popups laid on <body> (the search's progress, a conflict chip's tooltip): just under the item bar */
     --z-dock: 25;      /* the item card / bar, over every section */
     --z-header: 40;    /* the header, whose menus open over the bar */
-    --z-dock-tip: 45;  /* the item card's own preset tooltip, over the bar */
     --z-toast: 60;     /* notices at the window's foot; a dragged line's copy */
     --z-drag: 70;      /* a merge preview's copy while dragging */
     --z-tour: 1000;    /* the guided tour, over everything */
@@ -239,14 +235,12 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 /* Touch: the header's buttons are 40px wide where the row has room (on a phone under 440px they stay 28px so the toolbar keeps to one row). */
 @media (pointer: coarse) and (min-width: 440.02px) { .site-header .header-control { min-width: 40px; } }
 /* Under 441px they are 36px wide (the theme button that once shared the row is in Settings now), reaching 40px from the ::after below. */
-@media (pointer: coarse) and (max-width: 440px) { .site-header :is(.header-control.copy-link, .presets-button, .tour-button, .options-button) { width: 36px; min-width: 36px; } }
+@media (pointer: coarse) and (max-width: 440px) { .site-header :is(.header-control.copy-link, .presets-button, .tour-button, .options-button, .restart-button:not(.armed)) { width: 36px; min-width: 36px; } }
 /* Tablets and small laptops (601-1099px): Tour, Feedback and the theme are their icons, so the title and the toolbar keep to one row. */
 @media (min-width: 600.02px) and (max-width: 1099px) {
-    .tour-label { display: none; }
-    .tour-button { width: 32px; padding: 0; justify-content: center; }
+    .tour-label, .restart-button:not(.armed) .restart-label { display: none; }
+    .tour-button, .restart-button:not(.armed) { width: 32px; padding: 0; justify-content: center; }
 }
-/* From 1360px, with an item, the page is 1500px wide (the item's own column): the header matches, so their edges line up. */
-@media (min-width: 1360px) { body:has(.layout.has-item) .site-header { max-width: 1500px; } }
 /* Phones: the title on its own line, then the toolbar across the full width. */
 @media (max-width: 600px) {
     /* "header." raises these over the general .site-header rules further down. */
@@ -258,14 +252,14 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     #language { margin-left: auto; }
     /* Narrow windows (600px, where Settings becomes its gear): every header button is just its icon (Copy link's label returns while it says
        "Copied"); each keeps its name as its label for screen readers and its hover title. */
-    .header-control.copy-link:not(.copied) .copy-label, .presets-button-label, .tour-label { display: none; }
-    .header-control.copy-link, .presets-button, .tour-button { width: 32px; padding: 0; justify-content: center; }
+    .header-control.copy-link:not(.copied) .copy-label, .presets-button-label, .tour-label, .restart-button:not(.armed) .restart-label { display: none; }
+    .header-control.copy-link, .presets-button, .tour-button, .restart-button:not(.armed) { width: 32px; padding: 0; justify-content: center; }
     .presets-button .fold-chevron, .options-button .fold-chevron { display: none; }
     /* (Icons alone, with no words to show what can be pressed: their edge is the 3:1 one text fields have.) */
     .site-header .header-control { border-color: var(--input-border); }
 }
 @media (max-width: 440px) {
-    .header-control.copy-link, .presets-button, .tour-button { width: 28px; } /* (the header's Copy link, not the share menu's) */
+    .header-control.copy-link, .presets-button, .tour-button, .restart-button:not(.armed) { width: 28px; } /* (the header's Copy link, not the share menu's) */
     /* A little tighter, so the toolbar (with the sun/moon) stays on one row on a 375px phone,
        in Spanish too. */
     header .header-actions { gap: 5px; }
@@ -287,9 +281,9 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    max-width: 1200px;
+    max-width: 900px;
     margin: 0 auto;
-    padding: 8px 16px 40px;
+    padding: 8px 16px 16px; /* (16px under the last section: the graph's section ends that far above the window's foot, Graph.js fit) */
 }
 
 /* Before an item is picked the page is the item grid alone: Books and items, Anvil uses and their skip link are hidden, and section 1 is one centered
@@ -303,13 +297,9 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 
 /* Sections 3 and 4 stack with the same gap as 1-2 (on desktop the column becomes a flex
    column with the same gap, below). */
-.results-column { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; } /* (relative under 900px, so its z-index applies and a popup of Section 4 that opens upward reaches over Books; sticky from 900px) */
+.results-column { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; } /* (relative, so its z-index applies) */
 
 @media (min-width: 900px) {
-    .layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.3fr); align-items: start; }
-    /* One page scrollbar: the right column scrolls with the page. Shorter than the window it sticks under the top; taller, it scrolls with the page
-       until its bottom reaches the window's bottom and sticks there (`--column-top`, a negative top set by App.js setupResultsColumn). */
-    .results-column { position: sticky; top: var(--column-top, 16px); }
     .results-content > .steps-scroll {
         /* Room so the step badges (which sit above each step's border) are not clipped. */
         padding: 10px 4px 2px 0;
@@ -464,98 +454,49 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
    is 460px wide (a container query, so it follows the card, not the window). On the wide
    layout the preview has a fixed width, so longer names never push the controls aside. */
 #wanted, #item { container: wanted / inline-size; }
-.wanted-head { position: relative; display: flex; flex-wrap: wrap; gap: 0 16px; margin-bottom: 4px; }
-.wanted-preview { position: relative; flex: 1 1 100%; min-width: 0; margin-bottom: 12px; }
 /* While its height slides (Motion.js growSmoothly), new lines show as the box opens. */
 .resizing { overflow: clip; } /* (while Motion.js growSmoothly eases its height) */
-.wanted-controls { flex: 1 1 100%; min-width: 0; margin-bottom: 12px; }
 #wanted > .hint { margin: 0 0 10px; }
 
-/* The item (not a section): a floating card beside the sections on wide windows, a sticky bar over them on narrow ones, condensed to one line once the
-   page has scrolled (Wanted.js renderItem, setupItemDock). */
+/* The item (not a section): the Pick an item card, shown under the tabs on the Item tab only (App.js applyTab hides it elsewhere). */
 .layout { position: relative; }
-.dock-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
-.item-dock { grid-column: 1 / -1; position: sticky; top: 0; z-index: var(--z-dock); padding: 8px 0 0; background: linear-gradient(var(--bg) 82%, transparent); }
+.item-dock { grid-column: 1 / -1; padding: 0; } /* (no top padding: the Item tab starts where the other tabs' sections do) */
 .item-dock[hidden] { display: none; }
+/* What the tabs hide (App.js applyTab sets `hidden`; the boxes' own display would win over the browser's). */
+.layout :is(.inputs, .results-column, [data-section])[hidden] { display: none !important; }
+/* The tabs (index.html #tabs): one row of four, stuck at the window's top on wide windows and along its foot on phones. Each: its picture over its name.
+   The accent line under the shown tab slides to the one chosen and its name's colour fades to the accent with it (App.js placeTabLine; the same timing
+   and look as the book menu's Enchantments | Details tabs). On narrow windows only the pictures show. */
+.tab-bar { position: sticky; top: 0; z-index: var(--z-dock); display: flex; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); overflow: hidden; }
+.layout:not(.has-item) .tab-bar { display: none; }
+/* The stuck bar lies inside the page's scroll-padding-top (which is its height): focusing one of its controls (Tab, a click) made the
+   browser scroll the page up to "reveal" it. Its scroll area starts below the padding instead, so it counts as in view where it sticks. */
+.tab-bar, .tab-bar * { scroll-margin-top: calc(-1 * var(--dock-h, 0px) - 8px); }
+.tab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 7px 4px 8px; border: none; background: none; color: var(--text); font: 12px/1.2 var(--font-mc); text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.tab + .tab { border-left: 1px solid var(--border); }
+[dir="rtl"] .tab + .tab { border-left: none; border-right: 1px solid var(--border); }
+.tab-icon { display: block; width: 24px; height: 24px; image-rendering: pixelated; }
+.tab-icon .item-icon { width: 100%; height: 100%; }
+.tab-label { transition: color 360ms cubic-bezier(0.25, 0.8, 0.25, 1); } /* (Motion.js FOLD_MS and FOLD_EASING) */
+.tab:hover { background: var(--surface-alt); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.tab[aria-selected="true"] .tab-label { color: var(--accent-text); }
+.tab-line { position: absolute; bottom: 0; height: 3px; background: var(--accent); pointer-events: none; }
+@media (max-width: 600px) {
+    .tab-bar { position: fixed; left: 0; right: 0; bottom: 0; top: auto; border-radius: 0; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+    .tab-line { bottom: auto; top: 0; }
+    .layout.has-item { padding-bottom: calc(var(--tab-bar-h, 60px) + 16px); }
+    body:has(.layout.has-item) .toast { bottom: calc(var(--tab-bar-h, 60px) + 16px); }
+}
+/* Narrow windows: the names (Enchantments is too long for one line) give way to the pictures; each tab keeps its name for screen readers and as its hover title. */
+@media (max-width: 480px) {
+    .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .tab { padding: 10px 4px; }
+}
 #item { padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
-.item-mini { display: none; align-items: center; gap: 10px; min-width: 0; cursor: pointer; border-radius: 4px; overflow: clip; overflow-clip-margin: 4px; } /* (the cost line slides in from under its edge while the name's box narrows; the margin keeps the focus ring) */
-.item-mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.item-mini .mc-slot { flex: none; }
-/* The bar's name and enchantments sit in the game's tooltip, like the tall card's. */
-.mini-text, .tip-frame { background: var(--mc-tooltip-bg); outline: 2px solid var(--mc-tooltip-edge); outline-offset: -3px; border: 1px solid var(--mc-tooltip-border); text-shadow: 1px 1px 0 var(--mc-text-shadow); }
-.mini-text { flex: 1 1 auto; min-width: 0; overflow: hidden; padding: 3px 7px; }
-.mini-name { font-family: var(--font-mc); font-weight: normal; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Very narrow: the bar keeps the name and the way to the steps; the cost is in the receipt below. */
-@media (max-width: 439.98px) { .item-dock:not(.cost-probe) .item-mini .cost-line { display: none; } } /* (.cost-probe: shown just while the morph measures where it would go) */ /* (below this the name had no room left: a sliver) */
-.mini-list { font-family: var(--font-mc); font-size: 12px; color: var(--mc-gray); overflow: hidden; white-space: nowrap; -webkit-mask-image: var(--caption-fade); mask-image: var(--caption-fade); } /* fades out at the right instead of "…" (the morph uses the same fade, Wanted.js setupItemDock) */
-.mini-ench.curse, .mini-ench.curse + .mini-sep { color: var(--mc-red); text-shadow: 1px 1px 0 var(--mc-red-shadow); } /* (a curse's comma is red too, as in the Tree's tooltips) */
-.item-mini .cost-line { flex: none; margin: 0; }
-.item-mini .cost-line.idle { display: none; } /* (no cost yet, nothing chosen: it would take the bar's whole width) */
-.item-mini .cost-line-text { color: var(--mc-green); text-shadow: var(--step-cost-shadow); font-family: var(--font-mc); } /* (on the light page in the light theme: the step cost's halo) */ /* the tooltip's green */
-/* (screen only: on paper the item is always the full card, never the condensed bar) */
-@media screen and (max-width: 1359.98px) {
-    /* The item bar condenses and grows inside its dock (the dock keeps the full card's height), so only the dock is kept out of scroll anchoring:
-       anchoring stays on for the rest of the page, so a section opening above the reader doesn't push their content off the screen. */
-    .item-dock { overflow-anchor: none; } /* (the whole of its inside with it) */
-    /* The dock's height in the page's flow follows the scroll while the card changes form (Wanted.js flowHeight): the browser must not "correct" the scroll for what moves. */
-    .dock-changing .layout { overflow-anchor: none; } /* (only while it does: Wanted.js setupItemDock `anchoring`) */
-    .item-dock.condensed { background: none; }
-    .item-dock.condensed #item { padding: 8px 14px; pointer-events: auto; }
-    .item-dock.condensed #item > .wanted-head, .item-dock.condensed #item > .item-heading, .item-dock.condensed #item > .item-foot { display: none; }
-    .item-dock:is(.condensed, .morphing) .item-mini-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .item-dock:is(.condensed, .morphing) .item-mini-row > .item-mini { flex: 1; min-width: 0; }
-    .item-dock:is(.condensed, .morphing) :is(.mini-reset, .mini-steps) { display: inline-flex; }
-    .item-dock.condensed .item-mini { display: flex; }
-    /* A slow search's progress along the condensed bar's bottom edge, in the game's XP-bar look (Calc.js: `--search-share`, `.on`); it fades in and out. */
-    .item-dock.condensed #item { position: relative; }
-    .item-dock.condensed .mini-xp { position: absolute; left: 14px; right: 14px; bottom: -1px; height: 5px; display: block; border: 1px solid var(--mc-black); border-radius: 1px; background: var(--mc-xp-track); overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 0.25s 0.3s; } /* (it goes after a beat, so a finished search shows full) */
-    .item-dock.condensed .mini-xp.on { opacity: 1; pointer-events: auto; transition-delay: 0s; }
-    .item-dock.condensed .mini-xp::after { content: ""; position: absolute; inset: -4px 0; } /* (a taller hover target) */
-    .item-dock.condensed .mini-xp > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--search-share, 0) * 100%); background: linear-gradient(var(--mc-green-light), var(--mc-green) 60%, var(--mc-green-deep)); } /* (drawn straight from the share, as the badge's ring: an eased width lagged behind) */
-    /* Between the two forms (Wanted.js setupItemDock): the full card stays laid out, its box drawn by ::before at --morph-h, the bar's row laid over it
-       where it will be, and the dock clipped to the box; clicks pass through the dock's empty part. */
-    .item-dock.condensed, .item-dock.morphing { pointer-events: none; }
-    .item-dock.morphing { background: none; clip-path: inset(0 0 calc(100% - var(--morph-h) - 8px) 0); }
-    /* (--morph-h changes every frame: registered as not inherited, at the top of this file, it restyles only the dock, the card and its box,
-       which take it explicitly, not everything in the card.) */
-    .item-dock.morphing #item, .item-dock.morphing #item::before { --morph-h: inherit; }
-    /* What travels each frame by a transform gets a layer of its own, so a frame moves layers instead of painting the card again. */
-    .item-dock.morphing :is(.morph-flyer, .morph-travel, .item-menu-button) { will-change: transform, opacity; }
-    /* The flyers and the bar's enchantment row reach past the window's right edge mid-morph. A clip-path hides them but they still widen the
-       page, and iPhone Safari then zooms the page out to fit (and the zoom changes the layout the morph measures, so it skipped back and
-       forth). `overflow-x: clip` takes them out of the page's width (it is not a scroll box, so the sticky bar keeps working). */
-    .item-dock.morphing, .item-dock.condensed { overflow-x: clip; }
-    .item-dock.morphing #item { pointer-events: auto; position: relative; isolation: isolate; background: none; border-color: transparent; }
-    .item-dock.morphing #item::before { content: ""; position: absolute; z-index: -1; left: -1px; right: -1px; top: -1px; height: var(--morph-h); box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
-    .item-dock.morphing .item-mini-row { position: absolute; left: var(--mini-x); top: var(--mini-y); width: var(--mini-w); }
-    .item-dock.morphing .item-mini-row > .item-mini { display: flex; }
-    /* (Part way, one form takes clicks: the card's until half way, then the bar's; Wanted.js setupItemDock `morph-late`.) */
-    .item-dock.morphing:not(.morph-late) .item-mini-row, .item-dock.morphing.morph-late #item > :not(.item-mini-row) { pointer-events: none; }
-    /* The tooltip's box morphs into the bar's (Wanted.js makeFlyers: one .tip-frame between the two, whose own boxes are hidden meanwhile). */
-    .item-dock.morphing :is(.tip-frame, .morph-frame) { position: absolute; z-index: 0; box-sizing: border-box; pointer-events: none; }
-    .item-dock.morphing .wanted-preview .mc-tooltip, .item-dock.morphing .mini-text { background: none; outline-color: transparent; border-color: transparent; }
-    .item-dock.morphing .wanted-preview .mc-tooltip, .item-dock.morphing .item-mini-row { z-index: 1; }
-    .item-dock.morphing .morph-flyer { position: absolute; z-index: 1; margin: 0; white-space: nowrap; pointer-events: none; }
-    .item-dock.morphing .morph-travel { position: relative; z-index: 1; border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
-}
-/* A wide item card (900 to 1359px, a bar over the sections): the item on the left, the name box and presets in a column beside it. The floating card
-   (1360px+, 272px) and phones are narrower and keep the stack. */
-@container wanted (min-width: 640px) {
-    #item > .wanted-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 24px; }
-    #item > .wanted-head > .wanted-preview { grid-column: 1; grid-row: 1 / span 2; margin-bottom: 4px; }
-    #item > .wanted-head > .anvil-name { grid-column: 2; grid-row: 1; max-width: 360px; }
-    #item > .wanted-head > .wanted-controls { grid-column: 2; grid-row: 2; margin-bottom: 4px; }
-}
-/* From 1360px the item is a card of its own, floating at the left of the sections (a third column that sticks). */
-@media (min-width: 1360px) {
-    .layout.has-item { grid-template-columns: 272px minmax(0, 1.15fr) minmax(0, 1.3fr); max-width: 1500px; }
-    .item-dock { grid-column: auto; top: 16px; align-self: start; padding: 0; background: none; }
-    #item { border-color: var(--border-strong); box-shadow: var(--shadow-pop); }
-    .item-dock .item-menu { width: 440px; }
-}
-
-/* The slot is the item menu's button: a caret in its corner, a purple ring on hover. */
-.item-menu-button, .entry-slot {
+#item > .anvil-name { box-sizing: border-box; max-width: 360px; margin: 0 0 14px; }
+/* The slot of a book or item card is a button: no frame of its own, a purple ring on hover. */
+.entry-slot {
     position: relative;
     flex: none;
     padding: 0;
@@ -564,27 +505,10 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     cursor: pointer;
     border-radius: 2px;
 }
-.item-menu-button:hover .mc-slot, .menu-open .item-menu-button .mc-slot, .entry-slot:hover .mc-slot { box-shadow: 0 0 0 2px var(--accent); }
-.item-menu-button:focus-visible, .entry-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.item-menu-caret {
-    position: absolute;
-    right: -5px;
-    bottom: -5px;
-    width: 18px;
-    height: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 11px;
-    line-height: 1;
-    box-shadow: var(--shadow-chip);
-}
-.item-menu-caret .fold-chevron { --chev-size: 6px; --chev-line: 1.5px; transform: translateY(-1px) rotate(45deg); } /* the page's chevron: down while closed */
-.menu-open .item-menu-caret .fold-chevron { transform: translateY(1px) rotate(-135deg); } /* up while the menu is open, as a dropdown's */
-.item-menu, .entry-popover {
+.entry-slot:hover .mc-slot { box-shadow: 0 0 0 2px var(--accent); }
+.entry-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* (the item menu, below, is in the card's flow with no frame of its own) */
+.entry-popover {
     position: absolute;
     left: 0;
     z-index: 20;
@@ -593,41 +517,15 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     background: var(--surface);
     box-shadow: var(--shadow-pop);
 }
-.item-menu {
-    top: 56px; /* under the slot (the preview starts at the slot) */
-    width: min(440px, 100%);
-    padding: 10px;
-}
-/* On phones the grid opens in the card's flow, full width, so its buttons stay big. */
-@media (max-width: 600px) {
-    .item-menu { position: static; width: auto; margin: 10px 0 0; box-shadow: none; } /* (under the preview, its last child) */
-}
-/* A short window (a phone on its side) and wide enough: a wider grid, so its rows (fewer) fit the height instead of running far below it. */
-@media (max-height: 500px) and (min-width: 600.02px) and (max-width: 1359.98px) { .item-menu { width: min(760px, calc(100vw - 48px)); } }
-.anvil-cell.preview { flex-direction: row; align-items: flex-start; gap: 10px; }
-.anvil-cell.preview .mc-tooltip { width: auto; flex: 0 1 auto; min-width: 0; }
+/* The item menu: every item, always shown in the Pick an item card (no popup, no frame). */
+.item-menu { margin: 0; }
 
-/* Presets: a small label, then the choices (wrapping). */
-.presets { margin-bottom: 10px; }
+/* Presets (the first screen's Your saved setups): a small label. */
 .presets-label { margin-bottom: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
-/* The Presets row and Your saved setups fold from their label (Wanted.js presetsFold): the page's chevron before it, right when closed, down when open. */
+/* Your saved setups fold from their label (Wanted.js presetsFold): the page's chevron before it, right when closed, down when open. */
 .presets-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 0; border: none; background: none; cursor: pointer; font-family: inherit; }
 .presets-toggle:hover, .presets-toggle:focus-visible { color: var(--text); }
 .presets-toggle .fold-chevron { --chev-size: 5px; }
-.preset-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.preset {
-    height: 26px;
-    padding: 0 11px;
-    border: 1px solid var(--border-strong);
-    border-radius: 13px;
-    background: transparent;
-    color: var(--text-secondary);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-}
-.preset:hover { border-color: var(--accent); color: var(--accent-text); }
-.preset.selected { background: var(--accent-bg); border-color: var(--accent); color: var(--accent-text); }
 
 /* One row, as a grid so every row lines up: the name (game font; curses red) with what it
    does under it, the rough cost once chosen, the level bar, and a × that clears it. A chosen
@@ -1499,14 +1397,14 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 
 /* Small controls keep their look but get a hit area of at least 24px (40px on touch
    screens), from an invisible ::after around them. */
-:is(.info-tip-button, .rule-switch, .ench-clear), .anvil-cost.has-breakdown, :is(.collapse-toggle, .step-fold, .step-reset) { position: relative; }
+:is(.info-tip-button, .rule-switch, .ench-clear), .anvil-cost.has-breakdown, :is(.step-fold, .step-reset) { position: relative; }
 :is(.info-tip-button, .rule-switch, .ench-clear)::after, .anvil-cost.has-breakdown::after { content: ""; position: absolute; inset: -4px; }
 .anvil-cost.has-breakdown::after { inset: -4px -2px; }
 /* (Their touch sizes are with the others, under "Touch screens: hit areas" near the end; see also the progress segments and .entry-line below.) */
 @media (pointer: coarse) {
     .info-tip-button::after { inset: -11px; }
     .rule-switch::after { inset: -10px -4px; }
-    :is(.collapse-toggle, .step-fold, .step-reset)::after { content: ""; position: absolute; inset: -8px; }
+    :is(.step-fold, .step-reset)::after { content: ""; position: absolute; inset: -8px; }
     .tree-line .step-fold::after { right: 0; } /* (the Tree's chevron ends its line: reaching past it, the hit area made the tree 8px wider than its box, so it scrolled sideways) */
     .anvil-step .step-fold::after { right: 0; } /* (the same at a step head's right end: it made the steps' box 1px wider than itself on phones) */
     .anvil-cost.has-breakdown::after { inset: -10px -4px; }
@@ -1523,7 +1421,6 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
     border-radius: 6px;
     background: var(--mc-black);
 }
-.wanted-head > .anvil-name { flex: 1 1 100%; box-sizing: border-box; min-width: 0; max-width: none; margin-bottom: 10px; } /* the anvil's name bar, at the top of the item card */
 .anvil-name:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
 .anvil-name-input {
     flex: 1;
@@ -1675,24 +1572,11 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
    instead of being squeezed against the right side of the screen. */
 .card h2 { position: relative; }
 
-/* Collapsible sections: the heading opens and closes the section. */
-.card.collapsible > h2 { cursor: pointer; user-select: none; min-width: 0; }
-/* The title may wrap when a long one (Spanish, on a 320px phone) would push the arrow out. */
-.card.collapsible .step-badge { flex: none; }
-.card.collapsible .section-title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.card.collapsed > h2 { margin-bottom: 0; }
-.section-summary {
-    display: none;
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font: 13px/1.4 system-ui, sans-serif;
-    color: var(--text-secondary);
-}
-.card.collapsed .section-summary { display: block; }
-.collapse-toggle, .step-fold {
+/* A section's heading: its badge and title (the title may wrap: a long one, in Spanish on a 320px phone). */
+.card[data-section] > h2 { min-width: 0; }
+.card[data-section] .step-badge { flex: none; }
+.card[data-section] .section-title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.step-fold {
     flex: none;
     width: 26px;
     height: 26px;
@@ -1701,15 +1585,9 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     background: none;
     cursor: pointer;
 }
-.collapse-toggle {
-    margin-left: auto;
-    border-radius: var(--radius);
-    color: var(--text-secondary);
-}
 /* One fold marker for the whole page: a chevron pointing right when closed and down when open, always before the label it folds (a
-   summary, a round) or at the end of the line it folds (a section's heading, a step's head, the coverage chip). Bigger for a section (8px),
-   then a box (6px), then a group or step (5px). */
-:is(.collapse-toggle, .step-fold, .round-toggle, :is(.mod-section, .fold-box, .group-fold, .step-words) > summary)::before,
+   summary, a round) or at the end of the line it folds (a step's head, the coverage chip). Bigger for a box (6px) than a group or step (5px). */
+:is(.step-fold, .round-toggle, :is(.mod-section, .fold-box, .group-fold, .step-words) > summary)::before,
 .fold-chevron {
     content: "";
     display: inline-block;
@@ -1722,20 +1600,16 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     transform: rotate(-45deg);
     transition: transform 0.15s;
 }
-.collapse-toggle { --chev-size: 8px; --chev-line: 2px; }
 :is(.mod-section, .fold-box) > summary { --chev-size: 6px; --chev-line: 2px; }
 /* Open: down. */
-.card:not(.collapsed):not(.closing) .collapse-toggle::before,
 .step-fold[aria-expanded="true"]::before, .round-toggle[aria-expanded="true"]::before, [aria-expanded="true"] > .fold-chevron,
 :is(.mod-section, .fold-box, .group-fold, .step-words)[open] > summary::before { transform: rotate(45deg); }
 /* Right to left: closed points left. */
-[dir="rtl"] :is(.collapse-toggle, .step-fold, .round-toggle, :is(.mod-section, .fold-box, .group-fold, .step-words) > summary)::before,
+[dir="rtl"] :is(.step-fold, .round-toggle, :is(.mod-section, .fold-box, .group-fold, .step-words) > summary)::before,
 [dir="rtl"] .fold-chevron { transform: rotate(135deg); }
-[dir="rtl"] .card:not(.collapsed):not(.closing) .collapse-toggle::before,
 [dir="rtl"] :is(.step-fold, .round-toggle)[aria-expanded="true"]::before, [dir="rtl"] [aria-expanded="true"] > .fold-chevron,
 [dir="rtl"] :is(.mod-section, .fold-box, .group-fold, .step-words)[open] > summary::before { transform: rotate(45deg); }
 [dir="rtl"] .ench-group.folded > .group-toggle::before { transform: rotate(135deg); }
-.collapse-toggle:hover, .collapse-toggle:focus-visible { background: var(--surface-alt); color: var(--text); }
 .info-tip.alert { position: static; }
 .info-tip.alert .info-tip-bubble { max-width: min(320px, 100%); }
 .info-tip.alert:hover .info-tip-bubble, .info-tip.alert.open .info-tip-bubble { display: grid; gap: 10px; }
@@ -2113,23 +1987,13 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     background: var(--surface);
     box-shadow: var(--shadow-menu);
 }
-/* Saved setups (Wanted.js presetChips, savedList): ★ chips after the game's presets, "+ Save" and "More saved (n)", the name box under the row,
-   the lists (other items' setups under the row, all of them on the first screen) and the note of what a loaded setup left out. */
+/* Saved setups (Wanted.js savedList): the lists (all of them in the header's Presets menu and on the first screen), the name box and the note of what a loaded setup left out. */
 /* Remove all, beside the fold toggle in section 2's search row. */
 .clear-all .clear-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .clear-all:disabled { opacity: 0.4; cursor: default; }
-.saved-chip { display: inline-flex; align-items: stretch; }
-.saved-chip > .preset.mine { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none; }
-.saved-chip-x { padding: 0 7px; border: 1px solid var(--border-strong); border-left: 1px solid var(--border); border-radius: 0 13px 13px 0; background: none; color: var(--text-muted); font: 13px/1 system-ui, sans-serif; cursor: pointer; }
-.saved-chip.selected > .saved-chip-x { border-left-color: var(--accent); } /* (only the line beside the name: the rest of the × keeps the plain outline) */
-.saved-chip > .preset.mine:is(:hover, :focus-visible) + .saved-chip-x { border-left-color: var(--accent); } /* (the line between name and × is the ×'s left edge: it joins the name's outline) */
-.saved-chip-x:hover, .saved-chip-x:focus-visible, .saved-chip.selected > .saved-chip-x:is(:hover, :focus-visible) { color: var(--danger-text); border-color: var(--danger-text); } /* (also on a selected preset, whose × is otherwise ringed in the accent) */
-.preset.add { color: var(--text-muted); }
-.preset.add:disabled { opacity: 0.5; cursor: not-allowed; } /* (no enchantment chosen: nothing to save) */
 .saved-warning { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding: 6px 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-bg); color: var(--accent-text); font-size: 12px; } /* (a note of the rules a loaded setup changed) */
 .saved-warning > span { flex: 1; min-width: 0; }
 .saved-warning-x { flex: none; padding: 0 4px; border: none; background: none; color: inherit; font: 15px/1 system-ui, sans-serif; cursor: pointer; }
-.compare-warn { margin-top: 4px; max-width: 260px; color: var(--mc-gray); font: 11px/1.3 system-ui, sans-serif; white-space: normal; }
 .saved-form { display: flex; gap: 6px; margin-top: 8px; }
 .saved-form-error { margin: 4px 0 0; color: var(--danger-text); font-size: 12px; }
 .saved-form .rename-input[aria-invalid="true"] { border-color: var(--danger-text); }
@@ -2415,10 +2279,8 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
         color-scheme: light;
     }
     .print-only { display: block; margin: 0 0 10px; font-weight: 600; }
-    /* The item card in full and in the flow, whatever the screen was showing (the condensed sticky bar on a phone keeps an inline height). */
-    .item-dock { position: static !important; height: auto !important; background: none; }
     body { font-size: 12px; }
-    .inputs, .collapse-toggle, .section-summary,
+    .inputs, .tab-bar,
     .header-actions, .order, .options-menu, .info-tip, .result-tools, .progress,
     .step-node input, .step-fold, .step-summary, .step-reset,
     .tree-step input, .mc-slot.glint::after, .tree-slot.glint::after,
@@ -2434,9 +2296,9 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     .tree-node.folded > .tree-children { display: block !important; }
     .site-header { padding: 0 0 8px; }
     .layout { display: block; padding: 0; max-width: none; }
-    /* Sections 3 and 4 print, even if they were closed. */
+    /* Section 4 prints, whatever tab is shown. */
     .results-column > .card { border: none; padding: 0; margin-bottom: 8px; }
-    .results-column .section-body { display: block !important; }
+    .results-column[hidden], .results-column > .card[hidden] { display: block !important; }
     .results-column { position: static; max-height: none; overflow: visible; display: block; }
     .results-card { max-height: none; overflow: visible; border: none; padding: 0; display: block; }
     .steps-scroll { overflow: visible !important; max-height: none !important; }
@@ -2457,42 +2319,13 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 
 /* Small phones: headings a little smaller, so "Usos del yunque" with its pill and arrow stays on two lines at most. */
 @media (max-width: 440px) {
-    .card.collapsible h2 { font-size: 14px; gap: 6px; }
+    .card[data-section] > h2 { font-size: 14px; gap: 6px; }
 }
 
-/* Start over, at the foot of the page. */
-/* Start over: a quiet button at the foot of the Item card, and a restart icon at the left of its sticky bar. */
+/* The Pick an item heading. */
 .item-heading { display: flex; align-items: center; }
-/* (From 1360px the item card stands beside the sections: its heading on their headings' line, as tall as theirs with its toggle.) */
-@media (min-width: 1360px) { .layout.has-item .item-heading { margin-top: 4px; min-height: 26px; } }
-.item-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-/* The tall card's way down to the steps, beside Start over (the condensed bar has its own; they travel into each other, Wanted.js setupItemDock). */
-.item-foot .foot-steps { display: inline-flex; height: auto; min-height: 26px; }
-.item-foot .reset-button { font: 400 12px var(--font-ui); }
-.item-mini-row { display: contents; }
-.mini-xp { display: none; } /* (only on the condensed bar) */
-.mini-reset { display: none; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text-secondary); cursor: pointer; }
-.mini-reset:hover, .mini-reset:focus-visible { color: var(--text); border-color: var(--accent); }
-.mini-reset .reset-icon { width: 16px; height: 16px; }
-/* The condensed bar's way down to the steps (Anvil uses), at its right. */
-.mini-steps { display: none; flex: none; align-items: center; height: 32px; padding: 0 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-bg); color: var(--accent-text); font: 600 12px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
-.mini-steps:hover, .mini-steps:focus-visible { border-color: var(--accent-text); }
-@media (pointer: coarse) { .mini-steps, .mini-reset { height: 40px; } }
 .reset-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-/* Section 1: the XP orb and total levels under the preview; the tooltip a preset shows. */
-/* The cost line is as wide as its words and so can widen a tooltip of one short line ("Legacy" over "2 Levels"); folded away
-   (.idle) it takes no width. fillCostMeter slides the tooltip's width when the words change. */
-.cost-line { position: relative; display: flex; align-items: center; gap: 5px; margin-top: 4px; white-space: nowrap; transition: opacity 0.2s; } /* (relative: the old words' copy rolls out over it, Wanted.js flipWords) */
-.cost-line.idle { width: 0; min-width: 100%; height: 0; margin: 0; overflow: hidden; opacity: 0; }
-.cost-line-orb { width: 14px; height: 14px; image-rendering: pixelated; }
-.cost-line-text { color: var(--mc-green); }
-.cost-line.none .cost-line-orb { filter: grayscale(1); opacity: 0.5; }
-.cost-line.none .cost-line-text { color: var(--mc-gray); }
-.presets { position: relative; }
-.compare-tip { position: fixed; z-index: var(--z-dock-tip); width: auto; min-width: 120px; padding: 4px 8px; white-space: nowrap; pointer-events: none; }
-.mc-ench.removed { color: var(--mc-red); text-decoration: line-through; text-shadow: 1px 1px 0 var(--mc-red-shadow); }
-.mc-ench.removed::before { content: "- "; text-decoration: none; display: inline-block; }
 
 /* Section 2: the copies button on a slot, the prior work track, the coverage ring, the slots
    view and the drag previews. */
@@ -2528,7 +2361,7 @@ button.entry-tab:focus-visible { outline: 2px solid var(--accent); outline-offse
 [dir="rtl"] :is(.anvil-row, .item-dock, .tree) { direction: ltr; }
 /* The line icons (Dom.js ICON): 14px in the small buttons, 16px in the menu's foot and toolbars. */
 .line-icon { display: block; width: 14px; height: 14px; flex: none; }
-:is(.foot-icon, .icon-btn, .mini-reset) .line-icon { width: 16px; height: 16px; }
+:is(.foot-icon, .icon-btn) .line-icon { width: 16px; height: 16px; }
 .entry-card.opens-menu { cursor: pointer; }
 /* Settings' Feedback section: one button, at the start of its row. */
 .settings-feedback { justify-self: start; }
@@ -2538,8 +2371,8 @@ button.entry-tab:focus-visible { outline: 2px solid var(--accent); outline-offse
 /* The page couldn't start (App.js bootFailed): the message and a Reload button, alone in the layout. */
 .boot-failed { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 24px 0; }
 .boot-failed p { margin: 0; }
-/* Start over, armed by a first click (Wanted.js confirmReset): the warning colours until it is clicked again or a few seconds pass. */
-.reset-button.armed, .mini-reset.armed { border-color: var(--warning-text); background: var(--warning-bg); color: var(--warning-text); }
+/* Restart, armed by a first click (Wanted.js confirmReset): the warning colours until it is clicked again or a few seconds pass. */
+.header-control.restart-button.armed { border-color: var(--warning-text); background: var(--warning-bg); color: var(--warning-text); }
 .slot-cell-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } /* (Automatic's shelf slots are focusable: they need a visible focus) */
 .limit-slider:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Prior work: the tooltip's last line, in the game's gray (as its "Repair cost"); in the List view, after the enchantments. */
@@ -2857,7 +2690,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .graph-canvas.focus .graph-node { opacity: 0.25; }
 .graph-canvas.focus .graph-node.self, .graph-canvas.focus .graph-node.near { opacity: 1; }
 .graph-canvas.focus .graph-node.self circle.graph-dot { stroke: var(--text); stroke-width: 2.5; }
-.graph-caption { margin-top: 6px; padding: 0 6px; min-height: 2.6em; font-size: 12px; color: var(--text-secondary); } /* (inset to the canvas box's rounded corner) */
+.graph-caption { margin-top: 6px; padding: 0 6px; height: 5.4em; overflow-y: auto; font-size: 12px; color: var(--text-secondary); } /* (inset to the canvas box's rounded corner) */
 .graph-cap-name { font-family: var(--font-mc); font-weight: normal; color: var(--text); }
 /* The legend: what the marks mean. */
 .graph-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 6px 0; font-size: 11px; color: var(--text-secondary); }
@@ -2984,7 +2817,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 /* One small-button look (ghost): no fill, a subtle border, one height/radius/size, accent on hover and focus.
    Start over, Try an example, See the order, Show N done steps, and every other small text button.
    The primary Done/Raise buttons, the header controls and the true chips (presets, coverage, cost) keep their own looks. */
-.btn.small:not(.primary), .btn.example, .reset-button, .show-done {
+.btn.small:not(.primary), .btn.example, .show-done {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     height: 26px; padding: 0 10px; box-sizing: border-box;
     border: 1px solid var(--border); border-radius: var(--radius);
@@ -2993,8 +2826,8 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     text-decoration: none; white-space: nowrap; cursor: pointer;
 }
 .btn.small:not(.primary):not(:disabled):active { box-shadow: none; transform: none; }
-.btn.small:not(.primary):hover, .btn.example:hover, .reset-button:hover, .show-done:hover,
-.btn.small:not(.primary):focus-visible, .btn.example:focus-visible, .reset-button:focus-visible, .show-done:focus-visible {
+.btn.small:not(.primary):hover, .btn.example:hover, .show-done:hover,
+.btn.small:not(.primary):focus-visible, .btn.example:focus-visible, .show-done:focus-visible {
     background: transparent; color: var(--accent-text); border-color: var(--accent);
 }
 .show-done { display: flex; width: max-content; }
@@ -3035,11 +2868,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
    the places their scripts give them are kept). They close at once. The motion switch and reduced motion turn it off with every animation. */
 @keyframes pop-in { from { opacity: 0; translate: 0 -4px; } }
 .presets-menu[open] > .presets-panel, .options-menu[open] > .options-panel, .language-panel:not([hidden]),
-.has-breakdown.open .cost-breakdown, .compare-tip { animation: pop-in 0.14s ease-out; }
-/* While the item grid is open in the card, the card scrolls with the page instead of sticking (and never condenses: Wanted.js setupItemDock),
-   so every item can be reached however tall the grid is. */
-.item-dock:has(.wanted-head.menu-open) { position: relative; top: auto !important; } /* (!important: over the inline top the bar sticks by; at every width: beside the sections, a sticky card left the grid's last rows out of reach) */
-
+.has-breakdown.open .cost-breakdown { animation: pop-in 0.14s ease-out; }
 /* Steps view: the "+" and the arrow line up with the slots' middles (past the 10px "Left slot" label and its 6px gap), and the arrow's glyph
    is on the "+"'s line; the cost sits under the arrow (wide) or beside it (narrow), never moving the glyph. */
 .timeline:not(.slots-mode) .anvil-row > .anvil-op { margin-top: 16px; }
@@ -3089,10 +2918,10 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     .round-label, .group-fold > summary, .ench-group-label, .picker-head, .presets-label, .presets-menu-title, .language-heading, .options-panel-title, .cluster-label,
     .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge { font-size: 12px; }
     .cell-label, .round-label .info-tip-button { font-size: 11px; }
-    /* The item card's small buttons (26px tall: preset chips and their ×, + Save, Start over, Steps, a saved setup's ×, Try an example) reach 40px from an
+    /* The item card's small buttons (26px tall: preset chips and their ×, + Save, Start over, a saved setup's ×, Try an example) reach 40px from an
        invisible ::after, up and down only, so neighbours in a row never overlap. */
-    :is(.preset, .saved-chip-x, .reset-button, .foot-steps, .saved-delete, .btn.example) { position: relative; }
-    :is(.preset, .saved-chip-x, .reset-button, .foot-steps, .saved-delete, .btn.example)::after { content: ""; position: absolute; inset: -7px 0; }
+    :is(.saved-delete, .btn.example) { position: relative; }
+    :is(.saved-delete, .btn.example)::after { content: ""; position: absolute; inset: -7px 0; }
     /* Section 4: the ranking arrows, the round labels, Show done steps and the Next step card's buttons reach 40px from an invisible ::after
        (up and down; the arrows also sideways a little), and the Share menu's items are 40px tall (they stack, so a hit area would overlap the next). */
     :is(.round-toggle, .show-done) { position: relative; }
@@ -3115,8 +2944,8 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     :is(.mode-switch, .view-switch) > button, .cover-chip, .picker-more, .entry-popover .btn.small { position: relative; }
     :is(.mode-switch, .view-switch) > button::after, button.cover-chip::after, .picker-more::after, .entry-popover .btn.small::after { content: ""; position: absolute; inset: -8px 0; }
     /* The header's buttons (32px tall, icon-only and side by side under 600px) take taps 4px above and below too (40px). */
-    :is(.header-control.copy-link, .presets-button, .tour-button, .language-button, .options-button) { position: relative; }
-    :is(.header-control.copy-link, .presets-button, .tour-button, .language-button, .options-button)::after { content: ""; position: absolute; inset: -4px -2px; }
+    :is(.header-control.copy-link, .presets-button, .tour-button, .language-button, .options-button, .restart-button) { position: relative; }
+    :is(.header-control.copy-link, .presets-button, .tour-button, .language-button, .options-button, .restart-button)::after { content: ""; position: absolute; inset: -4px -2px; }
     /* Section 1: a chosen row's × (22px) and the group folds' headings reach 40px. */
     .ench-clear::after { inset: -9px; }
     .group-fold > summary { padding-top: 12px; padding-bottom: 12px; }
@@ -3179,7 +3008,6 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 }
 .tl-step:hover { color: var(--text); background: var(--surface); }
 .tl-step.on { background: var(--accent); color: var(--on-accent); }
-.tl-step:disabled { opacity: 0.35; cursor: default; background: none; } /* (a step about the order, with no order to show) */
 .tl-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (pointer: coarse) { .tl-step::after { content: ""; position: absolute; inset: -8px -1px; } }
 /* The narrowest card (a 320px phone's sheet; this is its inside width, and the full row needs about 296px): the other parts shrink to a tick per
@@ -3208,6 +3036,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     .tour-card.at-top:not(.centred) { top: 8px !important; bottom: auto; }
 }
 /* The header's Tour button. */
+.restart-button .reset-icon { width: 15px; height: 15px; }
 .tour-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 /* Short phones (a 320x568 phone, or a phone on its side): a more compact sheet, so the part it is about (and an opened bubble) still fit above it.
    The text and spacing tighten. */

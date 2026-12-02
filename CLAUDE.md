@@ -15,9 +15,9 @@ order for combining enchanted books/items. Serve over HTTP (Workers fail on `fil
 - `notes/engine-and-logic.md`: Engine, worker, Logic.js, metadata. Read when touching Engine.js, Calculator.js, Logic.js or json/metadata.json.
 - `notes/receipt-settings-mods.md`: Section 4 receipt, Settings menu, mods, option rules. Read when touching the Ranked by receipt, the Settings menu, rename, mods (json/mods) or the floating '?' bubbles.
 - `notes/section-results.md`: Section 4 (Anvil uses): steps, tree, hotbar, views. Read when touching Results.js, the steps, Tree, Compact, hotbar, Share, or the no-order message.
-- `notes/section-enchantments.md`: Section 1/2 Enchantments, item card, groups, graph. Read when touching Wanted.js, Graph.js, the item card/dock, conflict groups, presets or the picker.
+- `notes/section-enchantments.md`: Section 1/2 Enchantments, item card and bar, groups, graph. Read when touching Wanted.js, Graph.js, the item card/dock, conflict groups, presets or the picker.
 - `notes/section-books.md`: Books and items section. Read when touching Books.js, cards, the picker menu, coverage chips, drags.
-- `notes/app-extras-and-assets.md`: Collapsing, saved setups, links, Start over, service worker, CSS/img. Read when touching saved setups, share links, collapsing, Start over, ServiceWorker.js or assets.
+- `notes/app-extras-and-assets.md`: Tabs, saved setups, links, Restart, service worker, CSS/img. Read when touching the tabs, saved setups, share links, Restart, ServiceWorker.js or assets.
 - `notes/ui-look-and-accessibility.md`: Shared look, marks, badges, layout, touch, keyboard, tour. Read when touching CSS tokens, marks, badges, phone/touch layout, keyboard order, Tour.js.
 - `notes/design-history-rounds.md`: Design decisions by audit round. Read when a behaviour looks odd and you need the reason it was made that way.
 - `notes/motion-rules.md`: Motion, scroll and layering rules. READ BEFORE adding or changing any animation, scroll hold, popup or z-index.
@@ -42,7 +42,7 @@ Edit `metadata.json` (enchantment `items` lists, `items`, `rarity`, `tooltip_ord
 `node test/Engine.test.js` (includes brute-force cross-check) and `node test/Logic.test.mjs`
 (loads Logic.js and Text.js through data: URLs, `moduleUrl` inlining their `./X.js` imports, and reads json/text directly).
 `python test/Browser.test.py` drives the page in Chromium (Playwright: `pip install playwright`, `playwright install chromium`;
-skips itself when it isn't installed): results, ticking/folding, link with progress, hover/keyboard links, Tree, print, phone and 320px widths.
+skips itself when it isn't installed): results, the tabs (`part_tabs`; parts switch tabs with `on(page, tab)`), ticking/folding, link with progress, hover/keyboard links, Tree, print, phone and 320px widths.
 It is split into independent `part_...` functions run by `JOBS` (6; `TEST_JOBS=n` overrides, more than 6 starts timing out under load) worker threads, each keeping one Chromium (`--serial` for one thread;
 `python test/Browser.test.py part_name ...` runs just those parts; `PARTS` lists the long ones first): about 26s (was 34s), serial about 99s (was 138s) with 425 checks (33 Engine, 53 Logic; `part_shelf` covers the shelf, the phone order and the graph column). Each part's contexts come from a
 `PartBrowser` that sets "Show animations" off (init script, key `enchantment-calculator-no-motion`) unless the part is in `MOTION_PARTS` (the parts that test easing, copies mid-animation, glints, settings switches);

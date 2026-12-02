@@ -61,26 +61,38 @@
                 <span class="tour-label" data-text="tour.button"></span>
                 <svg class="tour-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg>
             </button>
+            <button id="restart" class="header-control restart-button" type="button" data-text-label="page.reset" data-text-title="page.reset_help">
+                <span class="restart-label reset-label" data-text="page.reset"></span>
+                <svg class="reset-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1"/><path d="M2.5 2.5v3.2h3.2"/></svg>
+            </button>
             <div id="language"></div>
         </div>
     </header>
 
     <main class="layout">
-        <!-- The item: a floating card beside the sections on wide windows, a sticky bar over them (condensed to one line once scrolled) on narrow ones.
-             Not a section (no number, no collapse); Wanted.js renderItem fills it, and it is hidden until an item is picked. -->
-        <div id="item-dock" class="item-dock" hidden><div id="item"></div></div>
+        <!-- The tabs: one part of the page at a time (App.js setupTabs, showTab). Stuck at the window's top on wide windows, along its foot on
+             phones. Shown once an item is picked; the item's tab shows its own picture (Wanted.js renderItem). The line under the shown tab slides
+             to the next (App.js placeTabLine). -->
+        <nav id="tabs" class="tab-bar" role="tablist" data-text-label="page.tabs_label">
+            <button type="button" role="tab" class="tab" id="tab-item" data-tab="item" aria-controls="item-dock" data-text-title="tour.group_item"><span class="tab-icon" id="tab-item-icon" aria-hidden="true"></span><span class="tab-label" data-text="tour.group_item"></span></button>
+            <button type="button" role="tab" class="tab" id="tab-wanted" data-tab="wanted" aria-controls="wanted-panel" data-text-title="tour.group_enchantments"><img class="tab-icon" src="img/enchanting_table.svg" alt="" aria-hidden="true"><span class="tab-label" data-text="tour.group_enchantments"></span></button>
+            <button type="button" role="tab" class="tab" id="tab-books" data-tab="books" aria-controls="books-panel" data-text-title="tour.group_books"><img class="tab-icon" src="img/book.svg" alt="" aria-hidden="true"><span class="tab-label" data-text="tour.group_books"></span></button>
+            <button type="button" role="tab" class="tab" id="tab-steps" data-tab="steps" aria-controls="steps-panel" data-text-title="tour.group_steps"><img class="tab-icon" src="img/anvil.svg" alt="" aria-hidden="true"><span class="tab-label" data-text="tour.group_steps"></span></button>
+            <span class="tab-line" aria-hidden="true"></span>
+        </nav>
+        <!-- The item (not a section, no number): the Pick an item card, under the tabs on the Item tab only; Wanted.js renderItem fills it, and it is
+             hidden until an item is picked. -->
+        <div id="item-dock" class="item-dock" role="tabpanel" aria-labelledby="tab-item" hidden><div id="item"></div></div>
         <div class="inputs">
-            <!-- Each section can collapse from its heading (App.js setupCollapsing); the
-                 summary says what is chosen while it is closed. -->
             <!-- 2: the enchantments (the item grid, numbered 1, until an item is picked; then the item has its own card). -->
-            <section class="card collapsible" data-section="wanted">
-                <h2 aria-labelledby="wanted-title"><span class="step-badge" aria-hidden="true">2</span><span class="sr-only badge-state" id="wanted-state"></span><span class="section-title" id="wanted-title" data-text="page.enchantments_heading"></span><span class="section-summary" id="wanted-summary"></span><button class="collapse-toggle" type="button" aria-expanded="true" aria-controls="wanted-body"></button></h2>
+            <section class="card" data-section="wanted" id="wanted-panel" role="tabpanel" aria-labelledby="tab-wanted">
+                <h2 aria-labelledby="wanted-title"><span class="step-badge" aria-hidden="true">2</span><span class="sr-only badge-state" id="wanted-state"></span><span class="section-title" id="wanted-title" data-text="page.enchantments_heading"></span></h2>
                 <div id="wanted-body" class="section-body"><div id="wanted"></div>
                 </div>
             </section>
 
-            <section class="card collapsible" data-section="books">
-                <h2 aria-labelledby="books-title"><span class="step-badge" aria-hidden="true">3</span><span id="books-alert"></span><span class="sr-only badge-state" id="books-state"></span><span class="section-title" id="books-title" data-text="page.books_heading"></span><span class="section-summary" id="books-summary"></span><button class="collapse-toggle" type="button" aria-expanded="true" aria-controls="books-body"></button></h2>
+            <section class="card" data-section="books" id="books-panel" role="tabpanel" aria-labelledby="tab-books">
+                <h2 aria-labelledby="books-title"><span class="step-badge" aria-hidden="true">3</span><span id="books-alert"></span><span class="sr-only badge-state" id="books-state"></span><span class="section-title" id="books-title" data-text="page.books_heading"></span></h2>
                 <div id="books-body" class="section-body"><div id="books"></div></div>
             </section>
 
@@ -89,8 +101,8 @@
         <!-- The result: section 4 (the steps). Above them, when there is an order, the receipt (what it costs, the anvil wear) and,
              behind it, the four tiles that rank the orders (Ranking.js). -->
         <aside class="results-column">
-            <section class="card collapsible results-card" data-section="steps">
-                <h2 aria-labelledby="steps-title"><span class="step-badge" aria-hidden="true">4</span><span class="sr-only badge-state" id="steps-state"></span><span class="section-title" id="steps-title" data-text="page.steps_heading"></span><span class="section-summary" id="steps-summary"></span><button class="collapse-toggle" type="button" aria-expanded="true" aria-controls="steps-body"></button></h2>
+            <section class="card results-card" data-section="steps" id="steps-panel" role="tabpanel" aria-labelledby="tab-steps">
+                <h2 aria-labelledby="steps-title"><span class="step-badge" aria-hidden="true">4</span><span class="sr-only badge-state" id="steps-state"></span><span class="section-title" id="steps-title" data-text="page.steps_heading"></span></h2>
                 <div id="steps-body" class="section-body">
                     <!-- Ranked by: a card that folds like a step (Ranking.js setupOrderPanel). Its head is the title, the "?" and the chevron; open, the ranking hotbar. Hidden until there is an order. -->
                     <div id="order" class="order" hidden>

@@ -88,7 +88,6 @@ function stopRunning() {
     markSearch("idle");
     running = false;
     show_progress = false;
-    syncXpBar();
     clearTimeout(progress_timer);
     clearInterval(progress_clock);
     if (badge_tip) badge_tip.hidden = true;
@@ -119,20 +118,11 @@ function duration(seconds) {
 const stepsBadge = () => document.querySelector('[data-section="steps"] .step-badge');
 function shareToBadge() {
     const share = Math.min(1, progress_share).toFixed(3);
-    for (const el of [stepsBadge(), xpBar()]) if (el && el.style.getPropertyValue("--search-share") !== share) el.style.setProperty("--search-share", share);
+    const el = stepsBadge();
+    if (el && el.style.getPropertyValue("--search-share") !== share) el.style.setProperty("--search-share", share);
 }
 
-// The sticky item bar's XP bar (Wanted.js itemMini): the same share, shown (`.on`) while a slow search runs (from PROGRESS_DELAY_MS, as the Cancel
-// button), so a quick one never flashes it. The bar is drawn again with every redraw of the item card, which reads these.
-const xpBar = () => document.querySelector("#item .mini-xp");
-export const searchShare = () => Math.min(1, progress_share);
-export const searchShown = () => running && show_progress;
-function syncXpBar() {
-    const bar = xpBar();
-    if (bar) bar.classList.toggle("on", searchShown());
-}
-
-// Hovering the badge (or the item bar's XP bar) while a search runs shows a small tooltip under it with the percent and the time (a `title`
+// Hovering the badge while a search runs shows a small tooltip under it with the percent and the time (a `title`
 // would not change while it shows): one fixed element, its text refreshed by every progress message and every second.
 let badge_hovered = false;
 let progress_frame = 0; // a progress redraw waiting for the next frame
@@ -275,7 +265,6 @@ export function runCalculation() {
     }
     progress_timer = setTimeout(() => {
         show_progress = true;
-        syncXpBar();
         renderResults();
         progress_clock = setInterval(showProgress, 1000);
     }, PROGRESS_DELAY_MS);

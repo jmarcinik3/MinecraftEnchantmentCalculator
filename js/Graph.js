@@ -725,24 +725,41 @@ export function conflictGraph(matches = null) {
         box.insertBefore(area, caption);
         caption.after(legend());
 
-        // The whole box (the graph, the caption and legend) fits in the window under the item bar and the sticky search row: a graph
-        // taller than that is drawn smaller (never below 30%).
+        // The graph's area fills what is left of the window, so the section (Pick enchantments) ends at the window's foot once scrolled to: it is
+        // as tall as the window less what sticks over it (the tabs, wide) and the gaps the section keeps. Wide: the gap under the tabs, above and
+        // below it (the layout's gap). Phone: the tabs are at the foot, and the section keeps the space the header's buttons have above it. A
+        // graph taller than the area is drawn smaller (never below 30%) and pans; a shorter one is centred.
         area.fit = () => {
             if (!area.isConnected) return;
-            const dock = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
-            const search = document.querySelector("#wanted .search-row")?.offsetHeight || 0;
-            const rest = box.scrollHeight - area.clientHeight; // (its full height: the tools, caption, legend and the area's borders)
-            const k = Math.min(1, Math.max(0.3, (innerHeight - dock - search - rest - 1) / layout.height));
+            const card = box.closest(".card");
+            const tabs = document.querySelector("#tabs").getBoundingClientRect().height;
+            const phone = matchMedia("(max-width: 600px)").matches;
+            // The header, the tabs (in the flow, wide) and the section all fit the window: the room is what is under the section's top (at scroll 0).
+            const top = card.getBoundingClientRect().top + scrollY;
+            let room;
+            if (phone) {
+                const buttons = document.querySelector(".header-actions").getBoundingClientRect();
+                room = innerHeight - tabs - top - (card.getBoundingClientRect().top - buttons.bottom);
+            } else {
+                room = innerHeight - top - (parseFloat(getComputedStyle(document.querySelector(".layout")).rowGap) || 0);
+            }
+            const rest = card.getBoundingClientRect().height - area.clientHeight; // (the heading, search row, tools, caption, legend, the card's padding and the area's borders)
+            const height = Math.round(Math.max(120, room - rest)); // (whole pixels, so a scrollbar appearing cannot tip it back and forth)
+            const k = Math.min(1, Math.max(0.3, height / layout.height));
             area.fit_k = k;
             graph_zoom = clampZoom(area, graph_zoom);
             canvas.style.width = layout.width * k * graph_zoom + "px";
-            area.style.height = Math.ceil(layout.height * k) + "px";
+            area.style.height = height + "px";
             panBy(area, 0, 0); // (kept inside the drawing's corners at the new size)
             syncZoom();
         };
         current_area = area;
         area_observer.disconnect();
         area_observer.observe(area);
+        // (what sits above the section moving it: the tabs appearing, the header wrapping. Not the area or the layout: fitting resizes those, and watching them made the area shake)
+        area_observer.observe(document.querySelector("#tabs"));
+        area_observer.observe(document.querySelector(".site-header"));
+        requestAnimationFrame(() => area.fit()); // (the box is on the page by the next frame: the observer alone left the first fit undone)
         mouseView(area);
         touchView(area);
         drawn = canvas;

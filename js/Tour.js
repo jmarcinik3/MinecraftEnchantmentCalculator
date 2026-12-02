@@ -1,16 +1,17 @@
 // The guided tour: a spotlight on each part of the real page, in turn, with a bubble that says what it is for (TEXT.tour).
 // Started from the header's Tour button. The page is not usable while it runs (only scrolled; no hover tooltips), so nothing changes under the spotlight.
 // Escape ends it; the arrow keys move between steps.
-import { ICON, h, motionOk, scrollBehavior } from "./Dom.js";
-import { openSection, tryExample } from "./App.js";
+import { ICON, h, motionOk, scrollBehavior, stickyTop } from "./Dom.js";
+import { showTab, tryExample } from "./App.js";
 import { TEXT } from "./Text.js";
 import { showStepCards } from "./Results.js";
 import { expandWanted } from "./Wanted.js";
 
-// Each step's text is TEXT.tour.<key>_title / <key>_body (and <key>_short where a short phone needs it).
+// Each step's text is TEXT.tour.<key>_title / <key>_body (and <key>_short where a short phone needs it). `section`: the tab it shows (App.js showTab).
 const STEPS = [
     { key: "welcome", group: "start", start: true },
-    { key: "item", group: "item", target: "#item" },
+    { key: "tabs", group: "start", target: "#tabs", section: "item" },
+    { key: "item", group: "item", target: "#item", section: "item" },
     { key: "pick", group: "enchantments", target: "#wanted .ench-row", section: "wanted" },
     // (Every item: the "?" beside the search box opens its legend of the group kinds for the step, and it closes again when the step is left.)
     { key: "groups", group: "enchantments", target: "#wanted .group-legend", extra: "#wanted .group-legend .info-tip-bubble", section: "wanted", short: true,
@@ -55,13 +56,7 @@ function startTour() {
     body.id = "tour-body";
     const root = h("div", { class: "tour" }, hole, card);
     document.body.append(root);
-    // Every section opens as the tour starts (it can't be collapsed during it): a shown one by its own heading's toggle, so it slides open as
-    // usual; one still hidden (no item yet) at once, ready for when it shows.
     showStepCards(); // (Section 4 in its card view, Steps not Compact, as the steps' text describes)
-    for (const card of document.querySelectorAll(".card.collapsible.collapsed")) {
-        const toggle = card.querySelector(".collapse-toggle");
-        if (toggle && card.getClientRects().length) toggle.click(); else openSection(card.dataset.section);
-    }
     expandWanted(); // and every subsection of the Enchantments
     // The page can't be used while the tour runs, so nothing changes size under the spotlight; it still scrolls. The tour's layer takes the
     // pointer, so the page's hover tooltips stay hidden (CSS), and presses and clicks outside the bubble are stopped before the page sees them
@@ -116,16 +111,10 @@ function go(by) {
 
 // A timeline number: straight to that step (leaving the welcome loads the example, as Next does).
 function jump(index) {
-    if (!tour || index === tour.index || unreachable(STEPS[index])) return;
+    if (!tour || index === tour.index) return;
     if (STEPS[tour.index].start && !document.querySelector(".layout.has-item")) { tryExample(); expandWanted(); }
     tour.came_back = index < tour.index;
     show(index);
-}
-
-// A step about the order (it waits for the search) whose part isn't there once the search is over: no order to show (nothing chosen,
-// nothing fits). Its timeline number is disabled, as Next and Back skip it.
-function unreachable(step) {
-    return Boolean(step.wait && step.target) && Boolean(document.querySelector(".layout.has-item")) && document.documentElement.dataset.search === "idle" && !findTarget(step);
 }
 
 function setLegend(open) {
@@ -152,6 +141,7 @@ async function show(index) {
     tour.card.classList.remove("at-top");
     const step = STEPS[index];
     tour.index = index;
+    if (step.section) showTab(step.section); // (its part is on that tab: shown before it is looked for)
     tour.title.textContent = TEXT.tour[step.key + "_title"];
     tour.body.textContent = TEXT.tour[step.key + "_body"];
     tour.count.replaceChildren(h("span", { class: "tl-where" }, TEXT.tour["group_" + step.group]), " · " + TEXT.tour.count({ step: index + 1, total: STEPS.length }));
@@ -160,7 +150,6 @@ async function show(index) {
         button.classList.toggle("on", i === index);
         if (i === index) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
         button.tabIndex = i === index ? 0 : -1; // (one tab stop: the current step; the arrow keys move between steps)
-        button.disabled = i !== index && unreachable(STEPS[i]);
         button.setAttribute("aria-label", TEXT.tour.step_label({ group: TEXT.tour["group_" + STEPS[i].group], step: i + 1, title: TEXT.tour[STEPS[i].key + "_title"] }));
         button.title = TEXT.tour[STEPS[i].key + "_title"];
     });
@@ -169,10 +158,12 @@ async function show(index) {
     if (step.wait) await searchIdle();
     if (!tour || tour.index !== index) return;
     tour.target = step.target ? findTarget(step) : null;
+    // (A step about the order with no order to show, nothing chosen or nothing fits: its card stands alone, centred, with no part lit.)
+    tour.card.classList.toggle("centred", !tour.target);
     // (After the click that got here: the page's close-on-outside-click for its bubbles would otherwise shut what this opens at once.)
     if (step.enter) setTimeout(() => { if (tour && tour.index === index) { step.enter(); requestAnimationFrame(() => tour && tour.index === index && reveal(true)); } });
     tour.extra = step.extra || null;
-    if (step.target && !tour.target) { go(tour.came_back ? -1 : 1); return; }
+    if (step.target && !tour.target && !step.wait) { go(tour.came_back ? -1 : 1); return; }
     reveal(false);
     if (innerWidth <= 600) glideCard(card_from); // (a phone's sheet is placed by CSS: it glides by a translate)
     tour.next.focus({ preventScroll: true });
@@ -194,9 +185,8 @@ function reveal(with_extra) {
         const at_top = Boolean(sheet) && !step.header && r.height + sheet + 90 > innerHeight && r.height + sheet <= innerHeight;
         tour.card.classList.toggle("at-top", at_top);
         if (at_top) { tour.scroll_goal = Math.max(0, Math.min(scrollY + r.top - sheet, document.documentElement.scrollHeight - innerHeight)); scrollTo({ top: tour.scroll_goal, behavior: scrollBehavior() }); follow(); return; }
-        // (Just under the sticky item bar, the screen's top otherwise: on a short phone every pixel counts.)
-        const dock = document.querySelector("#item-dock:not([hidden])")?.getBoundingClientRect();
-        const below = dock && dock.top <= 20 && dock.height < innerHeight / 2 ? dock.top + Math.min(dock.height, 90) + 8 : 12;
+        // (Just under the sticky bars, the item bar and the tabs on a wide window, the screen's top otherwise: on a short phone every pixel counts.)
+        const below = stickyTop() ? stickyTop() + 8 : 12;
         const top = step.header ? 0 : scrollY + r.top - Math.max(below, Math.min(room - r.height - 8, (room - r.height) / 2));
         tour.scroll_goal = Math.max(0, Math.min(top, document.documentElement.scrollHeight - innerHeight));
         scrollTo({ top: tour.scroll_goal, behavior: scrollBehavior() });

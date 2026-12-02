@@ -70,8 +70,8 @@ export function growSmoothly(element, from, timing = null) {
     easeHeight(element, from, timing || {});
 }
 
-// A tooltip line (or a typed preview's) opening or closing, the box that holds it easing with it (Wanted.js renderItem's preview), and the
-// tooltip's width sliding (slideWidth): one timing, so the three move together; a line fades in a little longer than it opens.
+// A tooltip line (or a typed preview's) opening or closing, the box that holds it easing with it: one timing, so they move together; a line
+// fades in a little longer than it opens.
 export const LINE_TIMING = { duration: 250, easing: "ease-out" };
 const LINE_FADE = { duration: 350, easing: "ease-out" };
 
@@ -221,38 +221,6 @@ export function rollIn(el, up) {
 export function rollOut(ghost, up) {
     return ghost.animate([{ transform: "translateY(0)", clipPath: "inset(0 0 0 0)" }, { transform: `translateY(${up ? -100 : 100}%)`, clipPath: up ? "inset(100% 0 0 0)" : "inset(0 0 100% 0)" }],
         { ...ROLL, fill: "forwards" });
-}
-
-// The tooltip is as wide as its longest line; when that changes, its width slides from the
-// old one (lines stay on one line meanwhile, so the height doesn't jump).
-// One slide per tooltip: a new one ends the one running first (its hold and styles, at once), so it measures the new width free of it (`from`
-// is the caller's, as drawn); a rename typed fast measured the held width, did nothing, and the old slide snapped at its end.
-export function slideWidth(tooltip, from, from_height = null) {
-    if (!tooltip || from == null || !motionOk()) return;
-    tooltip.width_slide?.end();
-    const rect = tooltip.getBoundingClientRect();
-    const frames = [{}, {}];
-    if (Math.abs(rect.width - from) >= 1) { frames[0].width = from + "px"; frames[1].width = rect.width + "px"; }
-    // `from_height`: in a swap that rolls rows (rollLines) the lines don't push the box open
-    // or shut as they go, so the box's own height slides too.
-    if (from_height != null && Math.abs(rect.height - from_height) >= 1) { frames[0].height = from_height + "px"; frames[1].height = rect.height + "px"; }
-    if (!Object.keys(frames[0]).length) return;
-    const style = tooltip.style;
-    style.boxSizing = "border-box";
-    style.overflow = "clip";
-    style.whiteSpace = "nowrap";
-    // Held at the end size until the lines closing in it (closeLines, rollLines) are gone,
-    // which happens just after, so the box never flashes larger.
-    const slide = tooltip.animate(frames, { ...LINE_TIMING, fill: "forwards" });
-    const owner = tooltip.width_slide = {
-        end: () => {
-            if (tooltip.width_slide !== owner) return;
-            tooltip.width_slide = null;
-            slide.cancel();
-            style.boxSizing = style.overflow = style.whiteSpace = "";
-        }
-    };
-    afterAnimation(slide, () => setTimeout(owner.end, 0)); // (a task later: after the closing lines' copies, which end with it, are gone)
 }
 
 // A tooltip's enchantment lines before a redraw: `{ rect, lines: [{ ns, node, box }] }`, each line a copy (inert: nothing in it may take
@@ -557,51 +525,6 @@ function boxOf(element) {
     return { height: element.getBoundingClientRect().height + "px", minHeight: style.minHeight === "auto" ? "0px" : style.minHeight, ...Object.fromEntries(BOX_SIDES.map(side => [side, style[side]])) };
 }
 
-// A section opening or closing: its body, and the gap under its heading, slide to or from no
-// height. Opening applies the new state first (`apply` shows the body), then slides it open; closing
-// slides first and applies at the end (`apply` hides the body), with the arrow already turned
-// (`.closing`). Both sizes are fixed while it slides, since on a wide screen section 4's card and body
-// stretch to fill the column. A second toggle mid-slide finishes the first at once.
-export function slideSection(card, closing, apply) {
-    const body = card.querySelector(":scope > .section-body");
-    const head = card.querySelector(":scope > h2, :scope > .section-head");
-    const gapOf = () => parseFloat(getComputedStyle(head).marginBottom) || 0;
-    // A second toggle mid-slide turns it back from where it is drawn (its height, gap and fade), as a <details> fold does, instead of
-    // jumping to the first slide's end and starting the other way from there.
-    const drawn = card.finishSlide && body && head && motionOk()
-        ? { height: body.getBoundingClientRect().height, gap: gapOf(), opacity: Number(getComputedStyle(body).opacity) }
-        : null;
-    if (card.finishSlide) card.finishSlide();
-    if (!motionOk() || !body || !head) return apply();
-    let from = { height: body.getBoundingClientRect().height, gap: gapOf(), opacity: 1 };
-    let to = { height: 0, gap: 0, opacity: 0 }, reobserve_body = () => {};
-    if (closing) {
-        card.classList.add("closing");
-    } else {
-        apply();
-        reobserve_body = wakeGlints(body);
-        to = { height: body.getBoundingClientRect().height, gap: gapOf(), opacity: 1 };
-        from = { height: 0, gap: 0, opacity: 0 };
-    }
-    if (drawn) from = drawn;
-    const fixed = [card, body];
-    for (const element of fixed) element.style.flex = "none";
-    body.style.overflow = "clip";
-    const animations = [
-        body.animate([{ height: from.height + "px", opacity: from.opacity }, { height: to.height + "px", opacity: to.opacity }], { duration: FOLD_MS, easing: FOLD_EASING }),
-        head.animate([{ marginBottom: from.gap + "px" }, { marginBottom: to.gap + "px" }], { duration: FOLD_MS, easing: FOLD_EASING })
-    ];
-    card.finishSlide = afterAnimation(animations, () => {
-        card.finishSlide = null;
-        for (const animation of animations) animation.cancel();
-        for (const element of fixed) element.style.flex = "";
-        body.style.overflow = "";
-        card.classList.remove("closing");
-        reobserve_body();
-        if (closing) apply();
-    });
-}
-
 // A box that has just appeared opens from no height and fades in; one that has gone (a copy of it,
 // laid where it was) closes the same way, so what follows slides with it.
 // A whole box opening from nothing, or a copy of one closing where it was (foldBoxes, with its margins, paddings and borders).
@@ -840,8 +763,7 @@ export function keepInPlace(selector, redraw, eased = false, root = document.bod
 }
 
 // Keeps the element matching `selector` where it is on screen (`top`, read before a redraw) for as long as the boxes in `root` ease, and a few frames
-// more (a layout that settles a frame later, such as the item bar's height). The item card above the sections grows and shrinks with its tooltip, and
-// would push everything below it: the reader's place is what stays. Lets go when the reader scrolls (takeScroll).
+// more (a layout that settles a frame later, such as the tab bar's height): the reader's place is what stays. Lets go when the reader scrolls (takeScroll).
 export function holdPlace(selector, top, root = document.body) {
     return takeScroll(() => {
         const el = document.querySelector(selector);

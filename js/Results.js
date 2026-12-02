@@ -1,15 +1,14 @@
 // Section 4: the steps and the tree, ticking and folding, progress, and the text of the steps.
-import { updateCostMeter } from "./Wanted.js";
 import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, priorWorkPenalty, roman, searchSize } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { SLOW_SPLITS, language, logic, state } from "./Store.js";
 import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, follow, keepTipInView, placeFloating, readStorage, roving, scrollToView, segmented, stickyTop, svgIcon, writeStorage, showToast } from "./Dom.js";
-import { easeHeight, FOLD_EASING, FOLD_MS, slideBetween, STEP_OVERHANG, foldClick, growSmoothly, keepInPlace, morphView, placeTreeStubs, revealBelow, slideFrom, viewSnapshot } from "./Motion.js";
+import { easeHeight, FOLD_EASING, FOLD_MS, slideBetween, STEP_OVERHANG, foldClick, keepInPlace, morphView, placeTreeStubs, revealBelow, viewSnapshot } from "./Motion.js";
 import { renderMetrics } from "./Ranking.js";
 import { resultNode } from "./Options.js";
 import { cancelBreak, cancelCalculation, last_break, last_result, runCalculation, running, show_progress } from "./Calc.js";
 import { floatBubble, infoTip } from "./Tips.js";
-import { commit, renderStepsSummary } from "./App.js";
+import { commit, renderStepsSummary, showTab } from "./App.js";
 import { currentLink } from "./Link.js";
 
 const CHECKLIST_STORAGE_KEY = "enchantment-calculator-checklist";
@@ -172,7 +171,6 @@ function drawResults() {
         renderStepsSummary();
         return;
     }
-    updateCostMeter();
     renderMetrics();
     renderStepsSummary();
     const box = $("#results");
@@ -479,9 +477,9 @@ function whereItBreaks() {
             ? TEXT.results.break_step({ steps: steps.length, number: worst.number, levels, limit: state.max_step })
             : TEXT.results.break_beyond({ number: worst.number, levels, game: MAX_STEP_LEVELS })),
         h("div", { class: "break-step slots-mode" },
-            anvilCell(worst.left.node, null, "left"), h("span", { class: "break-op" }, "+"),
-            anvilCell(worst.right.node, null, "right"), h("span", { class: "break-op" }, "→"),
-            anvilCell(worst.node, null, "result"),
+            anvilCell(worst.left.node, null, "left", null, {}, null, worst.left.node.prior_work), h("span", { class: "break-op" }, "+"),
+            anvilCell(worst.right.node, null, "right", null, {}, null, worst.right.node.prior_work), h("span", { class: "break-op" }, "→"),
+            anvilCell(worst.node, null, "result", null, {}, null, worst.node.prior_work),
             h("span", { class: "anvil-cost" }, TEXT.results.cost({ levels }))),
         fits
             ? h("button", { type: "button", class: "btn small primary", onclick: () => { state.max_step = levels; state.no_step_limit = false; commit(); } }, TEXT.results.break_raise({ limit: levels }))
@@ -507,8 +505,12 @@ const isRenamed = node => Boolean(node.renamed && state.rename_to.trim());
 function slotTooltip(node, extra_class = "") {
     return h("div", { class: "hotbar-tip mc-tooltip" + extra_class, "aria-hidden": "true" },
         h("div", { class: nameClass(logic.rarity(node.item_namespace, node.enchantments.length > 0), isRenamed(node) ? " renamed" : "") }, nodeName(node)),
-        logic.tooltipSort(node.enchantments).map(e => enchLine(logic.displayName(e.namespace, e.level), logic.isCurse(e.namespace))));
+        logic.tooltipSort(node.enchantments).map(e => enchLine(logic.displayName(e.namespace, e.level), logic.isCurse(e.namespace))),
+        workLine(node));
 }
+
+// A tooltip's "Prior Work N" line, for anything worked on at least once (the slots of Section 4 all show it).
+const workLine = (node, tag = "div") => node.prior_work > 0 ? h(tag, { class: "mc-ench work-line" }, TEXT.books.work_line({ count: node.prior_work })) : null;
 
 // The name an anvil slot shows: the new name on a renamed result, "Enchanted Book" for
 // a book with enchantments, otherwise the item's name.
@@ -561,7 +563,8 @@ function mergeTree(root, steps, done, order_key) {
                 h("span", { class: "tree-caption" }, caption_words),
                 h("span", { class: "mc-tooltip tree-tooltip", "data-fly": "tip:" + nodeId(node) },
                     h("span", { class: nameClass(logic.rarity(node.item_namespace, enchanted), renamed ? " renamed" : ""), "data-word": enchanted ? null : "name" }, nodeName(node)),
-                    enchanted ? h("span", { class: "mc-ench" }, enchantments) : null),
+                    enchanted ? h("span", { class: "mc-ench" }, enchantments) : null,
+                    workLine(node, "span")),
                 number ? h("label", { class: "tree-step", title: TEXT.results.step_done_help, "data-fly": "step:" + number },
                     stepTick(number, done, order_key, steps),
                     TEXT.results.tree_step({ number, levels: node.merge_levels })) : null,
@@ -744,9 +747,9 @@ function anvilStep(step, done, order_key, steps, current = false, folded = false
             h("p", { class: "step-instruction" }, stepInstruction(step))),
         h("p", { class: "print-only step-print" }, stepInstruction(step)),
         h("div", { class: "anvil-row" },
-            anvilCell(step.left.node, null, "left", entryRef(step.left), entryHover(step.left.node), TEXT.results.slot_left),
+            anvilCell(step.left.node, null, "left", entryRef(step.left), entryHover(step.left.node), TEXT.results.slot_left, step.left.node.prior_work),
             h("div", { class: "anvil-op", "aria-hidden": "true" }, "+"),
-            anvilCell(step.right.node, null, "right", entryRef(step.right), entryHover(step.right.node), TEXT.results.slot_right),
+            anvilCell(step.right.node, null, "right", entryRef(step.right), entryHover(step.right.node), TEXT.results.slot_right, step.right.node.prior_work),
             h("div", { class: "anvil-arrow" },
                 h("span", { class: "arrow-glyph", "aria-hidden": "true" }, "➔"),
                 costChip(step)
@@ -853,7 +856,7 @@ function leavesOf(node) {
 }
 
 // Attributes for a slot (in Steps, Slots or Tree). A starting slot: hovering it highlights its
-// section 2 card, and a click or tap scrolls to the card and flashes it (useful on phones). A merged
+// section 2 card, and a click or tap shows the Books tab, scrolls to the card and flashes it. A merged
 // item: hovering or focusing it highlights every section 2 card that went into it (only with a mouse
 // or the keyboard: on touch the emulated hover would stay lit).
 function entryHover(node) {
@@ -864,6 +867,7 @@ function entryHover(node) {
     const card = () => document.querySelector(`#books .entry-card[data-index="${index}"]`);
     const light = on => { const el = card(); if (el) el.classList.toggle("highlight", on); };
     const show = () => {
+        showTab("books"); // (the card is on the Books tab)
         const el = card();
         if (!el) return;
         scrollToView(el, "center");
@@ -1179,7 +1183,7 @@ export function anvilCell(node, changed, role, meta = null, attrs = {}, label = 
         label ? h("span", { class: "cell-label" }, label) : null,
         h("div", { class: "mc-slot" + (enchanted ? " glint" : ""), "data-node": nodeId(node) }, icon(node.item_namespace)),
         h("div", { class: "mc-tooltip", "data-fly": "tip:" + nodeId(node) }, h("div", { class: name_class }, name), lines,
-            // (A step's result: its prior work as the tooltip's last line, as Books and items' cards show it.)
+            // (Its prior work, once 1 or more, as the tooltip's last line, as Books and items' cards show it: every slot of Section 4 passes it.)
             work ? h("div", { class: "mc-ench work-line" }, TEXT.books.work_line({ count: work })) : null),
         meta
     );

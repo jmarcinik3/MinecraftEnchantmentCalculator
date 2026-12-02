@@ -1,19 +1,15 @@
 // Section 1: the item and the enchantments it should end up with.
-import { EDITIONS, roman, sameLevels, enchantmentList } from "./Logic.js";
+import { EDITIONS, roman, sameLevels } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
-import { conflicts_toggled, item_menu_open, language, logic, setConflictsToggled, setItemMenuOpen, setWantedReshaped, state, wanted_reshaped } from "./Store.js";
-import { $, ICON, afterAnimation, showToast, closeDetails, closeOnOutside, enchLine, focusState, follow, keepTipInView, placeFloating, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior, segmented } from "./Dom.js";
-import { hoverProgress, last_result, running, searchShare, searchShown } from "./Calc.js";
-import { changeLines, closeRow, easeHeight, LINE_TIMING, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, setFoldNow, growSmoothly, holdPlace, holdScroll, inertCopy, openRow, rollIn, rollLevelBar, rollOut, slideWidth, snapshotLines, pillRects, slidePills } from "./Motion.js";
-import { anvilCell, foldIcon } from "./Results.js";
+import { conflicts_toggled, language, logic, setConflictsToggled, setWantedReshaped, state, wanted_reshaped } from "./Store.js";
+import { $, ICON, afterAnimation, showToast, closeDetails, closeOnOutside, focusState, follow, keepTipInView, restoreFocus, h, icon, mcMark, motionOk, nameClass, plain, readStorage, roving, scrollToView, scrubber, svgIcon, writeStorage, scrollBehavior, segmented } from "./Dom.js";
+import { closeRow, easeHeight, LINE_TIMING, FOLD_EASING, FOLD_MS, foldClick, foldDetails, foldTarget, setFoldNow, growSmoothly, holdScroll, inertCopy, openRow, rollLevelBar, pillRects, slidePills } from "./Motion.js";
+import { foldIcon } from "./Results.js";
 import { nameField } from "./Options.js";
 import { floatBubble, infoTip } from "./Tips.js";
 import { conflictGraph, markGraphSearch } from "./Graph.js";
-import { applySetup, clashes, commit, defaultSetupName, deleteSetup, loadSavedMods, MAX_SETUP_NAME, openSection, placeResultsColumn, readSaved, resetEverything, saveSetup, selectItem, setEdition, setupFit, setWanted } from "./App.js";
+import { applySetup, clashes, commit, currentTab, defaultSetupName, deleteSetup, loadSavedMods, MAX_SETUP_NAME, readSaved, resetEverything, saveSetup, selectItem, setEdition, setupFit, setWanted } from "./App.js";
 
-// What section 1's preview showed last, so a redraw can grow it smoothly and fade in
-// the enchantments that are new.
-let preview_shown = { item: null, enchantments: new Set() };
 // Keeps an item button's tooltip inside the window: it sits centred under the button, shifted
 // (--tip-shift) just far enough when that would pass the window's edge.
 function placeTip(button) {
@@ -65,58 +61,26 @@ function itemGrid() {
     )));
 }
 
-// The item (not a section): a floating card beside the sections on wide windows, a sticky bar over them on narrow ones (condensed to one line once
-// the page has scrolled). The preview of the finished item (its slot opens the item menu) and the presets; hidden until an item is picked, and
-// the item grid is section 1's until then.
+// The item (not a section): the Pick an item card, under the tabs on the Item tab only (App.js applyTab hides it elsewhere): the item grid (always
+// open: every item, the picked one marked) and the rename box. Hidden until an item is picked, and the item grid is section 1's until then.
+// The Item tab shows the item's own picture.
 export function renderItem() {
     const dock = $("#item-dock");
     const box = $("#item");
     document.querySelector(".layout").classList.toggle("has-item", Boolean(state.item));
-    dock.hidden = !state.item;
+    dock.hidden = !state.item || currentTab() !== "item";
     const focus = focusState(box);
-    requestAnimationFrame(() => syncDock()); // once the card is drawn, so the height it keeps is the full card's
-    // A morph's copies and styles go with the card they were made from (the next frame makes them anew from the new card); and a card that is
-    // the bar, or between its forms, doesn't animate its tooltip (it is hidden, or being flown).
-    const animate = !dock.matches(".condensed, .morphing");
-    resetDock();
-    const old_preview = box.querySelector(".wanted-preview");
-    // Where the Enchantments section is on screen: the card above it changes height with its tooltip (and the bar's flow height with it), which
-    // would move the sections below; they are held in place (holdPlace, below) so the reader's place stays, tall card or sticky bar alike.
-    const wanted_card = document.querySelector('[data-section="wanted"]');
-    const place_top = old_preview && !dock.hidden && preview_shown.item === state.item && wanted_card ? wanted_card.getBoundingClientRect().top : null;
-    const old_height = animate && old_preview && preview_shown.item === state.item ? old_preview.getBoundingClientRect().height : null;
-    // The cost line of the preview's tooltip, so it can fold away in place if the redraw drops it.
-    const old_cost_line = box.querySelector(".wanted-preview .cost-line:not(.idle)");
-    const old_cost_copy = old_cost_line ? inertCopy(old_cost_line) : null;
-    // The preview's tooltip lines, to fade out the ones about to go (closeLines).
-    const old_tip = old_height != null ? old_preview.querySelector(".mc-tooltip") : null;
-    const old_tip_rect = old_tip ? old_tip.getBoundingClientRect() : null;
-    const old_width = old_tip_rect ? old_tip_rect.width : null;
-    const old_lines = old_tip ? snapshotLines(old_tip).lines : [];
+    $("#tab-item-icon").replaceChildren(state.item ? icon(state.item) : "");
     box.replaceChildren();
-    $("#presets-menu > summary")?.classList.remove("active"); // (presetChips lights the header's star again if a preset is the setup on screen)
-    for (const tip of document.querySelectorAll("body > .compare-tip")) tip.remove(); // (a preset's tooltip lives on the page, not in the card)
+    syncPresetsStar();
     if (!state.item) return;
-    // Section 1, with its number like the others (it has no collapse arrow, and is one line in the condensed bar).
+    // Section 1, with its number like the others (it has no collapse arrow).
     box.append(h("h2", { class: "item-heading", "aria-labelledby": "item-title item-state" }, h("span", { class: "step-badge done", "aria-hidden": "true" }, mcMark("check")), h("span", { class: "sr-only", id: "item-state" }, TEXT.page.badge_done), h("span", { class: "section-title", id: "item-title" }, TEXT.page.item_heading)),
-        wantedHead(presetChips()),
-        h("div", { class: "item-foot" }, h("button", { type: "button", class: "btn small reset-button", title: TEXT.page.reset_help, onclick: event => confirmReset(event.currentTarget) }, h("span", { class: "reset-label" }, TEXT.page.reset), restartIcon()),
-            h("button", { type: "button", class: "mini-steps foot-steps", title: TEXT.wanted.item_mini_steps_help, "aria-label": TEXT.wanted.item_mini_steps_help, onclick: goToSteps }, TEXT.wanted.item_mini_steps)),
-        itemMini());
-    if (old_height != null) {
-        const preview = box.querySelector(".wanted-preview");
-        const same_size = Math.abs(preview.getBoundingClientRect().height - old_height) < 1; // before it slides
-        growSmoothly(preview, old_height, LINE_TIMING); // (with its lines and its width: one timing)
-        // Heights: the preview box can be held taller than the tooltip by the controls beside it,
-        // so the tooltip's own height is what is compared and slid in a swap.
-        slideWidth(preview.querySelector(".mc-tooltip"), old_width, same_size && old_tip_rect ? old_tip_rect.height : null);
-        changeLines(preview, old_lines, preview.querySelectorAll(".mc-ench.fresh"), same_size);
-    }
-    const new_cost_line = box.querySelector(".wanted-preview .cost-line");
-    if (old_cost_copy && new_cost_line && new_cost_line.classList.contains("idle")) closeRow(new_cost_line.parentElement, old_cost_copy);
+        nameField(),
+        h("div", { class: "item-menu", id: "item-menu" }, itemGrid()));
+    const warning = savedWarning();
+    if (warning) box.querySelector(".item-heading").after(warning);
     restoreFocus(box, focus);
-    // (Opening or closing the item menu grows or shrinks the card on purpose: the page stays where it is, the sections below move.)
-    if (place_top != null && !menu_toggled) holdPlace('[data-section="wanted"]', place_top);
 }
 
 // Until an item is picked this section is the item picker, so it is "1 Item"; then the item has its own card (1) and this is
@@ -129,15 +93,14 @@ function sectionHeading() {
     title.textContent = TEXT.page[key];
 }
 
-// The restart arrow (Start over).
-// Start over clears almost everything, so it asks once: the first click arms the button ("Click again to start over", in the warning colours)
-// for a few seconds; a second click within them starts over. (Undo is offered after the reload too.)
+// Restart (the header's button) clears almost everything, so it asks once: the first click arms the button ("Click again to restart", in the warning colours)
+// for a few seconds; a second click within them restarts. (Undo is offered after the reload too.)
 const RESET_ARM_MS = 3000;
-function confirmReset(button) {
+export function confirmReset(button) {
     if (button.classList.contains("armed")) { resetEverything(); return; }
     button.classList.add("armed");
     const label = button.querySelector(".reset-label");
-    const before = { text: label ? label.textContent : null, title: button.title };
+    const before = { text: label ? label.textContent : null, title: button.title, aria: button.getAttribute("aria-label") };
     if (label) label.textContent = TEXT.page.reset_confirm;
     button.title = TEXT.page.reset_confirm;
     button.setAttribute("aria-label", TEXT.page.reset_confirm);
@@ -146,543 +109,8 @@ function confirmReset(button) {
         button.classList.remove("armed");
         if (label) label.textContent = before.text;
         button.title = before.title;
-        button.removeAttribute("aria-label");
+        if (before.aria == null) button.removeAttribute("aria-label"); else button.setAttribute("aria-label", before.aria);
     }, RESET_ARM_MS);
-}
-
-function restartIcon() {
-    return ICON.restart();
-}
-
-// Down to the steps (Anvil uses), opening the section if it is closed: the card's foot and the condensed bar both have the button.
-function goToSteps() {
-    openSection("steps");
-    reserveDock(); // from the tall card the bar is not there yet: the scroll's target keeps clear of the bar it will end under
-    scrollToView(document.querySelector('[data-section="steps"]'), "start");
-}
-
-// The one-line form of the item shown in the sticky bar once the page has scrolled (narrow windows): its slot, name and enchantments, and the cost;
-// clicking it goes back to the top.
-function itemMini() {
-    const chosen = enchantmentList(state.wanted);
-    // A tap (or Enter/Space) on the bar scrolls back to the top of the page.
-    const top = () => window.scrollTo({ top: 0, behavior: scrollBehavior() });
-    const restart = h("button", {
-        type: "button", class: "mini-reset", title: TEXT.page.reset_help, "aria-label": TEXT.page.reset,
-        onclick: event => { event.stopPropagation(); confirmReset(event.currentTarget); },
-        onkeydown: event => event.stopPropagation()
-    }, restartIcon());
-    // A slow search's progress, as the game's XP bar along the bar's bottom edge (Calc.js fills it and shows it); hovering it says the percent and time.
-    const xp = h("span", {
-        class: "mini-xp" + (searchShown() ? " on" : ""), style: "--search-share:" + searchShare().toFixed(3),
-        onmouseenter: event => hoverProgress(event.currentTarget, true), onmouseleave: event => hoverProgress(event.currentTarget, false)
-    }, h("i", {}));
-    return h("div", { class: "item-mini-row" }, xp, restart, h("div", {
-        class: "item-mini", role: "button", tabindex: "0", title: TEXT.wanted.item_mini_top, "aria-label": TEXT.wanted.item_mini_top,
-        onclick: top,
-        onkeydown: event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); top(); } }
-    },
-        h("span", { class: "mc-slot" + (chosen.length ? " glint" : "") }, icon(state.item)),
-        h("div", { class: "mini-text" },
-            h("div", { class: nameClass(logic.rarity(state.item, chosen.length > 0), " mini-name") }, logic.itemName(state.item)), // in its rarity colour, as in the tooltip
-            // One span per enchantment, so each can be met by its tooltip line in the morph (setupItemDock).
-            h("div", { class: "mini-list" }, chosen.length ? logic.tooltipSort(chosen).flatMap((e, i) => [
-                i ? h("span", { class: "mini-sep" }, ", ") : null,
-                h("span", { class: "mini-ench" + (logic.isCurse(e.namespace) ? " curse" : ""), "data-ns": e.namespace }, logic.displayName(e.namespace, e.level))
-            ]) : TEXT.wanted.item_mini_none)),
-        costLine()),
-        // Down to the steps (Anvil uses), from anywhere on the page.
-        h("button", {
-            type: "button", class: "mini-steps", title: TEXT.wanted.item_mini_steps_help, "aria-label": TEXT.wanted.item_mini_steps_help,
-            onclick: event => { event.stopPropagation(); goToSteps(); },
-            onkeydown: event => event.stopPropagation()
-        }, TEXT.wanted.item_mini_steps));
-}
-
-// Narrow windows: the card morphs into the one-line bar as the page scrolls past the top of the sections (a sentinel there), over DOCK_RANGE px, following the
-// scroll: the slot travels and shrinks to the bar's slot, the tooltip's name and cost travel toward the bar's while the rest of the card fades out over the first
-// half, the bar's parts fade in over the second, and the card's box shrinks to the bar's (`.morphing`: `--morph-h`, a clip on the dock). Only transforms,
-// opacity and that clip change per frame. The dock keeps the full card's height throughout (clicks pass through its empty part), so the page's length never
-// changes with the scroll. The shown progress chases the scroll's (time constant DOCK_FOLLOW_MS), so a wheel's jumps glide, eased in and out (smoothstep).
-// Without motion the bar switches at half way. The results column and the browser's scrolling keep clear of the bar (`--dock-h`, `scroll-padding-top`).
-const DOCK_RANGE = 160; // (before the card is measured)
-// The range is what the card gives up between its two forms, less the dock's rise (`lead`): then the dock's height in the page's flow is the same
-// at both ends of the change, so the page's length never changes with it, and a place scrolled to from either form (Steps, from the tall card)
-// is still where it is once the card has changed. Kept between these, so a short or a very tall tooltip still changes at a fair pace.
-const DOCK_RANGE_MIN = 80, DOCK_RANGE_MAX = 260;
-const dockRange = (full, cond, lead) => Math.round(Math.max(DOCK_RANGE_MIN, Math.min(DOCK_RANGE_MAX, full.item_h - cond.item_h - lead)));
-const DOCK_FOLLOW_MS = 90;
-const DOCK_SETTLE_MS = 220; // (a scroll that stops part way through the range glides to its nearer end after this long still)
-let syncDock = () => {};
-let reserveDock = () => {};
-let resetDock = () => {};
-export function setupItemDock() {
-    const layout = document.querySelector(".layout");
-    const dock = $("#item-dock");
-    const root = document.documentElement;
-    const sentinel = h("div", { class: "dock-sentinel", "aria-hidden": "true" });
-    layout.prepend(sentinel);
-    const narrow = matchMedia("(max-width: 1359.98px)");
-    let geo = null, shown = 0, following = false, last_frame = 0;
-    // What the frame reads of the page, once, before anything is written (`snap`): how far the page is past the sentinel, the page's height
-    // without the dock, the scroll. None of them change with what the frame writes (the sentinel is above the dock, and the dock is taken out),
-    // so reading them again after the writes only forced the page's layout two or three times a frame.
-    let snap = null;
-    const readPage = () => ({ past: -sentinel.getBoundingClientRect().top, rest: document.body.offsetHeight - dock.offsetHeight, scroll: scrollY });
-    const inFrame = fn => { snap = readPage(); try { return fn(); } finally { snap = null; } };
-    const past = () => (snap ? snap.past : -sentinel.getBoundingClientRect().top);
-    const restOfPage = () => (snap ? snap.rest : document.body.offsetHeight - dock.offsetHeight); // (the page without the dock)
-    const scrolled = () => (snap ? snap.scroll : scrollY);
-    // The change starts once the tall card's tooltip has scrolled up to where the bar's tooltip is (not as soon as the card reaches the window's top): until then the card
-    // scrolls away as it always did. `lead`: how far above the window's top the tall card is then (the dock sticks that far up, and eases down to 0 as the card becomes the bar).
-    // The dock is `dock_offset` below the sentinel when it is not stuck (measured in `measure`).
-    let lead = 0, dock_offset = 0;
-    const start = () => (geo ? dock_offset + lead : 0);
-    // A page too short to scroll through the whole change (everything collapsed on a short window): its foot would leave the card half changed, stuck above the window. There the
-    // change takes the scroll there is (`range`, ending at the foot) and the section under the card does not keep its distance (the page does not grow with the scroll, so the foot is
-    // where the card has finished). `fits`: the page, with the gap kept, reaches the end of the change (the card ending as the bar, the page shorter by what it gave up).
-    const pageRoom = () => {
-        const rest = restOfPage(), above = scrolled() - past();
-        const fits = rest + geo.full.dock_h - (geo.full.item_h - geo.cond.item_h) + lead - innerHeight >= above + start();
-        return { fits, range: fits ? geo.range : Math.max(1, Math.min(geo.range, rest + geo.full.dock_h - innerHeight - above - start())) };
-    };
-    const target = () => {
-        if (item_menu_open) return 0; // (the item grid is open in the card: it stays the full card while you scroll to an item)
-        const p = Math.min(1, Math.max(0, (past() - start()) / (geo ? pageRoom().range : DOCK_RANGE)));
-        return motionOk() ? p : (p >= 0.5 ? 1 : 0);
-    };
-    const parts = () => {
-        const item = $("#item");
-        return {
-            item,
-            tip: item.querySelector(".wanted-preview .mc-tooltip"), mini_tip: item.querySelector(".item-mini .mini-text"), // the tooltip's box in each form
-            slot: item.querySelector(".wanted-preview .item-menu-button"), // the slot with its menu caret, which fades
-            name: item.querySelector(".wanted-preview .mc-name"),
-            cost: item.querySelector(".wanted-preview .cost-line:not(.idle)"),
-            row: item.querySelector(".item-mini-row"),
-            mini_slot: item.querySelector(".item-mini .mc-slot"),
-            mini_name: item.querySelector(".item-mini .mini-name"),
-            mini_cost: item.querySelector(".item-mini .cost-line"),
-            reset: item.querySelector(".item-foot .reset-button"),
-            reset_label: item.querySelector(".item-foot .reset-label"),
-            mini_reset: item.querySelector(".mini-reset"),
-            steps: item.querySelector(".foot-steps"),
-            mini_steps: item.querySelector(".item-mini-row > .mini-steps"),
-            fade_out: [...item.querySelectorAll(":scope > .item-heading, .anvil-name, .wanted-controls, .wanted-preview .mc-tooltip, .item-menu-caret")],
-            fade_in: [...item.querySelectorAll(".mini-list")]
-        };
-    };
-    const styled = P => [P.slot, P.name, P.cost, P.mini_slot, P.mini_name, P.mini_cost, P.reset, P.reset_label, P.mini_reset, P.steps, P.mini_steps, ...P.fade_out, ...P.fade_in].filter(Boolean);
-    // Start over and Steps morph their box: two frames (each button's look) share one box that eases from the full button's place and size to the bar's,
-    // crossfading, while the two buttons' contents (their own box hidden, `.morph-travel`) ride its centre and crossfade too.
-    let frames = null;
-    // The item's name and the cost travel as one copy each (laid over the card, since their tooltip fades): from their place in the tooltip to the bar's,
-    // their size following (a scale from one font size to the other); the originals hide meanwhile and the bar's show at the end.
-    let flyers = null;
-    const makeFlyers = P => {
-        flyers = [];
-        // The tooltip's box, between the tall card's and the bar's.
-        const tip = P.item.querySelector(".wanted-preview .mc-tooltip"), mini_tip = P.item.querySelector(".item-mini .mini-text");
-        if (tip && mini_tip) {
-            const card = P.item.getBoundingClientRect();
-            const box = node => { const r = node.getBoundingClientRect(); return { x: r.left - card.left, y: r.top - card.top, w: r.width, h: r.height }; };
-            const frame = h("div", { class: "tip-frame", "aria-hidden": "true" });
-            P.item.append(frame);
-            flyers.unshift({ flyer: frame, tip: { from: box(tip), to: box(mini_tip), pad: parseFloat(getComputedStyle(mini_tip).paddingRight) + parseFloat(getComputedStyle(mini_tip).borderRightWidth) } /* to the list's own right edge */ });
-        }
-        // The words that travel: the name, the cost, and each enchantment's line in the tooltip to its place in the bar's list (by `data-ns`).
-        const list = P.item.querySelector(".item-mini .mini-list");
-        const pairs = [[P.name, P.mini_name], [P.cost, P.mini_cost]];
-        // On a narrow phone the bar has no room for the cost (hidden under 440px): the cost line travels as the tooltip's last line, to just past the
-        // bar's last enchantment (a stand-in laid there for the measuring, its orb's room as padding), clipped by the tooltip's box like the others.
-        let stand_in = null;
-        if (P.cost && P.cost.getClientRects().length && P.mini_cost && !P.mini_cost.getClientRects().length && list && list.lastElementChild) {
-            const words = P.cost.querySelector(".cost-line-text") || P.cost;
-            stand_in = h("span", { class: "mini-ench morph-stand-in" }, h("span", { class: "cost-line-text" }, words.textContent));
-            list.append(stand_in);
-            pairs[1] = [P.cost, stand_in];
-        }
-        for (const line of P.item.querySelectorAll(".wanted-preview .mc-tooltip .mc-ench[data-ns]")) pairs.push([line, list && list.querySelector(`.mini-ench[data-ns="${line.dataset.ns}"]`)]);
-        for (const [el, to_el] of pairs) {
-            // On a narrow phone the bar has no room for the cost (hidden under 440px): it still travels to where the bar would put it, fading out
-            // on the way. `.cost-probe` shows the bar's cost just while it is measured.
-            const probe = Boolean(el && to_el === P.mini_cost && el.getClientRects().length && !to_el.getClientRects().length);
-            if (probe) dock.classList.add("cost-probe");
-            // (no cost line with nothing chosen: the pair is skipped before anything reads it)
-            if (!el || !to_el || !el.getClientRects().length || !to_el.getClientRects().length) { dock.classList.remove("cost-probe"); continue; }
-            const as_line = to_el === stand_in;
-            const in_tip = as_line || el.classList.contains("mc-ench"); // an enchantment line: kept inside the tooltip's box on the way
-            // Its colour (and shadow) go from the tooltip's to the bar's too (the words' own element: the cost line's text span).
-            const words = node => node.querySelector(".cost-line-text") || node;
-            const from_look = getComputedStyle(words(el)), to_look = getComputedStyle(words(to_el));
-            const colors = as_line ? { from: from_look.color, to: from_look.color, shadow_from: from_look.textShadow, shadow_to: from_look.textShadow } // (the cost's green the whole way)
-                : { from: from_look.color, to: to_look.color, shadow_from: from_look.textShadow, shadow_to: to_look.textShadow };
-            // The scale is the ratio of the font sizes (the boxes' heights also hold line spacing and the orb, so they over- or undershoot).
-            const scale = parseFloat(to_look.fontSize) / parseFloat(from_look.fontSize);
-            // Where the words start (past the cost's orb), relative to the card, in both forms: those are what line up.
-            const card = P.item.getBoundingClientRect();
-            // The text itself (a range over it: an element's box also holds its line spacing, which differs between a tooltip line and a span), so the
-            // glyphs land exactly where the bar's are.
-            const text = node => { const range = document.createRange(); range.selectNodeContents(words(node)); const r = range.getBoundingClientRect(); return { x: r.left - card.left, cy: r.top + r.height / 2 - card.top }; };
-            // (the stand-in leaves room on its left for the orb, which rides in the copy, at the bar's scale)
-            if (as_line) to_el.style.paddingLeft = (text(el).x - el.getBoundingClientRect().left + card.left) * scale + 4 * scale + "px";
-            const text_from = text(el), text_to = text(to_el);
-            const words_from = text_from.x, words_to = text_to.x;
-            const box = node => { const r = node.getBoundingClientRect(); return { x: r.left - card.left, y: r.top - card.top, w: r.width, h: r.height }; };
-            const look = getComputedStyle(el), at = box(el), to = box(to_el);
-            const flyer = el.cloneNode(true);
-            flyer.removeAttribute("id");
-            flyer.setAttribute("aria-hidden", "true");
-            flyer.classList.add("morph-flyer");
-            for (const prop of ["font-family", "font-size", "font-weight", "line-height", "color", "text-shadow", "letter-spacing"]) flyer.style.setProperty(prop, look.getPropertyValue(prop));
-            Object.assign(flyer.style, { left: at.x - geo.border + "px", top: at.y - geo.border + "px", width: at.w + "px", height: at.h + "px" });
-            for (const inner of flyer.querySelectorAll("*")) { inner.style.color = "inherit"; inner.style.textShadow = "inherit"; }
-            // The comma after an enchantment in the bar's list rides with it, fading in (the tooltip has none).
-            const sep = in_tip && to_el.nextElementSibling && to_el.nextElementSibling.classList.contains("mini-sep") ? to_el.nextElementSibling : null;
-            const comma = sep ? h("span", { class: "morph-comma" }, sep.textContent) : null;
-            if (comma) flyer.append(comma);
-            if (as_line) flyer.style.whiteSpace = "nowrap";
-            // An enchantment's copy is as wide as its words and comma (a tooltip line's box is the tooltip's width and would end before the comma: its
-            // clip and fade, which only reach the box, cut the comma off).
-            if (in_tip) flyer.style.width = "max-content";
-            P.item.append(flyer);
-            el.style.visibility = "hidden";
-            to_el.style.visibility = "hidden";
-            if (sep) sep.style.visibility = "hidden";
-            if (as_line) { flyer.style.width = "max-content"; stand_in.remove(); }
-            const box_w = flyer.offsetWidth;
-            flyers.push({ flyer, a: at, b: to, box_w, colors, scale, words_from, words_to, cy_from: text_from.cy, cy_to: text_to.cy, comma, in_tip, fade: probe, hidden: [el, as_line ? null : to_el, sep].filter(Boolean) });
-            // The cost's XP orb travels on its own, from its box to the bar's (its size is its own, not the words'): the one in the words' copy hides.
-            const orb = el.querySelector(".cost-line-orb"), to_orb = to_el.querySelector(".cost-line-orb");
-            if (orb && to_orb) {
-                const from = box(orb), to = box(to_orb);
-                flyer.querySelector(".cost-line-orb").style.visibility = "hidden";
-                const orb_flyer = orb.cloneNode(true);
-                orb_flyer.classList.add("morph-flyer");
-                orb_flyer.setAttribute("aria-hidden", "true");
-                Object.assign(orb_flyer.style, { left: from.x - geo.border + "px", top: from.y - geo.border + "px", width: from.w + "px", height: from.h + "px" });
-                P.item.append(orb_flyer);
-                flyers.push({ flyer: orb_flyer, orb: { from, to }, fade: probe });
-            }
-            if (probe) dock.classList.remove("cost-probe");
-        }
-    };
-    // (Only when the morph has styled something: it runs on every frame at either end, and each write of a class or a style, even one that
-    // changes nothing, wakes the page's mutation observers.)
-    let dirty = false;
-    const clear = P => {
-        if (!dirty && !frames && !flyers) return;
-        dirty = false;
-        for (const el of styled(P)) { el.style.transform = el.style.transformOrigin = el.style.opacity = el.style.clipPath = el.style.visibility = ""; el.classList.toggle("morph-travel", false); }
-        if (frames) for (const pair of frames) for (const frame of pair.frames) frame.remove();
-        frames = null;
-        if (flyers) for (const { flyer, hidden } of flyers) { flyer.remove(); if (hidden) for (const el of hidden) el.style.visibility = ""; }
-        flyers = null;
-        dock.classList.toggle("morphing", false);
-        dock.classList.toggle("morph-late", false);
-    };
-    const frameLike = el => {
-        const look = getComputedStyle(el);
-        return h("div", { class: "morph-frame", "aria-hidden": "true", style: `border: ${look.borderTopWidth} solid ${look.borderTopColor}; background: ${look.backgroundColor}; border-radius: ${look.borderTopLeftRadius}` });
-    };
-    const makeFrames = P => {
-        frames = [];
-        for (const [from_el, to_el, key] of [[P.reset, P.mini_reset, "reset"], [P.steps, P.mini_steps, "steps"]]) {
-            if (!from_el || !to_el || !geo.full[key] || !geo.cond[key]) continue;
-            const pair = { from_el, to_el, key, frames: [frameLike(from_el), frameLike(to_el)] };
-            P.item.append(...pair.frames);
-            from_el.classList.add("morph-travel");
-            to_el.classList.add("morph-travel");
-            frames.push(pair);
-        }
-    };
-    // The bar's height while it sticks over the page (narrow windows only; beside the sections it covers nothing); set only when it changes
-    // (a custom property on <html> restyles the whole page), and the results column, which sticks under it, is placed again then.
-    const setDockHeight = height => {
-        const value = height && narrow.matches && !dock.hidden ? height + 8 + "px" : "0px";
-        if (root.style.getPropertyValue("--dock-h") === value) return;
-        root.style.setProperty("--dock-h", value);
-        placeResultsColumn(); // (the results column sticks under the bar)
-    };
-    // The two forms' boxes, relative to the card: measured with the classes switched back and forth in one go (nothing is painted between).
-    const measure = () => {
-        if (!state.item || dock.hidden || !narrow.matches) {
-            // (a window widened past the narrow layout mid-morph: everything the morph moved, hid or laid over the card goes back first)
-            if ($("#item")) clear(parts());
-            geo = null; dock.style.height = ""; dock.style.top = ""; return;
-        }
-        const P = parts();
-        // (Measuring shrinks the dock for a moment, and near the page's foot WebKit pulls the scroll up to fit, then keeps it there: put it back.)
-        const scroll = scrollY;
-        // (The page keeps its length meanwhile: measuring takes the dock's height away for a moment, and the scroll was pulled up with it when the page was at its foot.)
-        layout.style.minHeight = layout.getBoundingClientRect().height + "px";
-        clear(P);
-        dock.classList.remove("condensed");
-        dock.style.height = "";
-        // Where the dock sits when it is not stuck, below the sentinel (it is made a plain block for a moment: sticking moves it).
-        const position = dock.style.position, top = dock.style.top;
-        dock.style.position = "relative";
-        dock.style.top = "";
-        dock_offset = dock.getBoundingClientRect().top - sentinel.getBoundingClientRect().top;
-        dock.style.position = position;
-        dock.style.top = top;
-        const base = () => P.item.getBoundingClientRect();
-        const rel = el => {
-            if (!el || !el.getClientRects().length) return null; // (not offsetWidth: an <svg> has none)
-            const r = el.getBoundingClientRect(), b = base();
-            return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height };
-        };
-        const full = { dock_h: dock.offsetHeight, item_h: P.item.offsetHeight, tip: rel(P.tip), slot: rel(P.slot), reset: rel(P.reset), reset_icon: rel(P.reset && P.reset.querySelector(".reset-icon")), steps: rel(P.steps) };
-        dock.classList.add("condensed");
-        const row = rel(P.row);
-        const cond = { item_h: P.item.offsetHeight, tip: rel(P.mini_tip), slot: rel(P.mini_slot), reset: rel(P.mini_reset), reset_icon: rel(P.mini_reset && P.mini_reset.querySelector(".reset-icon")), steps: rel(P.mini_steps), row, row_w: P.row.offsetWidth };
-        dock.classList.remove("condensed");
-        dock.style.height = full.dock_h + "px";
-        geo = { full, cond, border: P.item.clientLeft, width: P.item.offsetWidth };
-        lead = full.tip && cond.tip ? Math.max(0, Math.round(full.tip.y - cond.tip.y)) : 0;
-        geo.range = dockRange(full, cond, lead);
-        layout.style.minHeight = "";
-        if (scrollY !== scroll) scrollTo(scrollX, scroll);
-    };
-    const move = (el, from, to, s) => {
-        if (!el || !from || !to) return;
-        el.style.transformOrigin = "0 0";
-        el.style.transform = `translate(${(to.x - from.x) * s}px, ${(to.y - from.y) * s}px) scale(${1 + (to.h / from.h - 1) * s})`;
-    };
-    // The dock is sticky and keeps its clip's full size, so the card's visible box shrinks while the section under it would only scroll: the distance between them would
-    // grow. The dock's height in the page's flow gives up what the box gives up, less what the page has scrolled since the dock stuck (`stuck`: it sticks once the sentinel is
-    // `dock_offset` above the window's top, its place when not stuck measured in `measure`), so the section under the card keeps the same distance from its bottom through the whole
-    // change, in both directions and wherever a scroll stops. It never shortens the page below the scroll or below
-    // the room the change needs (the foot of a short page).
-    const flowHeight = e => {
-        e = Math.min(1, Math.max(0, e));
-        const s = e * e * (3 - 2 * e);
-        if (!pageRoom().fits) return geo.full.dock_h;
-        // The dock's top is `-lead * (1 - s)` while it sticks (eased like the tooltip's box, so the tooltip's top never moves), so it sticks once the page has scrolled `start() - lead * s`; from there the box's bottom and the section under it
-        // move together (`past - start`), less what the box gave up (`s`) and what the dock rose by (`lead * s`). `e` is the form shown, which chases the scroll, so a scroll that
-        // runs ahead of it (the wheel) keeps the distance too, up to the range (the cap).
-        const x = item_menu_open ? 0 : past() - start();
-        const stuck = Math.min(geo.range, Math.max(-lead * s, x));
-        const height = geo.full.dock_h - (geo.full.item_h - geo.cond.item_h) * s + lead * s + stuck;
-        // The page keeps room to scroll through the whole change, as it has with the dock at full height (the foot of a short page: there the card ends up condensed, not tall): the
-        // height never goes below what that takes, or the page's foot would sit inside the change and the scroll and the height would push each other.
-        const rest = restOfPage();
-        const room = Math.min(geo.full.dock_h, geo.range + innerHeight - rest);
-        // (The page is never shortened below the scroll, but never lengthened to reach it either: past the change, scroll anchoring moves the scroll
-        // by whatever the dock grows, and growing it to the scroll fed itself, the page running away under a smooth scroll near its foot: Add book.)
-        const held = parseFloat(dock.style.height) || geo.full.dock_h;
-        return Math.max(height, room, Math.min(held, scrolled() + innerHeight - rest));
-    };
-    // Whenever the dock's flow height changes, scroll anchoring is off for that frame too, and looked at again on the next: past the change's range
-    // (a scroll from the top that jumps over it, `scrollTo`), the first frame's height still followed the form shown, and the browser added what
-    // it grew to the scroll (240 landed at 344).
-    let anchor_check = 0;
-    const setFlow = e => {
-        const height = flowHeight(e) + "px";
-        if (dock.style.height === height) return;
-        dock.style.height = height;
-        anchoring(false);
-        cancelAnimationFrame(anchor_check);
-        anchor_check = requestAnimationFrame(() => inFrame(() => anchoring(anchorOn(shown))));
-    };
-    // The dock sticks `lead` above the window's top while the card is tall, and at the top once it is the bar.
-    // (Never while the item grid is open in the card: the card is then `position: relative`, and an inline top moved it up over the header.)
-    const stick = e => { e = Math.min(1, Math.max(0, e)); dock.style.top = (lead && !item_menu_open ? -Math.round(lead * (1 - e * e * (3 - 2 * e)) * 100) / 100 + "px" : ""); };
-    // Scroll anchoring is off only while the dock's height in the page's flow follows the scroll (the browser must not "correct" the scroll for
-    // what that moves); the rest of the time it is on, so a section opening above the reader doesn't push their place off the screen.
-    const anchoring = on => root.classList.toggle("dock-changing", !on);
-    const anchorOn = e => {
-        const x = geo && !item_menu_open ? past() - start() : 0;
-        return !(geo && !item_menu_open && ((x > -lead && x < pageRoom().range) || (e > 0 && e < 1)));
-    };
-    const apply = e => {
-        if (geo) stick(e); else dock.style.top = "";
-        anchoring(anchorOn(e));
-        if (!geo) {
-            dock.classList.toggle("condensed", Boolean(state.item) && past() > 0);
-            setDockHeight(0);
-            return;
-        }
-        const P = parts();
-        if (e <= 0 || e >= 1) {
-            clear(P);
-            dock.classList.toggle("condensed", e >= 1);
-            setFlow(e);
-            setDockHeight(e >= 1 ? geo.cond.item_h : 0);
-            return;
-        }
-        // (The card changed since it was last measured in full, its preview grown at the page's top, say: measured in full before the change starts.)
-        if (geo.stale) { measure(); if (snap) snap = readPage(); if (!geo) return; }
-        const s = e * e * (3 - 2 * e);
-        const { full, cond } = geo;
-        dock.classList.toggle("condensed", false);
-        if (!dirty) {
-            dirty = true;
-            dock.classList.add("morphing");
-            dock.style.setProperty("--mini-x", cond.row.x - geo.border + "px");
-            dock.style.setProperty("--mini-y", cond.row.y - geo.border + "px");
-            dock.style.setProperty("--mini-w", cond.row_w + "px");
-        }
-        dock.style.setProperty("--morph-h", full.item_h + (cond.item_h - full.item_h) * s + "px");
-        // (Which form takes a click part way: the card's controls until half way, then the bar's. The bar's row lies over the card's slot, and a
-        // click meant for the item menu went to the bar's "back to the top".)
-        dock.classList.toggle("morph-late", s >= 0.5);
-        move(P.slot, full.slot, cond.slot, s);
-        if (!flyers) makeFlyers(P);
-        let tip_box = null;
-        for (const { flyer, a, b, box_w, colors, scale, words_from, words_to, cy_from, cy_to, comma, in_tip, orb, tip, fade } of flyers) {
-            if (fade) flyer.style.opacity = 1 - s; // (the cost on a narrow phone: the bar has no room for it)
-            if (orb) { move(flyer, orb.from, orb.to, s); continue; }
-            if (tip) {
-                const lerp_box = prop => tip.from[prop] + (tip.to[prop] - tip.from[prop]) * s;
-                Object.assign(flyer.style, { left: lerp_box("x") - geo.border + "px", top: lerp_box("y") - geo.border + "px", width: lerp_box("w") + "px", height: lerp_box("h") + "px" });
-                tip_box = { x: lerp_box("x"), y: lerp_box("y"), w: lerp_box("w"), h: lerp_box("h"), pad: tip.pad * s };
-                continue;
-            }
-            flyer.style.transformOrigin = "0 0";
-            // The words' left edge and the vertical middle travel to the bar's.
-            const k = 1 + (scale - 1) * s;
-            const tx = words_from + (words_to - words_from) * s - a.x - k * (words_from - a.x);
-            const ty = cy_from + (cy_to - cy_from) * s - a.y - k * (cy_from - a.y);
-            if (comma) comma.style.opacity = s;
-            flyer.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`;
-            // An enchantment line is clipped to the tooltip's box (inside its right padding, where the bar's list cuts off with "…"), in the copy's own
-            // coordinates, so the ones the bar has no room for slide out of sight under its edge instead of over the cost and Steps.
-            if (in_tip && tip_box) {
-                const lx = (tip_box.x - a.x - tx) / k, ly = (tip_box.y - a.y - ty) / k, lw = (tip_box.w - tip_box.pad) / k, lh = tip_box.h / k;
-                flyer.style.clipPath = `inset(${ly}px ${box_w - lx - lw}px ${a.h - ly - lh}px ${lx}px)`;
-                // The bar's list fades out over its last FADE px instead of a "…": the copies fade the same way at the clip's edge, growing in from
-                // no fade, so the morph ends exactly as the bar looks.
-                const fade = 24 * s / k, edge = lx + lw;
-                flyer.style.maskImage = flyer.style.webkitMaskImage = `linear-gradient(to right, #000 ${edge - fade}px, transparent ${edge}px)`;
-            }
-            flyer.style.color = `color-mix(in srgb, ${colors.from} ${(1 - s) * 100}%, ${colors.to})`;
-            flyer.style.textShadow = s < 0.5 ? colors.shadow_from : colors.shadow_to;
-        }
-        // What is above the tooltip only fades: the dock's rise (`lead * s`) and its stick (the scroll since it started) are taken back, so each element keeps moving with the page
-        // as it scrolled, not with the bar.
-        const carry = -(Math.max(0, past() - start()) + lead * s);
-        for (const el of P.fade_out) {
-            el.style.opacity = Math.max(0, 1 - 2 * s);
-            if (el !== P.tip && !el.classList.contains("item-menu-caret")) el.style.transform = `translateY(${carry}px)`;
-        }
-        for (const el of P.fade_in) el.style.opacity = Math.max(0, 2 * s - 1);
-        if (P.mini_slot) P.mini_slot.style.opacity = 0;
-        if (!frames) makeFrames(P);
-        const lerp = (a, b) => a + (b - a) * s;
-        for (const { from_el, to_el, key, frames: pair } of frames) {
-            const a = full[key], b = cond[key];
-            const box = { x: lerp(a.x, b.x), y: lerp(a.y, b.y), w: lerp(a.w, b.w), h: lerp(a.h, b.h) };
-            const icon_a = full[key + "_icon"], icon_b = cond[key + "_icon"];
-            // With an arrow in both, the box's right edge keeps its padding beside the travelling arrow, so the arrow is always inside it.
-            if (icon_a && icon_b) box.x = lerp(icon_a.x + icon_a.w, icon_b.x + icon_b.w) + lerp(a.x + a.w - icon_a.x - icon_a.w, b.x + b.w - icon_b.x - icon_b.w) - box.w;
-            pair.forEach((frame, i) => {
-                Object.assign(frame.style, { left: box.x - geo.border + "px", top: box.y - geo.border + "px", width: box.w + "px", height: box.h + "px", opacity: i ? s : 1 - s });
-            });
-            // One copy of the contents rides the whole way, no fade; the bar's own shows at the end. Steps (the same words in both) rides the box's
-            // centre. Start over's arrow (in both) travels and resizes from its place to the bar's; the words beside it fade out over the first half (and are
-            // clipped by the box as it closes round the arrow).
-            const ia = full[key + "_icon"], ib = cond[key + "_icon"];
-            const k = ia && ib ? lerp(1, ib.h / ia.h) : 1;
-            const anchor = ia && ib ? [ia.x + ia.w / 2 - a.x, ia.y + ia.h / 2 - a.y] : [a.w / 2, a.h / 2];
-            const goal = ia && ib ? [lerp(ia.x + ia.w / 2, ib.x + ib.w / 2), lerp(ia.y + ia.h / 2, ib.y + ib.h / 2)] : [box.x + box.w / 2, box.y + box.h / 2];
-            const tx = goal[0] - a.x - k * anchor[0], ty = goal[1] - a.y - k * anchor[1];
-            from_el.style.transformOrigin = "0 0";
-            from_el.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`;
-            // The box in the button's own (unscaled) coordinates, as its clip.
-            const lx = (box.x - a.x - tx) / k, ly = (box.y - a.y - ty) / k, lw = box.w / k, lh = box.h / k;
-            from_el.style.clipPath = `inset(${ly}px ${a.w - lx - lw}px ${a.h - ly - lh}px ${lx}px)`;
-            from_el.style.opacity = 1;
-            to_el.style.opacity = 0;
-            if (key === "reset" && P.reset_label) P.reset_label.style.opacity = Math.max(0, 1 - 2 * s); // the words fade as the box closes round the arrow
-        }
-        setFlow(e);
-        setDockHeight(cond.item_h);
-    };
-    const follow = now => {
-        const dt = last_frame ? now - last_frame : 16;
-        last_frame = now;
-        inFrame(() => {
-            const goal = target();
-            shown += (goal - shown) * (1 - Math.exp(-dt / DOCK_FOLLOW_MS));
-            if (Math.abs(goal - shown) < 0.001) shown = goal;
-            apply(shown);
-            if (shown !== goal) requestAnimationFrame(follow);
-            else { following = false; last_frame = 0; }
-        });
-    };
-    // Picking an item while the page is already scrolled (Try an example, under the long item grid) and every redraw of the card (renderItem) re-measure
-    // and jump to the scroll's state.
-    // (A glide in progress goes on from where it is drawn.)
-    syncDock = () => { measure(); inFrame(() => { if (!following) shown = target(); apply(shown); }); };
-    reserveDock = () => { if (geo) setDockHeight(geo.cond.item_h); };
-    resetDock = () => { if ($("#item")) clear(parts()); };
-    // A scroll that stops part way through the range (no finger down) glides on to its nearer end, as a scroll snap would: half way, the card is
-    // neither form (its words between their two places), and it would stay so.
-    // Only a scroll the reader made: a page that shrinks under the reader (the books go to Automatic at the page's foot) moves the scroll too, and gliding then would carry them to the top.
-    let settle_timer = 0, touching = false, user_scrolled = false;
-    // (What scrolls: a wheel, a finger moving, a scrolling key outside a text field, a press on the page's scroll bar. Not any press or key: typing
-    // or a click had marked the next scroll the page made itself, a tour step's, say, as the reader's, and it was glided off its place.)
-    const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
-    const byReader = () => { user_scrolled = true; };
-    for (const type of ["wheel", "touchmove"]) addEventListener(type, byReader, { capture: true, passive: true });
-    addEventListener("keydown", event => { if (SCROLL_KEYS.has(event.key) && !event.target.closest?.("input, textarea, select, [contenteditable]")) byReader(); }, { capture: true, passive: true });
-    addEventListener("pointerdown", event => { if (event.target === document.documentElement) byReader(); }, { capture: true, passive: true });
-    const settle = () => {
-        settle_timer = 0;
-        const by_reader = user_scrolled;
-        user_scrolled = false;
-        if (!by_reader) return;
-        if (touching || !geo || !narrow.matches || item_menu_open || !motionOk()) return;
-        const at = past() - start(), range = pageRoom().range;
-        if (at <= 1 || at >= range - 1) return;
-        scrollTo({ top: scrollY + (at < range / 2 ? -at : range - at), behavior: "smooth" });
-    };
-    addEventListener("touchstart", () => { touching = true; clearTimeout(settle_timer); }, { passive: true });
-    addEventListener("touchend", () => { touching = false; clearTimeout(settle_timer); settle_timer = setTimeout(settle, DOCK_SETTLE_MS); }, { passive: true });
-    addEventListener("scroll", () => {
-        clearTimeout(settle_timer);
-        if (user_scrolled) settle_timer = setTimeout(settle, DOCK_SETTLE_MS);
-        if (!geo || !motionOk()) { inFrame(() => { shown = target(); apply(shown); }); return; }
-        inFrame(() => setFlow(shown)); // (the sections under the card follow the scroll in this very frame; the card's own form chases it in `follow`)
-        if (!following) { following = true; requestAnimationFrame(follow); }
-    }, { passive: true });
-    narrow.addEventListener("change", syncDock);
-    // The card's own size changes (a redraw's eases, the window's width): measured again once it has settled for the frame. The morph itself never
-    // changes the card's layout size, and the condensed form's change is measured back to the same values, so this does not feed itself.
-    // In its full form at the same width (the preview easing to a new height on every pick at the page's top) only the full form's heights are
-    // read, every frame of it, and the rest is measured when the change next starts (`stale`): measuring both forms switches the card's classes
-    // back and forth, several layouts of the page a frame, and restarted the slot's glint. The bar at its own size needs nothing.
-    let resize_pending = false;
-    const refit = () => {
-        const item = $("#item");
-        const form = dock.classList.contains("morphing") ? "morphing" : dock.classList.contains("condensed") ? "cond" : "full";
-        if (geo && item && narrow.matches && !dock.hidden && item.offsetWidth === geo.width) {
-            if (form === "cond" && item.offsetHeight === geo.cond.item_h) return;
-            if (form === "full") {
-                // (The page keeps its length while the dock's height is let go to be read, as in `measure`: at the page's foot the scroll was pulled up.)
-                const scroll = scrollY, held = dock.style.height;
-                layout.style.minHeight = layout.getBoundingClientRect().height + "px";
-                dock.style.height = "";
-                geo.full.dock_h = dock.offsetHeight;
-                geo.full.item_h = item.offsetHeight;
-                geo.range = dockRange(geo.full, geo.cond, lead);
-                geo.stale = true;
-                dock.style.height = held;
-                layout.style.minHeight = "";
-                if (scrollY !== scroll) scrollTo(scrollX, scroll);
-                inFrame(() => apply(shown));
-                return;
-            }
-        }
-        measure();
-        inFrame(() => apply(shown));
-    };
-    new ResizeObserver(() => {
-        if (resize_pending) return;
-        resize_pending = true;
-        requestAnimationFrame(() => { resize_pending = false; refit(); });
-    }).observe($("#item"));
 }
 
 // Section 1: the item grid until an item is picked; then a search box and one box
@@ -1340,235 +768,17 @@ function groupFold(title, key, content) {
         h("summary", { onclick: foldClick(remember) }, title), content);
 }
 
-// The top of the item card: the rename box (the anvil's name bar, Options.js nameField), `controls` (the presets), then the preview.
-function wantedHead(...controls) {
-    return h("div", { class: "wanted-head" + (item_menu_open ? " menu-open" : "") },
-        nameField(),
-        h("div", { class: "wanted-controls" }, controls),
-        wantedPreview()
-    );
-}
-
-// The finished item as the game shows it: its slot, then a tooltip with its name (in
-// italics once renamed) and the chosen enchantments in the game's order. The slot is
-// the button for the item menu: the item grid in a panel under it (in the card's flow
-// on phones), closed by picking, a click outside, or Escape.
-function wantedPreview() {
-    const chosen = enchantmentList(state.wanted);
-    const node = { item_namespace: state.item, enchantments: chosen, renamed: true };
-    const cell = anvilCell(node, null, "preview");
-    // Enchantments just added fade in (not on a new item, which redraws it all).
-    if (preview_shown.item === state.item) {
-        const lines = cell.querySelectorAll(".mc-ench");
-        logic.tooltipSort(chosen).forEach((e, index) => {
-            if (!preview_shown.enchantments.has(e.namespace)) lines[index].classList.add("fresh");
-        });
-    }
-    preview_shown = { item: state.item, enchantments: new Set(Object.keys(state.wanted)) };
-    const slot = cell.querySelector(".mc-slot");
-    const button = h("button", {
-        type: "button", class: "item-menu-button", "data-focus": "item-menu",
-        "aria-haspopup": "true", "aria-expanded": String(item_menu_open), "aria-controls": item_menu_open ? "item-menu" : null,
-        "aria-label": TEXT.wanted.change_item_label({ item: logic.itemName(state.item) }),
-        title: TEXT.wanted.change_item,
-        onclick: toggleItemMenu
-    });
-    slot.replaceWith(button);
-    button.append(slot, h("span", { class: "item-menu-caret", "aria-hidden": "true" }, h("span", { class: "fold-chevron" })));
-    cell.querySelector(".mc-tooltip").append(costLine());
-    return h("div", { class: "wanted-preview", role: "group", "aria-label": TEXT.wanted.preview_label },
-        cell,
-        // The menu belongs to the slot: it opens under it wherever the card puts the preview (the name box and presets may be above).
-        item_menu_open ? h("div", { class: "item-menu", id: "item-menu" }, itemGrid()) : null);
-}
-
-// The last line of the preview's tooltip: an XP orb and the anvil levels of the best order for the books
-// you have ("12 Levels"; from the last calculation, dimmed while a new one runs, folded away when there
-// is none). Results.js calls updateCostMeter whenever the results change; the line opens, closes and
-// changes its words smoothly.
-let meter_levels = null;
-let meter_none = false; // the last search found no order at all (too expensive)
-
-function costLine() {
-    const line = h("div", { class: "cost-line", title: TEXT.wanted.cost_meter_help },
-        h("img", { class: "cost-line-orb", src: "img/experience_orb.svg", alt: "" }),
-        h("span", { class: "cost-line-text" }));
-    fillCostMeter(line);
-    return line;
-}
-
-function fillCostMeter(line) {
-    const before = line.getBoundingClientRect().height;
-    const tooltip = line.closest(".mc-tooltip");
-    const width_before = tooltip ? tooltip.getBoundingClientRect().width : null;
-    // In the condensed bar the line sits beside the name's tooltip box, which gives up (or takes back) its width as the line comes or goes.
-    const mini_text = line.closest(".item-dock.condensed .item-mini") ? line.closest(".item-mini").querySelector(".mini-text") : null;
-    const mini_before = mini_text ? mini_text.getBoundingClientRect().width : null;
-    line.classList.toggle("stale", running);
-    // Nothing chosen means nothing to cost: the line goes at once, not when the new search finishes.
-    const nothing = Object.keys(state.wanted).length === 0;
-    line.classList.toggle("idle", nothing || meter_levels == null && !meter_none);
-    line.classList.toggle("none", !nothing && meter_levels == null && meter_none);
-    const text = line.querySelector(".cost-line-text");
-    const words = nothing ? "" : meter_levels != null ? TEXT.wanted.cost_meter({ levels: meter_levels }) : meter_none ? TEXT.wanted.cost_meter_none : "";
-    const old_words = text.textContent;
-    const old_box = old_words && words && old_words !== words && line.isConnected ? text.getBoundingClientRect() : null;
-    text.textContent = words;
-    if (!line.isConnected || !motionOk()) return;
-    slideWidth(tooltip, width_before); // the words can make the tooltip wider or narrower
-    if (mini_text) {
-        const after = mini_text.getBoundingClientRect().width;
-        if (Math.abs(after - mini_before) > 0.5) {
-            const fixed = width => ({ flexBasis: width + "px", flexGrow: 0, flexShrink: 0 });
-            mini_text.animate([fixed(mini_before), fixed(after)], LINE_TIMING);
-        }
-    }
-    // New words flip in like the tooltip's rows (rollLines): the old ones leave through one edge of the row while the new come in
-    // from the other, up for more levels, down for fewer.
-    if (old_box) flipWords(line, text, old_words, words, old_box);
-    // The line opens when a result arrives and folds away when there is none, so the tooltip eases to its new height.
-    easeHeight(line, before, { ...LINE_TIMING, fade: true });
-}
-
-function flipWords(line, text, old_words, words, old_box) {
-    const number = value => Number((value.match(/\d+/) || [])[0]);
-    const up = !(number(words) < number(old_words)); // "No valid order" and the like flip up
-    const line_box = line.getBoundingClientRect();
-    const ghost = text.cloneNode(false);
-    ghost.textContent = old_words;
-    ghost.setAttribute("aria-hidden", "true");
-    Object.assign(ghost.style, { position: "absolute", left: old_box.left - line_box.left + "px", top: old_box.top - line_box.top + "px", margin: "0", pointerEvents: "none" });
-    line.append(ghost); // (the line is `position: relative` in Style.css: an inline one, cleared by the first of two quick flips, lost the second's place)
-    rollIn(text, up);
-    afterAnimation(rollOut(ghost, up), () => ghost.remove());
-}
-
-// The preview's name follows Rename as the results' tooltips do (renderResults calls updateCostMeter): typing a name redraws the results, not the item card.
-function updatePreviewName() {
-    const name = document.querySelector("#item .wanted-preview .mc-tooltip > :first-child");
-    if (!name || !state.item) return;
-    const renamed = Boolean(state.rename_to.trim());
-    const text = renamed ? state.rename_to : logic.itemName(state.item);
-    if (name.textContent === text && name.classList.contains("renamed") === renamed) return;
-    const tooltip = name.parentElement;
-    const width_before = tooltip.getBoundingClientRect().width;
-    name.textContent = text;
-    name.classList.toggle("renamed", renamed);
-    slideWidth(tooltip, width_before);
-}
-
-export function updateCostMeter() {
-    updatePreviewName();
-    const ok = last_result && last_result.status === "ok";
-    if (ok && last_result.node) { meter_levels = last_result.node.cumulative_levels; meter_none = false; }
-    else if (!running) { meter_levels = null; meter_none = Boolean(ok); }
-    for (const line of document.querySelectorAll("#item .cost-line")) fillCostMeter(line);
-}
-
-let menu_toggled = false; // renderItem is drawing a menu open or close (it does not hold the sections below in place)
-function redrawForMenu() {
-    const y = scrollY;
-    menu_toggled = true;
-    try { renderItem(); } finally { menu_toggled = false; }
-    // (Scrolled down, the browser's scroll anchoring chases the sections as the card grows: the page is put back, and held while it eases.)
-    if (Math.abs(scrollY - y) > 1) scrollTo(scrollX, y);
-    holdScroll(y, $("#item"));
-}
-
-// Opens or closes the item menu (the slot's button).
-function toggleItemMenu() {
-    setItemMenuOpen(!item_menu_open);
-    redrawForMenu();
-    if (item_menu_open) {
-        const current = document.querySelector(`#items [data-focus="item-${state.item}"]`);
-        if (current) current.focus({ preventScroll: true });
-    }
-}
-
-// The item menu closes on a click outside it (or its button) and on Escape, which puts
-// the focus back on the slot.
-export function setupItemMenu() {
-    const close = () => { setItemMenuOpen(false); redrawForMenu(); };
-    closeOnOutside({
-        open: () => item_menu_open,
-        inside: ".item-menu, .item-menu-button",
-        close,
-        refocus: () => $(".item-menu-button")
-    });
-}
-
-// "Presets: Best · Silk Touch": each sets the chosen enchantments to a whole set (Logic.js
-// presets); the one matching the current choice is highlighted. When the item has only
-// one set of conflicting enchantments, "Best" is named after its pick from that set
-// ("Fortune · Silk Touch", "Channeling + Loyalty · Riptide"); with several, from the one the other presets swap a member of ("Depth Strider · Frost Walker").
-function presetChips() {
-    // An item this edition gives nothing has no presets (section 1 says so), but a saved setup that left everything out still says what.
-    if (!logic.applicable(state.item).length) return savedWarning();
-    // Hovering (or focusing) a preset shows what it would change, as a game tooltip: + for
-    // what it adds or raises, - for what it takes away.
-    let compare = null;
-    const hideCompare = () => { if (compare) { compare.remove(); compare = null; removeEventListener("scroll", hideCompare); } };
-    const showCompare = (chip, wanted, warning = null) => {
-        hideCompare();
-        if (matchMedia("(hover: none)").matches) return;
-        const lines = [];
-        for (const { namespace: ns, level } of logic.tooltipSort(enchantmentList(wanted))) {
-            const changed = state.wanted[ns] !== level;
-            lines.push(enchLine(logic.displayName(ns, level), logic.isCurse(ns), changed ? " changed" : ""));
-        }
-        for (const [ns, level] of Object.entries(state.wanted)) {
-            if (!wanted[ns]) lines.push(h("div", { class: "mc-ench removed" }, logic.displayName(ns, level)));
-        }
-        if (!lines.some(line => line.classList.contains("changed") || line.classList.contains("removed"))) lines.splice(0, lines.length, h("div", { class: "mc-ench" }, TEXT.wanted.compare_same));
-        compare = h("div", { class: "mc-tooltip compare-tip", "aria-hidden": "true" },
-            h("div", { class: nameClass("common") }, logic.itemName(state.item)), lines,
-            warning ? h("div", { class: "compare-warn" }, warning) : null);
-        // On the page itself, fixed under the chip: inside the card it would sit under the item's tooltip and be clipped while the card morphs into the
-        // sticky bar (Wanted.js setupItemDock). The chip moves when the page scrolls, so the tooltip goes then.
-        document.body.append(compare);
-        placeFloating(compare, chip.getBoundingClientRect(), { gap: 4, flip: false });
-        addEventListener("scroll", hideCompare, { passive: true });
-    };
-    const hover = (wanted, warning = null) => ({
-        onmouseenter: event => showCompare(event.currentTarget, wanted, warning), onmouseleave: hideCompare,
-        onfocus: event => showCompare(event.currentTarget, wanted, warning), onblur: hideCompare
-    });
-    // Your saved setups for this item, after Plain (the game's Best and swap presets are gone: your own are the presets): one click loads it (`loadSaved`); hovering shows what changes, and the game rules
-    // it would set too. Then "+ Save" (a name box opens under the row). Every preset, for any item, is in the header's Presets menu.
+// The header's Presets star is solid while one of the saved setups for this item is the setup on screen, outlined otherwise.
+function syncPresetsStar() {
+    const button = $("#presets-menu > summary");
+    if (!button) return;
     const saved = readSaved();
     if (saved.length) askSavedMods();
-    const mine = saved.filter(setup => setup.item === state.item).map(setup => ({ setup, fit: setupFit(setup) })).filter(entry => entry.fit);
-    // The header's Presets star is solid while one of these is the setup on screen (its chip lit), outlined otherwise.
-    const button = $("#presets-menu > summary");
-    if (button) button.classList.toggle("active", mine.some(({ fit }) => Object.keys(fit.wanted).length > 0 && sameLevels(fit.wanted, state.wanted)));
-    const savedChip = ({ setup, fit }) => {
-        const also = fit.changes.length ? TEXT.wanted.saved_also({ list: fit.changes }) : null;
-        const selected = Object.keys(fit.wanted).length > 0 && sameLevels(fit.wanted, state.wanted);
-        return h("span", { class: "saved-chip" + (selected ? " selected" : "") },
-            h("button", {
-                type: "button", class: "preset mine" + (selected ? " selected" : ""), "aria-pressed": String(selected), "data-focus": "saved-" + setup.name,
-                title: TEXT.wanted.saved_load_help({ name: setup.name }), ...hover(fit.wanted, also), onclick: () => { hideCompare(); loadSaved(setup); }
-            }, setup.name),
-            h("button", {
-                type: "button", class: "saved-chip-x", title: TEXT.page.delete_saved, "aria-label": TEXT.page.delete_saved_label({ name: setup.name }),
-                onclick: () => { hideCompare(); deleteSetup(setup.name, setup.item); renderItem(); renderPresetsMenu(); }
-            }, ICON.close()));
-    };
-    return h("div", { class: "presets", role: "group", "aria-label": TEXT.wanted.presets, "data-presets-fold": "card" },
-        ...presetsFold("card", TEXT.wanted.presets, [h("div", { class: "preset-chips" },
-            mine.map(savedChip),
-            h("button", {
-                type: "button", class: "preset add", "data-focus": "saved-add", "aria-expanded": String(saving_setup), title: TEXT.wanted.saved_save_help,
-                disabled: !saving_setup && !Object.keys(state.wanted).length, // (nothing chosen: nothing to save)
-                onclick: () => { saving_setup = !saving_setup; renderItem(); const box = document.querySelector("#item .saved-form input"); if (box) box.focus(); }
-            }, TEXT.wanted.saved_save),
-        ),
-        saving_setup ? saveForm() : null]),
-        savedWarning()
-    );
+    const mine = state.item ? saved.filter(setup => setup.item === state.item).map(setup => setupFit(setup)).filter(fit => fit) : [];
+    button.classList.toggle("active", mine.some(fit => Object.keys(fit.wanted).length > 0 && sameLevels(fit.wanted, state.wanted)));
 }
 
-// The Presets row (item card) and Your saved setups (first screen) fold away from their label, a button with the page's fold chevron; which are
+// Your saved setups (first screen) fold away from their label, a button with the page's fold chevron; which are
 // closed is kept in this browser. The box eases to its new height (Motion.js easeHeight).
 const PRESETS_FOLD_KEY = "enchantment-calculator-presets-closed";
 const closed_presets = new Set((() => { const list = readStorage(PRESETS_FOLD_KEY, []); return Array.isArray(list) ? list : []; })());
@@ -1582,7 +792,7 @@ function presetsFold(key, label, body) {
                 const from = box ? box.getBoundingClientRect().height : null;
                 if (open) closed_presets.add(key); else closed_presets.delete(key);
                 writeStorage(PRESETS_FOLD_KEY, [...closed_presets]);
-                if (key === "first") renderWanted(); else renderItem();
+                renderWanted();
                 const again = document.querySelector(`[data-presets-fold="${key}"]`);
                 if (again && from != null && motionOk()) easeHeight(again, from);
             }
@@ -1600,7 +810,7 @@ function savedWarning() {
 }
 
 // The header's Presets menu (`#presets-menu`, a <details>): every preset in one list:
-// saved setup, for any item (`savedList`), and "Save current…" (the same name box as the item card's + Save). Choosing one closes the menu.
+// saved setup, for any item (`savedList`), and "Save current…" (the name box). Choosing one closes the menu.
 export function renderPresetsMenu(opening = false) {
     const panel = $("#presets-panel");
     if (!panel) return;
@@ -1672,16 +882,14 @@ function savedGroups(saved) {
     }));
 }
 
-// ---------- Saved setups (the item card's presets row and the first screen) ----------
-let saving_setup = false;     // the name box under the presets row is open
-let saved_warning = null;     // { item, name, changes }: the game rules the last loaded setup changed, shown in the item card until dismissed or another preset
+// ---------- Saved setups (the header's Presets menu and the first screen) ----------
+let saved_warning = null;     // { item, name, changes }: the game rules the last loaded setup changed, shown in the Pick an item card until dismissed or another preset
 let saved_mods_asked = false;
 
 // Loads a saved setup (its item, enchantments and the game rules they need); the item card says which rules changed.
 async function loadSaved(setup) {
     const fit = setupFit(setup);
     if (!fit || !fit.usable) return;
-    saving_setup = false;
     const menu = $("#presets-menu");
     // (Chosen from the header's menu, which closes: the focus goes back to its button, not the page's top.)
     if (menu && menu.open) closeDetails(menu);
@@ -1692,7 +900,7 @@ async function loadSaved(setup) {
 // The name box: Enter (or Save) saves the current setup under the name typed (or the item and its enchantments), Escape closes it. Refused, with the
 // box staying open and saying why: a name this item already has a setup under (another item's may share it), or a setup already saved (same item,
 // enchantments and rules) under any name.
-function saveForm(done = () => { saving_setup = false; renderItem(); }) {
+function saveForm(done) {
     const error = h("p", { class: "saved-form-error", role: "alert", hidden: true });
     const input = h("input", {
         type: "text", class: "rename-input", maxlength: MAX_SETUP_NAME, placeholder: defaultSetupName(), "aria-label": TEXT.page.save_name_label,
