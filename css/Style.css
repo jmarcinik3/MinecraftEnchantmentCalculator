@@ -310,7 +310,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 /* minmax(0, ...): a closed section's one-line summary is cut short, not widening the page. */
 .inputs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
-.card {
+.card, #item {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -493,7 +493,6 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .tab { padding: 10px 4px; }
 }
-#item { padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 #item > .anvil-name { box-sizing: border-box; max-width: 360px; margin: 0 0 14px; }
 /* The slot of a book or item card is a button: no frame of its own, a purple ring on hover. */
 .entry-slot {
@@ -1558,6 +1557,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 }
 .info-tip.alert .info-tip-button:hover, .info-tip.alert.open .info-tip-button { background: var(--warning-text); color: var(--warning-bg); }
 h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
+#books-alert:empty { display: none; } /* (an empty flex item still took a gap: Add books' title sat right of the others) */
 /* The mark next to a chosen enchantment's name. */
 .ench-title { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .short-mark {
@@ -1654,8 +1654,6 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .empty { text-align: center; padding: 24px 8px; color: var(--text-secondary); }
 .empty img { width: 48px; height: 48px; image-rendering: pixelated; opacity: 0.8; }
 /* Empty sections (Books and Anvil uses with nothing to show): the heading and one muted line, the badge grey. */
-.card.idle { padding-top: 12px; padding-bottom: 12px; }
-.card.idle > h2 { margin-bottom: 4px; }
 .card.idle .step-badge { background: var(--surface-alt); color: var(--text-muted); }
 .idle-line { margin: 0; font-size: 13px; color: var(--text-muted); }
 
@@ -1942,7 +1940,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
     .rank-item { width: 48px; }
     /* Tighter edges on phones so two tooltips side by side fit names like
        "Feather Falling IV" on one line (the 16px page gutter stays). */
-    .card { padding: 14px 10px; }
+    .card, #item { padding: 14px 10px; }
     .anvil-step { padding: 12px 6px 8px; }
     .anvil-row { column-gap: 4px; grid-template-columns: minmax(0, 1fr) 8px minmax(0, 1fr); }
     .mc-tooltip { padding: 3px 4px; }
@@ -2319,7 +2317,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 
 /* Small phones: headings a little smaller, so "Usos del yunque" with its pill and arrow stays on two lines at most. */
 @media (max-width: 440px) {
-    .card[data-section] > h2 { font-size: 14px; gap: 6px; }
+    :is(.card[data-section], #item) > h2 { font-size: 14px; gap: 6px; }
 }
 
 /* The Pick an item heading. */
@@ -2641,8 +2639,11 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 /* (The menu's items read from the left, as a list: over the small-button look's centring, `.btn.small:not(.primary)`.) */
 .copy-panel > .btn.small:not(.primary), .copy-panel > .btn { display: flex; justify-content: flex-start; text-align: left; }
 /* The edition switch in the Game rules panel. */
-.edition-switch button, .descriptions-switch button, .theme-switch button { height: 32px; padding: 0 12px; }
-#books > .toolbar .segmented button { height: 28px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
+.edition-switch button, .descriptions-switch button, .theme-switch button { padding: 0 12px; }
+/* Every switcher (Automatic | Custom, the views, edition, theme) is as tall as a header control and a text box: 32px with its 1px borders. */
+.segmented button { height: 30px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; }
+/* Every text box is 32px tall (the Cards view's add line is drawn in the game's own look, inside its card, and keeps its line). */
+.wanted-search, .picker-search, .language-search, .rename-input, #feedback-title, .entry-add-card.view-list .type-add-input { box-sizing: border-box; height: 32px; }
 /* The Mods row of the Game rules menu: a switch for each mod, with where its numbers come from. */
 .mods-control { display: grid; gap: 6px; }
 .mod-row { display: grid; gap: 2px; }
@@ -3081,7 +3082,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .group-run > .ench-group ~ .ench-group { margin-top: -8px; } /* top-level groups of one kind sit as far apart as the same subsections nested in a lane */
 .group-run > .ench-group.pick-groups ~ .ench-group.pick-groups { margin-top: -12px; }
 /* The search row stays at the top of the window, under the item bar, while the list scrolls. */
-.search-row { position: sticky; top: var(--dock-h, 0px); z-index: 22; margin: 0; padding: 8px 0 6px; background: var(--surface); }
+.search-row { position: sticky; top: var(--dock-h, 0px); z-index: 22; margin: -8px 0 0; padding: 8px 0 6px; /* (the 8px of cover above the box sit in the heading's gap, so the box starts where the other sections' first elements do) */ background: var(--surface); }
 
 /* What Enter would add, as cards under the search box (Wanted.js fillTypedPreview). */
 .search-preview { flex: 1 1 100%; display: block; margin-top: 2px; }
