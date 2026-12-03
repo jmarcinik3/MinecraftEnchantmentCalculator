@@ -7,7 +7,7 @@ export const MAX_COPIES = 64;      // copies of one entry (a stack of books)
 export const MAX_PRIOR_WORK = 30;
 // Conflict trees already found (Logic conflictTree), shared by every createLogic.
 const TREE_CACHE = new Map();
-// The most entries a share link is read with (far past what a search can take: Engine MAXIMUM_GROUPS is 20 different entries).
+// The most entries a share link is read with (far past what a search can take in reasonable time).
 const MAX_LINK_BOOKS = 256;
 
 // The experience points a level costs from 0 (must match Engine.js experienceFromLevel).
@@ -83,8 +83,12 @@ export const enchantmentList = levels => Object.entries(levels).map(([namespace,
 // Whether two sets of enchantments ({ ns: level }) are the same.
 export const sameLevels = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(ns => a[ns] === b[ns]);
 
+// Highest prior work the Books picker offers with no level limit (its penalty, 1023, is
+// already far past any real anvil use).
+export const NO_LIMIT_PRIOR_WORK = 10;
+
 export function maxPriorWork(step_limit) {
-    if (step_limit === Infinity) return Infinity;
+    if (step_limit === Infinity) return NO_LIMIT_PRIOR_WORK;
     let prior_work = 0;
     while (priorWorkPenalty(prior_work + 1) <= step_limit) prior_work++;
     return prior_work;
@@ -236,10 +240,6 @@ export function anvilBreakChance(uses) {
     }
     return Math.max(0, 1 - survive);
 }
-
-// Most groups of entries the search may remember (must match Engine.js): as many as
-// 20 all-different entries. Repeated entries add far fewer.
-export const MAX_GROUPS = 2 ** 20;
 
 // How big a search `entries` (from buildEntries) needs, counting identical entries once
 // as Engine.js does: `groups` it must remember, and `splits` (left/right divisions) it

@@ -324,7 +324,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · прошло {time}",
         "search_left": "{percent}% · осталось около {time}",
-        "too_many_different": "Слишком много разных записей. Повторяющиеся книги допустимы, но разных не больше 20.",
         "cancel": "Отмена",
         "cancelled": "Отменено. ",
         "run_again": "Запустить снова",

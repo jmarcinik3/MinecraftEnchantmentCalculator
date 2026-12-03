@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · تا اکنون {time}",
         "search_left": "{percent}% · حدود {time} باقی مانده",
-        "too_many_different": "موارد متفاوت خیلی زیاد است. کتاب‌های تکراری مشکلی ندارند، اما حداکثر ۲۰ مورد متفاوت.",
         "cancel": "لغو",
         "cancelled": "لغو شد. ",
         "run_again": "دوباره اجرا",

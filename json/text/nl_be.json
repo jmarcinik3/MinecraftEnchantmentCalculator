@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} tot nu toe",
         "search_left": "{percent}% · ongeveer {time} over",
-        "too_many_different": "Te veel verschillende invoeren. Herhaalde boeken mogen, maar er zijn er hooguit 20 verschillende.",
         "cancel": "Annuleren",
         "cancelled": "Geannuleerd. ",
         "run_again": "Opnieuw uitvoeren",

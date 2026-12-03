@@ -322,7 +322,6 @@
         "search_percent": "{percent} %",
         "search_elapsed": "{percent} % · {time} jusqu'ici",
         "search_left": "{percent} % · environ {time} restantes",
-        "too_many_different": "Trop d'entrées différentes. Les livres répétés sont acceptés, mais 20 différents au maximum.",
         "cancel": "Annuler",
         "cancelled": "Annulé. ",
         "run_again": "Relancer",

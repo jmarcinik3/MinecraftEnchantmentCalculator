@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} finora",
         "search_left": "{percent}% · circa {time} rimanenti",
-        "too_many_different": "Troppe voci diverse. I libri ripetuti vanno bene, ma al massimo 20 diversi.",
         "cancel": "Annulla",
         "cancelled": "Annullato. ",
         "run_again": "Esegui di nuovo",

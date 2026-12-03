@@ -325,7 +325,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} go dtí seo",
         "search_left": "{percent}% · thart ar {time} fágtha",
-        "too_many_different": "An iomarca iontrálacha éagsúla. Tá cóipeanna athraithe ceadaithe, ach ar a mhéad 20 ceann éagsúil.",
         "cancel": "Cealaigh",
         "cancelled": "Cealaithe. ",
         "run_again": "Rith arís",

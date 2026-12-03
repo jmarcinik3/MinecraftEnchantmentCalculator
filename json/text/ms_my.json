@@ -321,7 +321,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} berlalu",
         "search_left": "{percent}% · lebih kurang {time} lagi",
-        "too_many_different": "Terlalu banyak entri berbeza. Buku berulang tidak mengapa, tetapi paling banyak 20 yang berbeza.",
         "cancel": "Batal",
         "cancelled": "Dibatalkan. ",
         "run_again": "Jalankan semula",

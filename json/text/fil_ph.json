@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} na ang lumipas",
         "search_left": "{percent}% · mga {time} pa",
-        "too_many_different": "Masyadong maraming magkakaibang entry. Ayos lang ang mga paulit na aklat, pero hanggang 20 magkakaiba lamang.",
         "cancel": "Kanselahin",
         "cancelled": "Kinansela. ",
         "run_again": "Patakbuhin ulit",

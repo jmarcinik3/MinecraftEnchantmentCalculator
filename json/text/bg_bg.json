@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · минаха {time}",
         "search_left": "{percent}% · остават около {time}",
-        "too_many_different": "Твърде много различни записи. Повтарящи се книги са наред, но най-много 20 различни.",
         "cancel": "Отказ",
         "cancelled": "Отказано. ",
         "run_again": "Пусни отново",

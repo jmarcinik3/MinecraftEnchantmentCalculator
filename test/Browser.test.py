@@ -2736,6 +2736,23 @@ def part_stage_hotbar(browser, base):
     ph.locator("#results .hotbar-slot").nth(4).click()
     settle(ph)
     check("a phone's slot jumps to its step", ph.evaluate("document.activeElement.closest('[data-step-card]')?.dataset.stepCard") == "5")
+    # A mouse drags the hotbar sideways on a computer, and the drag's release jumps to no step.
+    _, d, errs = open_page(browser, base, viewport={"width": 560, "height": 800})
+    errors += errs
+    try_example(d)
+    settle(d)
+    on(d, "steps")
+    settle(d)
+    room = d.evaluate("(() => { const s = document.querySelector('.hotbar-scroll'); s.style.maxWidth = '120px'; s.scrollLeft = 0; return s.scrollWidth - s.clientWidth; })()")  # (narrowed so the slots overflow)
+    box = d.locator(".hotbar-scroll").bounding_box()
+    before = d.evaluate("[scrollY, [...document.querySelectorAll('.hotbar-slot')].findIndex(s => s.classList.contains('current'))]")
+    box = d.locator(".hotbar-scroll").bounding_box()
+    d.mouse.move(box["x"] + box["width"] - 10, box["y"] + box["height"] / 2)
+    d.mouse.down()
+    d.mouse.move(box["x"] + 10, box["y"] + box["height"] / 2, steps=6)
+    d.mouse.up()
+    after = d.evaluate("[document.querySelector('.hotbar-scroll').scrollLeft, scrollY, [...document.querySelectorAll('.hotbar-slot')].findIndex(s => s.classList.contains('current'))]")
+    check("dragging the hotbar with the mouse scrolls it sideways, and lets go without jumping to a step", room > 0 and after[0] > 60 and after[1:] == before, (room, before, after))
     return errors
 
 
@@ -3020,7 +3037,7 @@ def part_wide_morph(browser, base):
 
 
 def part_search_tip(browser, base):
-    """a slow search (vanilla boots, Allow conflicts, all 11 non-curse enchantments at max): the badge's ring fills and its tooltip follows it without moving the mouse"""
+    """a slow search (vanilla boots, Allow conflicts, all 11 non-curse enchantments at max, then two books of each of 7 of them, which share enchantments, so the search takes about a second): the badge's ring fills and its tooltip follows it without moving the mouse"""
     _, p, errors = open_page(browser, base, viewport={"width": 1440, "height": 900})
     p.click('#item .item-grid button[data-focus="item-boots"]')
     settle(p)
@@ -3034,6 +3051,11 @@ def part_search_tip(browser, base):
     for i in range(count):
         p.evaluate("([rows, i]) => { const bar = document.querySelectorAll(rows + ' .level-bar')[i]; bar.focus(); bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); }", [rows, i])
     check("all 11 of the boots' non-curse enchantments are chosen", count == 11 and p.locator("#wanted .ench-row.chosen").count() == 11, count)
+    settle(p)
+    # (One book per enchantment searches in milliseconds: books that share enchantments keep it slow.)
+    p.evaluate("import('/js/Store.js').then(store => { store.state.auto_books = false; })")
+    set_books(p, [{"enchantments": {name: level}, "copies": 2} for name, level in [("protection", 3), ("feather_falling", 3), ("unbreaking", 2), ("thorns", 2),
+                                                                                     ("depth_strider", 2), ("soul_speed", 2), ("frost_walker", 1)]] + [{"enchantments": {"mending": 1}}])
     p.wait_for_function("document.documentElement.dataset.search === 'running'", timeout=6000)
     on(p, "steps")
     p.hover('[data-section="steps"] .step-badge')
@@ -3050,7 +3072,8 @@ def part_search_tip(browser, base):
     settle(p)
     # Cancel, then Run again: while the new search runs there is no "Cancelled. Run again" (it would start yet another one), only Cancel.
     p.mouse.move(0, 0)
-    p.evaluate("() => { const bar = document.querySelector('#wanted .pick-any-list .ench-row .level-bar'); bar.focus(); bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); }")  # (a change, so the search runs again)
+    set_books(p, [{"enchantments": {name: level}, "copies": 2} for name, level in [("protection", 3), ("feather_falling", 3), ("unbreaking", 2), ("thorns", 2),
+                                                                                     ("depth_strider", 2), ("soul_speed", 2), ("frost_walker", 1)]] + [{"enchantments": {"mending": 1}, "prior_work": 1}])  # (a change, so the search runs again)
     p.wait_for_function("document.documentElement.dataset.search === 'running'", timeout=6000)
     on(p, "steps")
     p.click("#results .progress .btn", timeout=4000)
@@ -3142,7 +3165,7 @@ def part_audit_fixes(browser, base):
     on(p, "books")
     p.click('#books [data-focus="pick-tab-details"]')
     settle(p)
-    check("with No limit the prior work bar reaches 30", p.get_attribute("#books .work-bar", "aria-valuemax") == "30")
+    check("with No limit the prior work bar reaches 10", p.get_attribute("#books .work-bar", "aria-valuemax") == "10")
     context.close()
 
     # Section 1: × hands the focus to its row's level bar; the Settings "?"s open one at a time.

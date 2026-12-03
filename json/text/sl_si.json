@@ -424,7 +424,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} doslej",
         "search_left": "{percent}% · še približno {time}",
-        "too_many_different": "Preveč različnih vnosov. Ponovljene knjige so v redu, vendar največ 20 različnih.",
         "cancel": "Prekliči",
         "cancelled": "Preklicano. ",
         "run_again": "Zaženi znova",

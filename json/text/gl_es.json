@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} ata agora",
         "search_left": "{percent}% · uns {time} restantes",
-        "too_many_different": "Demasiadas entradas distintas. Os libros repetidos están ben, pero como moito 20 distintos.",
         "cancel": "Cancelar",
         "cancelled": "Cancelado. ",
         "run_again": "Calcular de novo",

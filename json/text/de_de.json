@@ -322,7 +322,6 @@
         "search_percent": "{percent} %",
         "search_elapsed": "{percent} % · {time} bisher",
         "search_left": "{percent} % · noch etwa {time}",
-        "too_many_different": "Zu viele verschiedene Einträge. Wiederholte Bücher sind in Ordnung, aber höchstens 20 verschiedene.",
         "cancel": "Abbrechen",
         "cancelled": "Abgebrochen. ",
         "run_again": "Erneut ausführen",

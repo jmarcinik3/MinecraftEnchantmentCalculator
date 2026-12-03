@@ -324,7 +324,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · dotychczas {time}",
         "search_left": "{percent}% · zostało około {time}",
-        "too_many_different": "Za dużo różnych pozycji. Powtarzające się książki są w porządku, ale najwyżej 20 różnych.",
         "cancel": "Anuluj",
         "cancelled": "Anulowano. ",
         "run_again": "Uruchom ponownie",

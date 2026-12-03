@@ -424,7 +424,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} sa issa",
         "search_left": "{percent}% · madwar {time} xorta",
-        "too_many_different": "Dħul differenti wisq. Kotba ripetuti huma tajbin, imma l-aktar 20 differenti.",
         "cancel": "Ikkanċella",
         "cancelled": "Ikkanċellat. ",
         "run_again": "Erġa' tmexxa",

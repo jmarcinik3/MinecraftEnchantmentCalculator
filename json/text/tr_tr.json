@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · şu ana kadar {time}",
         "search_left": "{percent}% · yaklaşık {time} kaldı",
-        "too_many_different": "Çok fazla farklı kayıt var. Tekrarlanan kitaplar sorun değil, ama en fazla 20 farklı olabilir.",
         "cancel": "İptal",
         "cancelled": "İptal edildi. ",
         "run_again": "Yeniden çalıştır",

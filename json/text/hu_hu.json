@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · eddig: {time}",
         "search_left": "{percent}% · kb. {time} van hátra",
-        "too_many_different": "Túl sok különböző bejegyzés. Az ismétlődő könyvek rendben vannak, de legfeljebb 20 különböző lehet.",
         "cancel": "Mégse",
         "cancelled": "Megszakítva. ",
         "run_again": "Újrafuttatás",

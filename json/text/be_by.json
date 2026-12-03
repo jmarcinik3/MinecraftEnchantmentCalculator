@@ -324,7 +324,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · прайшло {time}",
         "search_left": "{percent}% · засталося каля {time}",
-        "too_many_different": "Занадта шмат розных запісаў. Паўтаральныя кнігі дапушчальныя, але розных не больш за 20.",
         "cancel": "Адмена",
         "cancelled": "Скасавана. ",
         "run_again": "Запусціць зноў",

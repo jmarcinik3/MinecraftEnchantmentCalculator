@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · осы уақытқа дейін {time}",
         "search_left": "{percent}% · шамамен {time} қалды",
-        "too_many_different": "Әртүрлі жазба тым көп. Қайталанатын кітаптар болады, бірақ ең көбі 20 әртүрлі жазба.",
         "cancel": "Бас тарту",
         "cancelled": "Бас тартылды. ",
         "run_again": "Қайта іске қосу",

@@ -424,7 +424,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} zatiaľ",
         "search_left": "{percent}% · zostáva asi {time}",
-        "too_many_different": "Príliš veľa rôznych položiek. Opakované knihy sú v poriadku, ale najviac 20 rôznych.",
         "cancel": "Zrušiť",
         "cancelled": "Zrušené. ",
         "run_again": "Spustiť znova",

@@ -1,5 +1,5 @@
 // The search: the worker, requests and results.
-import { MAX_GROUPS, searchSize } from "./Logic.js";
+import { searchSize } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { engineMeta, language, logic, state } from "./Store.js";
 import { stepLimit } from "./Options.js";
@@ -242,11 +242,6 @@ export function runCalculation() {
     const entries = logic.buildEntries(state);
     if (entries.length < 2) {
         last_result = { status: "empty" };
-        renderResults();
-        return;
-    }
-    if (searchSize(entries).groups > MAX_GROUPS) {
-        last_result = { status: "error", error: TEXT.results.too_many_different };
         renderResults();
         return;
     }

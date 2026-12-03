@@ -3146,5 +3146,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
 .hotbar-bar::before { left: 4px; width: var(--fade-left); background: linear-gradient(to right, var(--surface), transparent); }
 .hotbar-bar::after { right: 4px; width: var(--fade-right); background: linear-gradient(to left, var(--surface), transparent); }
 .hotbar-scroll::-webkit-scrollbar { display: none; }
+.hotbar-scroll.dragging { cursor: grabbing; user-select: none; }
+.hotbar-scroll.dragging * { cursor: grabbing; }
 .hotbar-scroll .step-hotbar { flex-wrap: nowrap; width: max-content; max-width: none; }
 .result-tools.two-rows .levels-word { display: none; } /* (two rows: the order's levels show as the number alone) */

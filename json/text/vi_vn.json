@@ -321,7 +321,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · đã {time}",
         "search_left": "{percent}% · còn khoảng {time}",
-        "too_many_different": "Quá nhiều mục khác nhau. Sách lặp lại thì không sao, nhưng nhiều nhất 20 mục khác nhau.",
         "cancel": "Hủy",
         "cancelled": "Đã hủy. ",
         "run_again": "Chạy lại",

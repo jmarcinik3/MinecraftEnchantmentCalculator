@@ -321,7 +321,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · 已用 {time}",
         "search_left": "{percent}% · 約剩 {time}",
-        "too_many_different": "不同的項太多。可以重複使用書籍，但最多只能有 20 個不同的項。",
         "cancel": "取消",
         "cancelled": "已取消。",
         "run_again": "重新執行",

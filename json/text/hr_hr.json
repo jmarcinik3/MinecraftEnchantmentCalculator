@@ -410,7 +410,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} do sada",
         "search_left": "{percent}% · oko {time} preostalo",
-        "too_many_different": "Previše različitih unosa. Ponovljene knjige su u redu, ali najviše 20 različitih.",
         "cancel": "Odustani",
         "cancelled": "Otkazano. ",
         "run_again": "Pokreni ponovno",

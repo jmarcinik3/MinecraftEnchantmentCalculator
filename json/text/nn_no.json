@@ -322,7 +322,6 @@
         "search_percent": "{percent} %",
         "search_elapsed": "{percent} % · {time} så langt",
         "search_left": "{percent} % · ca. {time} att",
-        "too_many_different": "For mange ulike oppføringar. Gjentekne bøker går fint, men høgst 20 ulike.",
         "cancel": "Avbryt",
         "cancelled": "Avbroten. ",
         "run_again": "Køyr på nytt",

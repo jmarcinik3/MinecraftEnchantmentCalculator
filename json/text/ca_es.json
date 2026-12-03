@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} fins ara",
         "search_left": "{percent}% · uns {time} restants",
-        "too_many_different": "Massa entrades diferents. Els llibres repetits van bé, però com a molt 20 de diferents.",
         "cancel": "Cancel·la",
         "cancelled": "Cancel·lat. ",
         "run_again": "Torna a calcular",

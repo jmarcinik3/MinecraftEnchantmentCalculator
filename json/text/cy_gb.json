@@ -452,7 +452,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} hyd yn hyn",
         "search_left": "{percent}% · tua {time} ar ôl",
-        "too_many_different": "Gormod o gofnodion gwahanol. Mae llyfrau ailadroddus yn iawn, ond 20 gwahanol ar y mwyaf.",
         "cancel": "Canslo",
         "cancelled": "Wedi'i ganslo. ",
         "run_again": "Rhedeg eto",

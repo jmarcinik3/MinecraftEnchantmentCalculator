@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · indiyədək {time}",
         "search_left": "{percent}% · təxminən {time} qalıb",
-        "too_many_different": "Həddindən çox müxtəlif giriş var. Təkrar kitablar olar, amma ən çox 20 müxtəlif giriş.",
         "cancel": "Ləğv et",
         "cancelled": "Ləğv edildi. ",
         "run_again": "Yenidən işə sal",

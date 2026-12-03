@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} tot nou toe",
         "search_left": "{percent}% · ongeveer {time} oor",
-        "too_many_different": "Te veel verskillende inskrywings. Herhaalde boeke is goed, maar hoogstens 20 verskillende.",
         "cancel": "Kanselleer",
         "cancelled": "Gekanselleer. ",
         "run_again": "Loop weer",

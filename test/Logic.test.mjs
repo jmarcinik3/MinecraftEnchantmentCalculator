@@ -10,7 +10,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 // data: URLs too (a data: URL has no folder to resolve "./" against).
 const moduleUrl = path => "data:text/javascript," + encodeURIComponent(read(path)
     .replace(/from "\.\/([A-Za-z]+\.js)"/g, (_, file) => `from "${moduleUrl("../js/" + file)}"`));
-const { createLogic, clampCopies, priorWorkPenalty, MAX_STEP_LEVELS, editionMetadata, anvilBreakChance, cleanName, MAX_NAME_LENGTH, MAX_COPIES, normalizePriority, movePriority, clampStepLimit, maxPriorWork, searchSize, MAX_GROUPS, CRITERIA, EDITIONS, MOD_IDS, withMods, modNames, linkMods, linkEdition, roman, MAX_PRIOR_WORK, applyRename, experienceFromLevel, LINK_RENAMES, wholeNumber } = await import(moduleUrl("../js/Logic.js"));
+const { createLogic, clampCopies, priorWorkPenalty, MAX_STEP_LEVELS, editionMetadata, anvilBreakChance, cleanName, MAX_NAME_LENGTH, MAX_COPIES, normalizePriority, movePriority, clampStepLimit, maxPriorWork, searchSize, CRITERIA, EDITIONS, MOD_IDS, withMods, modNames, linkMods, linkEdition, roman, MAX_PRIOR_WORK, applyRename, experienceFromLevel, LINK_RENAMES, wholeNumber } = await import(moduleUrl("../js/Logic.js"));
 const meta = JSON.parse(read("../json/metadata.json"));
 const { TEXT, LANGUAGES, SEARCH_NAMES, compileText, setText } = await import(moduleUrl("../js/Text.js"));
 const TEXTS = Object.fromEntries(Object.keys(LANGUAGES).map(code => [code, JSON.parse(read(`../json/text/${code}.json`))]));
@@ -253,7 +253,6 @@ test("anvil break chance: 3 or more damages at 12% per use", () => {
 
 test("search size counts identical entries once, matching the engine", () => {
     const engine_api = createRequire(import.meta.url)("../js/Engine.js");
-    assert.strictEqual(MAX_GROUPS, engine_api.MAXIMUM_GROUPS);
     const engine = engine_api.createEngine(meta);
     const book = (ns, level, prior_work = 0) => ["book", [[ns, level]], prior_work];
     const inputs = [
@@ -268,10 +267,8 @@ test("search size counts identical entries once, matching the engine", () => {
         assert.strictEqual(searchSize(entries).splits, total, JSON.stringify(entries));
     }
     assert.deepStrictEqual(searchSize(inputs[1]), { groups: 2 * 4 * 2, splits: 3 * 10 * 3 - 2 * 16 + 1 });
-    // 40 copies of one book is tiny; 21 different entries is too many.
-    assert.ok(searchSize(Array(40).fill(book("sharpness", 1))).groups <= MAX_GROUPS);
-    const many = Array.from({ length: 21 }, (_, i) => book("sharpness", 1, i));
-    assert.ok(searchSize(many).groups > MAX_GROUPS);
+    // 40 copies of one book is tiny: 41 groups.
+    assert.strictEqual(searchSize(Array(40).fill(book("sharpness", 1))).groups, 41);
 });
 
 test("editions: Bedrock has no Sweeping Edge and cheaper Impaling", () => {
@@ -502,7 +499,7 @@ test("entries may not conflict with each other unless allowed", () => {
 
 test("max prior work follows the step limit", () => {
     assert.deepStrictEqual([39, 31, 30, 20, 12, 1].map(maxPriorWork), [5, 5, 4, 4, 3, 1]);
-    assert.strictEqual(maxPriorWork(Infinity), Infinity);
+    assert.strictEqual(maxPriorWork(Infinity), 10);
     assert.strictEqual(logic.clampPriorWork(12), 12);
     assert.strictEqual(logic.clampPriorWork(-1), 0);
     assert.strictEqual(logic.clampPriorWork(1.5), 2); // (whole numbers round, as every count does: Logic wholeNumber)

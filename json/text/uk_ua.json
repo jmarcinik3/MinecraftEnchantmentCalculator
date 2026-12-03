@@ -324,7 +324,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · минуло {time}",
         "search_left": "{percent}% · лишилося близько {time}",
-        "too_many_different": "Забагато різних записів. Повторювані книги допустимі, але різних не більше 20.",
         "cancel": "Скасувати",
         "cancelled": "Скасовано. ",
         "run_again": "Запустити знову",

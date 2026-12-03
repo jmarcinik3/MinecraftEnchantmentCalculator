@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · մինչև հիմա՝ {time}",
         "search_left": "{percent}% · մոտ {time} մնաց",
-        "too_many_different": "Շատ տարբեր գրառումներ։ Կրկնվող գրքերը նորմալ են, բայց առավելագույնը 20 տարբեր։",
         "cancel": "Չեղարկել",
         "cancelled": "Չեղարկված է։ ",
         "run_again": "Կրկին գործարկել",

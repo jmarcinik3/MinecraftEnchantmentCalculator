@@ -396,7 +396,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} so far",
         "search_left": "{percent}% · about {time} left",
-        "too_many_different": "Too many different entries. Repeated tomes are fine, but at most 20 different ones.",
         "cancel": "Cancel",
         "cancelled": "Cancelled. ",
         "run_again": "Run again",

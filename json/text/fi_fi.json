@@ -322,7 +322,6 @@
         "search_percent": "{percent} %",
         "search_elapsed": "{percent} % · {time} tähän mennessä",
         "search_left": "{percent} % · noin {time} jäljellä",
-        "too_many_different": "Liian monta eri riviä. Toistetut kirjat käyvät, mutta enintään 20 eri riviä.",
         "cancel": "Peruuta",
         "cancelled": "Peruttu. ",
         "run_again": "Suorita uudelleen",

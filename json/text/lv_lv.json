@@ -323,7 +323,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · pagājis {time}",
         "search_left": "{percent}% · atlicis aptuveni {time}",
-        "too_many_different": "Par daudz dažādu ierakstu. Atkārtotas grāmatas ir labi, bet ne vairāk kā 20 dažādas.",
         "cancel": "Atcelt",
         "cancelled": "Atcelts. ",
         "run_again": "Palaist vēlreiz",

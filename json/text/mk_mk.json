@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · поминало {time}",
         "search_left": "{percent}% · уште околу {time}",
-        "too_many_different": "Премногу различни записи. Повторливите книги се во ред, но највеќе 20 различни.",
         "cancel": "Откажи",
         "cancelled": "Откажано. ",
         "run_again": "Пушти повторно",

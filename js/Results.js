@@ -1,5 +1,5 @@
 // Section 4: the steps and the tree, ticking and folding, progress, and the text of the steps.
-import { MAX_GROUPS, MAX_STEP_LEVELS, anvilBreakChance, priorWorkPenalty, roman, searchSize } from "./Logic.js";
+import { MAX_STEP_LEVELS, anvilBreakChance, priorWorkPenalty, roman, searchSize } from "./Logic.js";
 import { TEXT, localeOf } from "./Text.js";
 import { SLOW_SPLITS, language, logic, state } from "./Store.js";
 import { $, ICON, closeDetails, closeOnOutside, copyText, enchLine, flash, h, icon, mcMark, motionOk, nameClass, follow, keepTipInView, placeFloating, readStorage, roving, scrollToView, segmented, stickyTop, svgIcon, writeStorage, showToast } from "./Dom.js";
@@ -196,7 +196,7 @@ function drawResults() {
 
     // Only while it runs: once the result is in, the wait is over.
     const size = searchSize(entries);
-    if (running && size.groups <= MAX_GROUPS && size.splits > SLOW_SPLITS) {
+    if (running && size.splits > SLOW_SPLITS) {
         box.append(h("div", { class: "warning" }, TEXT.results.slow_search({ count: entries.length })));
     }
 
@@ -1050,6 +1050,40 @@ function watchHotbar(bar, left, same_order) {
     };
     scroll.addEventListener("scroll", fade, { passive: true });
     scroll.on_resize = fade;
+    // A mouse drags the row sideways (touch already scrolls it). Past a few pixels it is a
+    // drag, not a click: the click that ends it is swallowed so no slot jumps to its step.
+    let drag = null;
+    scroll.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "mouse" || event.button !== 0 || scroll.scrollWidth <= scroll.clientWidth) return;
+        drag = { x: event.clientX, left: scroll.scrollLeft, moved: false, id: event.pointerId };
+    });
+    scroll.addEventListener("pointermove", event => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const dx = event.clientX - drag.x;
+        if (!drag.moved && Math.abs(dx) < 5) return;
+        if (!drag.moved) {
+            drag.moved = true;
+            scroll.setPointerCapture(drag.id);
+            scroll.classList.add("dragging");
+        }
+        scroll.scrollLeft = drag.left - dx;
+    });
+    let just_dragged = false;
+    scroll.addEventListener("click", event => {
+        if (just_dragged) { event.stopPropagation(); event.preventDefault(); }
+    }, { capture: true });
+    scroll.addEventListener("dragstart", event => event.preventDefault()); // (no image ghost)
+    const endDrag = () => {
+        if (!drag) return;
+        if (drag.moved) {
+            scroll.classList.remove("dragging");
+            just_dragged = true;
+            setTimeout(() => { just_dragged = false; }); // (the click comes right after the release)
+        }
+        drag = null;
+    };
+    scroll.addEventListener("pointerup", endDrag);
+    scroll.addEventListener("pointercancel", endDrag);
     // The bar's height, for the steps' scroll margin (Style.css): a step scrolled to lands below the bar, which sticks over the steps.
     const results = bar.closest("#results");
     bar.on_resize = () => results?.style.setProperty("--hotbar-h", bar.offsetHeight + "px");

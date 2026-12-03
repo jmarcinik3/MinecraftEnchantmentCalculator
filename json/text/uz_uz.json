@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · hozirgacha {time}",
         "search_left": "{percent}% · taxminan {time} qoldi",
-        "too_many_different": "Juda ko'p turli yozuv bor. Takrorlanuvchi kitoblar mumkin, lekin eng ko'pi 20 ta turli yozuv.",
         "cancel": "Bekor qilish",
         "cancelled": "Bekor qilindi. ",
         "run_again": "Qayta ishga tushirish",

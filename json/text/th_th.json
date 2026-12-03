@@ -321,7 +321,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · ผ่านไป {time}",
         "search_left": "{percent}% · เหลือประมาณ {time}",
-        "too_many_different": "รายการต่างกันมากเกินไป หนังสือที่ซ้ำกันไม่เป็นไร แต่ต้องมีไม่เกิน 20 รายการที่ต่างกัน",
         "cancel": "ยกเลิก",
         "cancelled": "ยกเลิกแล้ว ",
         "run_again": "ทำอีกครั้ง",

@@ -199,6 +199,16 @@ function permutations(list) {
     return list.flatMap((x, i) => permutations([...list.slice(0, i), ...list.slice(i + 1)]).map(rest => [x, ...rest]));
 }
 
+test("the same books in any order give the same tree", () => {
+    const tree = n => !n.left ? n.item_namespace + "[" + n.enchantments.map(e => e.namespace + e.level).join(",") + "]" : "(" + tree(n.left) + " " + tree(n.right) + ")";
+    const books = [["book", [["sharpness", 5]], 0], ["book", [["looting", 3]], 0], ["book", [["unbreaking", 3]], 0],
+        ["book", [["mending", 1]], 0], ["book", [["sharpness", 4]], 0], ["book", [["sweeping", 3]], 0]];
+    const want = tree(engine.solve([["sword", [], 0], ...books]));
+    for (const order of [books.slice().reverse(), [books[3], books[0], books[5], books[1], books[4], books[2]]]) {
+        assert.strictEqual(tree(engine.solve([["sword", [], 0], ...order])), want);
+    }
+});
+
 test("every ranking and step limit matches brute force", () => {
     const sword = ["sharpness", "smite", "unbreaking", "mending", "looting", "fire_aspect", "knockback", "sweeping"];
     const orders = permutations(CRITERIA);
@@ -395,11 +405,12 @@ test("the highest prior work the step limit allows can still be used", () => {
     assert.strictEqual(engine.solve([["sword", [], 6], ["book", [["mending", 1]], 0]]), null);
 });
 
-test("many repeated entries are allowed; too many different ones are not", () => {
+test("many repeated entries are allowed, and so are more than 20 different ones", () => {
     const result = engine.solve([["sword", [], 0], ...Array(24).fill(["book", [["sharpness", 1]], 0])], { max_merge_levels: Infinity });
     assert.deepStrictEqual(levelsOf(result), { sharpness: 5 });
-    const different = Array.from({ length: 21 }, (_, i) => ["book", [["sharpness", 1]], i]);
-    assert.throws(() => engine.solve(different, { max_merge_levels: Infinity }), /Too many different entries/);
+    // 22 different books (the old limit was 20), each enchantment on one book only: quick, since they fold.
+    const many = Object.keys(metadata.enchantments).slice(0, 22).map(ns => ["book", [[ns, 1]], 0]);
+    assert.strictEqual(engine.solve(many, { max_merge_levels: Infinity }).enchantments.length, 22);
 });
 
 test("full god sword solves quickly", () => {

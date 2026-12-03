@@ -321,7 +321,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · 経過 {time}",
         "search_left": "{percent}% · 残り約 {time}",
-        "too_many_different": "異なる項目が多すぎます。本の重複は構いませんが、異なる項目は最大 20 個までです。",
         "cancel": "キャンセル",
         "cancelled": "キャンセルしました。",
         "run_again": "もう一度実行",

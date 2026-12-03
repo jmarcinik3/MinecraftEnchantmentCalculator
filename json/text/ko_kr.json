@@ -321,7 +321,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · 지금까지 {time}",
         "search_left": "{percent}% · 약 {time} 남음",
-        "too_many_different": "서로 다른 항목이 너무 많습니다. 책은 중복해도 괜찮지만, 서로 다른 항목은 최대 20개입니다.",
         "cancel": "취소",
         "cancelled": "취소되었습니다. ",
         "run_again": "다시 실행",

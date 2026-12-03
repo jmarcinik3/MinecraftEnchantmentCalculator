@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · orain arte {time}",
         "search_left": "{percent}% · gutxi gorabehera {time} falta",
-        "too_many_different": "Sarrera desberdin gehiegi. Errepikatutako liburuak ondo daude, baina gehienez 20 desberdin.",
         "cancel": "Utzi",
         "cancelled": "Utzita. ",
         "run_again": "Berriro kalkulatu",

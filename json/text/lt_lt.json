@@ -323,7 +323,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · praėjo {time}",
         "search_left": "{percent}% · liko apie {time}",
-        "too_many_different": "Per daug skirtingų įrašų. Pasikartojančios knygos tinka, bet ne daugiau kaip 20 skirtingų.",
         "cancel": "Atšaukti",
         "cancelled": "Atšaukta. ",
         "run_again": "Paleisti dar kartą",

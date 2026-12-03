@@ -326,7 +326,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} مضت",
         "search_left": "{percent}% · تبقّى نحو {time}",
-        "too_many_different": "مداخل مختلفة كثيرة جدا. الكتب المكررة لا بأس بها، لكن لا يزيد عن 20 مدخلا مختلفا.",
         "cancel": "إلغاء",
         "cancelled": "أُلغي. ",
         "run_again": "إعادة التشغيل",

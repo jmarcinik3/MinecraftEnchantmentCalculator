@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} μέχρι τώρα",
         "search_left": "{percent}% · περίπου {time} απομένουν",
-        "too_many_different": "Πολλές διαφορετικές καταχωρήσεις. Τα επαναλαμβανόμενα βιβλία είναι εντάξει, αλλά το πολύ 20 διαφορετικά.",
         "cancel": "Ακύρωση",
         "cancelled": "Ακυρώθηκε. ",
         "run_again": "Εκ νέου εκτέλεση",

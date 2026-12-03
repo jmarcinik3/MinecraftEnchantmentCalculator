@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} ĝis nun",
         "search_left": "{percent}% · proksimume {time} restas",
-        "too_many_different": "Tro da malsamaj eroj. Ripetitaj libroj estas bonaj, sed en la plej multe 20 malsamaj.",
         "cancel": "Nuligi",
         "cancelled": "Nuligita. ",
         "run_again": "Ruli denove",

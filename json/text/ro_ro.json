@@ -323,7 +323,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} până acum",
         "search_left": "{percent}% · încă aproximativ {time}",
-        "too_many_different": "Prea multe intrări diferite. Cărțile repetate sunt în regulă, dar cel mult 20 diferite.",
         "cancel": "Anulează",
         "cancelled": "Anulat. ",
         "run_again": "Rulează din nou",

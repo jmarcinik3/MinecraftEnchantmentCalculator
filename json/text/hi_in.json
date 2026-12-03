@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · अब तक {time}",
         "search_left": "{percent}% · लगभग {time} बाकी",
-        "too_many_different": "बहुत सारी अलग-अलग प्रविष्टियाँ। दोहराई गई पुस्तकें ठीक हैं, पर अधिकतम 20 अलग प्रविष्टियाँ हो सकती हैं।",
         "cancel": "रद्द करें",
         "cancelled": "रद्द किया गया। ",
         "run_again": "फिर से चलाएँ",

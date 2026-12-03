@@ -324,7 +324,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · {time} עד כה",
         "search_left": "{percent}% · נותרו בערך {time}",
-        "too_many_different": "יותר מדי פריטים שונים. ספרים חוזרים בסדר, אבל לכל היותר 20 שונים.",
         "cancel": "ביטול",
         "cancelled": "בוטל. ",
         "run_again": "הרץ שוב",

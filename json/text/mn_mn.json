@@ -322,7 +322,6 @@
         "search_percent": "{percent}%",
         "search_elapsed": "{percent}% · одоог хүртэл {time}",
         "search_left": "{percent}% · ойролцоогоор {time} үлдлээ",
-        "too_many_different": "Ялгаатай бичлэг хэт олон байна. Давтагдсан номууд зөвшөөрөгдөнө, гэхдээ хамгийн ихдээ 20 ялгаатай бичлэг.",
         "cancel": "Цуцлах",
         "cancelled": "Цуцлагдлаа. ",
         "run_again": "Дахин ажиллуулах",
