@@ -44,15 +44,12 @@ export function tryExample() {
 
 // Switching item drops the enchantments the new one can't take.
 export function selectItem(item) {
-    // (The first screen's grid goes once an item is picked; the focus goes on to what comes next, Section 1's search box, not to the page's top. The Item tab's own grid stays, and keeps it.)
-    const from_grid = document.activeElement?.closest?.("#wanted .item-button");
     if (state.item === item) renderItem();
     else {
         state.item = item;
         sanitizeAll();
         commit();
     }
-    if (from_grid && !from_grid.isConnected) document.querySelector("#wanted .wanted-search")?.focus({ preventScroll: true });
 }
 
 // Re-checks every chosen enchantment against the current item and conflict setting.
@@ -235,18 +232,19 @@ export const currentTab = () => tab;
 
 function applyTab(animate_line = false) {
     const has_item = Boolean(state.item);
-    if (has_item && tabs_had_item === false && tab !== "wanted") { tab = "wanted"; writeStorage(TAB_STORAGE_KEY, tab); }
+    if (tabs_had_item === null && !has_item) tab = "item"; // (no item yet: the page opens on the item grid)
+    else if (has_item && tabs_had_item === false && tab !== "wanted") { tab = "wanted"; writeStorage(TAB_STORAGE_KEY, tab); }
     tabs_had_item = has_item;
     $(".layout").dataset.tab = tab;
-    for (const section of document.querySelectorAll(".layout [data-section]")) section.hidden = has_item ? section.dataset.section !== tab : section.dataset.section !== "wanted";
-    $(".inputs").hidden = has_item && tab !== "wanted" && tab !== "books";
-    $(".results-column").hidden = has_item && tab !== "steps";
+    for (const section of document.querySelectorAll(".layout [data-section]")) section.hidden = section.dataset.section !== tab;
+    $(".inputs").hidden = tab !== "wanted" && tab !== "books";
+    $(".results-column").hidden = tab !== "steps";
     for (const button of document.querySelectorAll("#tabs .tab")) {
         const on = button.dataset.tab === tab;
         button.setAttribute("aria-selected", String(on));
         button.tabIndex = on ? 0 : -1;
     }
-    $("#item-dock").hidden = !has_item || tab !== "item";
+    $("#item-dock").hidden = tab !== "item";
     placeBars();
     placeTabLine(animate_line);
 }
@@ -256,7 +254,7 @@ function applyTab(animate_line = false) {
 // them, the toasts sit above). Set only when they change (a custom property on <html> restyles the whole page).
 const PHONE = matchMedia("(max-width: 600px)");
 function placeBars() {
-    const tabs_h = state.item ? $("#tabs").offsetHeight : 0;
+    const tabs_h = $("#tabs").offsetHeight;
     const values = { "--dock-h": (PHONE.matches ? 0 : tabs_h) + "px", "--tab-bar-h": tabs_h + "px" };
     const root = document.documentElement.style;
     for (const [name, value] of Object.entries(values)) if (root.getPropertyValue(name) !== value) root.setProperty(name, value);
@@ -309,7 +307,7 @@ function renderBadges() {
     const books_problem = $("#books-alert").childElementCount > 0;
     const stages = [
         // (An item with no enchantment chosen is a problem too: there is nothing to calculate yet.)
-        { section: "wanted", number: state.item ? "2" : "1", done: state.item && Object.keys(state.wanted).length > 0, problem: Boolean(state.item) && Object.keys(state.wanted).length === 0 },
+        { section: "wanted", number: "2", done: Boolean(state.item) && Object.keys(state.wanted).length > 0, problem: Boolean(state.item) && Object.keys(state.wanted).length === 0 },
         { section: "books", number: "3", done: Boolean(state.item) && (state.auto_books || state.books.length > 0), problem: books_problem },
         { section: "steps", number: "4", done: Boolean(resultNode()) }
     ];

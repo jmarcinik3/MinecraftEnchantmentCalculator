@@ -10,11 +10,12 @@ import { floatBubble, infoTip } from "./Tips.js";
 import { conflictGraph, markGraphSearch } from "./Graph.js";
 import { applySetup, clashes, commit, currentTab, defaultSetupName, deleteSetup, loadSavedMods, MAX_SETUP_NAME, readSaved, resetEverything, saveSetup, selectItem, setEdition, setupFit, setWanted } from "./App.js";
 
-// Keeps an item button's tooltip inside the window: it sits centred under the button, shifted
-// (--tip-shift) just far enough when that would pass the window's edge.
+// Keeps an item button's tooltip inside its card (the Pick an item box, so inside the window too): it sits centred under the button,
+// shifted (--tip-shift) just far enough when that would pass the card's edge.
 function placeTip(button) {
     const tip = button.querySelector(".item-tip");
-    if (tip) keepTipInView(tip); // (Dom.js: measured while shown; CSS shows it on hover or focus too)
+    const card = button.closest("#item")?.getBoundingClientRect();
+    if (tip) keepTipInView(tip, { within: card ? { left: card.left, right: card.right } : null, margin: 8 }); // (Dom.js: measured while shown; CSS shows it on hover or focus too)
 }
 
 // Every item that can be enchanted, as a grid of buttons.
@@ -52,7 +53,7 @@ function itemGrid() {
         onfocus: event => placeTip(event.currentTarget)
     },
         h("span", { class: "mc-slot item-slot" }, icon(item)),
-        logic.itemName(item),
+        h("span", { class: "item-name" }, logic.itemName(item)),
         // The game's tooltip on hover or focus: the item and how many enchantments it takes.
         h("span", { class: "item-tip mc-tooltip", "aria-hidden": "true" },
             h("span", { class: nameClass("common") }, logic.itemName(item)),
@@ -62,35 +63,22 @@ function itemGrid() {
 }
 
 // The item (not a section): the Pick an item card, under the tabs on the Item tab only (App.js applyTab hides it elsewhere): the item grid (always
-// open: every item, the picked one marked) and the rename box. Hidden until an item is picked, and the item grid is section 1's until then.
-// The Item tab shows the item's own picture.
+// open: every item, the picked one marked) and, once one is picked, the rename box. The Item tab shows the item's own picture.
 export function renderItem() {
     const dock = $("#item-dock");
     const box = $("#item");
-    document.querySelector(".layout").classList.toggle("has-item", Boolean(state.item));
-    dock.hidden = !state.item || currentTab() !== "item";
+    dock.hidden = currentTab() !== "item";
     const focus = focusState(box);
     $("#tab-item-icon").replaceChildren(state.item ? icon(state.item) : "");
     box.replaceChildren();
     syncPresetsStar();
-    if (!state.item) return;
-    // Section 1, with its number like the others (it has no collapse arrow).
-    box.append(h("h2", { class: "item-heading", "aria-labelledby": "item-title item-state" }, h("span", { class: "step-badge done", "aria-hidden": "true" }, mcMark("check")), h("span", { class: "sr-only", id: "item-state" }, TEXT.page.badge_done), h("span", { class: "section-title", id: "item-title" }, TEXT.page.item_heading)),
-        nameField(),
+    // Section 1, with its number like the others (it has no collapse arrow): a check once an item is picked.
+    box.append(h("h2", { class: "item-heading", "aria-labelledby": "item-title item-state" }, h("span", { class: "step-badge" + (state.item ? " done" : ""), "aria-hidden": "true" }, state.item ? mcMark("check") : "1"), h("span", { class: "sr-only", id: "item-state" }, state.item ? TEXT.page.badge_done : ""), h("span", { class: "section-title", id: "item-title" }, TEXT.page.item_heading)),
+        ...(state.item ? [nameField()] : []), // (append(null) would print "null")
         h("div", { class: "item-menu", id: "item-menu" }, itemGrid()));
     const warning = savedWarning();
     if (warning) box.querySelector(".item-heading").after(warning);
     restoreFocus(box, focus);
-}
-
-// Until an item is picked this section is the item picker, so it is "1 Item"; then the item has its own card (1) and this is
-// "2 Enchantments". The heading's data-text changes too, so a language switch fills in the right title.
-function sectionHeading() {
-    const card = document.querySelector('[data-section="wanted"]');
-    const key = state.item ? "enchantments_heading" : "item_heading";
-    const title = card.querySelector("#wanted-title");
-    title.dataset.text = "page." + key;
-    title.textContent = TEXT.page[key];
 }
 
 // Restart (the header's button) clears almost everything, so it asks once: the first click arms the button ("Click again to restart", in the warning colours)
@@ -157,19 +145,8 @@ export function renderWanted() {
         queueMicrotask(() => { box.style.minHeight = ""; });
     }
     box.replaceChildren();
-    sectionHeading();
     if (!state.item) {
-        box.append(
-            h("p", { class: "hint intro" }, TEXT.wanted.intro),
-            h("p", { class: "hint" }, TEXT.wanted.pick_item_first),
-            itemGrid()
-        ); // (no "Try an example" here: the header's Tour loads the example itself, App.js tryExample)
-        // Your saved setups, under the grid: one click loads one's item and enchantments.
-        const saved = readSaved();
-        if (saved.length) {
-            askSavedMods();
-            box.append(h("div", { class: "saved-first", "data-presets-fold": "first" }, ...presetsFold("first", TEXT.wanted.saved_first, savedList(saved))));
-        }
+        box.append(h("p", { class: "idle-line" }, TEXT.page.pick_item_first));
         restoreFocus(box, focus);
         restoreConflicts();
         return;
@@ -776,29 +753,6 @@ function syncPresetsStar() {
     if (saved.length) askSavedMods();
     const mine = state.item ? saved.filter(setup => setup.item === state.item).map(setup => setupFit(setup)).filter(fit => fit) : [];
     button.classList.toggle("active", mine.some(fit => Object.keys(fit.wanted).length > 0 && sameLevels(fit.wanted, state.wanted)));
-}
-
-// Your saved setups (first screen) fold away from their label, a button with the page's fold chevron; which are
-// closed is kept in this browser. The box eases to its new height (Motion.js easeHeight).
-const PRESETS_FOLD_KEY = "enchantment-calculator-presets-closed";
-const closed_presets = new Set((() => { const list = readStorage(PRESETS_FOLD_KEY, []); return Array.isArray(list) ? list : []; })());
-function presetsFold(key, label, body) {
-    const open = !closed_presets.has(key);
-    return [
-        h("button", {
-            type: "button", class: "presets-label presets-toggle", "aria-expanded": String(open), "data-focus": "presets-fold-" + key,
-            onclick: () => {
-                const box = document.querySelector(`[data-presets-fold="${key}"]`);
-                const from = box ? box.getBoundingClientRect().height : null;
-                if (open) closed_presets.add(key); else closed_presets.delete(key);
-                writeStorage(PRESETS_FOLD_KEY, [...closed_presets]);
-                renderWanted();
-                const again = document.querySelector(`[data-presets-fold="${key}"]`);
-                if (again && from != null && motionOk()) easeHeight(again, from);
-            }
-        }, h("span", { class: "fold-chevron", "aria-hidden": "true" }), label),
-        open ? h("div", { class: "presets-body" }, body) : null
-    ];
 }
 
 // Which game rules the last saved setup loaded changed (edition, mods, Allow conflicts), until dismissed or another preset is chosen; only for its item.

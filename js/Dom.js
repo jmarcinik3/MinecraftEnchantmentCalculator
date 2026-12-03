@@ -359,8 +359,9 @@ export function writeStorage(key, value) {
     }
 }
 
-// Copies `text`, showing "Copied" in `target` for a moment, then `label` again.
-// `button` gets the class "copied" meanwhile (an icon-only button shows its text then).
+// Copies `text`, showing "Copied" in `target` for a moment, then `label` again. A `target` with no room (an icon-only button: its label is
+// hidden) says it in a toast instead.
+// `button` gets the class "copied" meanwhile.
 // A second copy before the first resets starts the time again.
 const copy_timers = new WeakMap();
 export async function copyText(target, text, label, button = target) {
@@ -373,6 +374,7 @@ export async function copyText(target, text, label, button = target) {
     // (Said aloud too: a screen reader doesn't read a button's text changing under it.)
     const live = document.getElementById("live");
     if (live) { live.textContent = ""; requestAnimationFrame(() => { live.textContent = target.textContent; }); }
+    if (!target.getClientRects().length) showToast(target.textContent);
     button.classList.add("copied");
     clearTimeout(copy_timers.get(target));
     copy_timers.set(target, setTimeout(() => { target.textContent = label; button.classList.remove("copied"); }, COPIED_MS));

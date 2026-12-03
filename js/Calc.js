@@ -118,8 +118,8 @@ function duration(seconds) {
 const stepsBadge = () => document.querySelector('[data-section="steps"] .step-badge');
 function shareToBadge() {
     const share = Math.min(1, progress_share).toFixed(3);
-    const el = stepsBadge();
-    if (el && el.style.getPropertyValue("--search-share") !== share) el.style.setProperty("--search-share", share);
+    // (Also on the Anvil uses tab, whose bar shows the progress while another tab is open.)
+    for (const el of [stepsBadge(), document.getElementById("tab-steps")]) if (el && el.style.getPropertyValue("--search-share") !== share) el.style.setProperty("--search-share", share);
 }
 
 // Hovering the badge while a search runs shows a small tooltip under it with the percent and the time (a `title`

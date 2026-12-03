@@ -3,6 +3,7 @@
 // Escape ends it; the arrow keys move between steps.
 import { ICON, h, motionOk, scrollBehavior, stickyTop } from "./Dom.js";
 import { showTab, tryExample } from "./App.js";
+import { state } from "./Store.js";
 import { TEXT } from "./Text.js";
 import { showStepCards } from "./Results.js";
 import { expandWanted } from "./Wanted.js";
@@ -10,7 +11,8 @@ import { expandWanted } from "./Wanted.js";
 // Each step's text is TEXT.tour.<key>_title / <key>_body (and <key>_short where a short phone needs it). `section`: the tab it shows (App.js showTab).
 const STEPS = [
     { key: "welcome", group: "start", start: true },
-    { key: "tabs", group: "start", target: "#tabs", section: "item" },
+    // (`sheet_above`: on a phone the tabs run along the foot, where the bubble's sheet would hide them, so the sheet sits just above them.)
+    { key: "tabs", group: "start", target: "#tabs", section: "item", sheet_above: true },
     { key: "item", group: "item", target: "#item", section: "item" },
     { key: "pick", group: "enchantments", target: "#wanted .ench-row", section: "wanted" },
     // (Every item: the "?" beside the search box opens its legend of the group kinds for the step, and it closes again when the step is left.)
@@ -101,7 +103,7 @@ function go(by) {
     const step = STEPS[tour.index];
     if (by > 0 && step.end || by < 0 && tour.index === 0) { end(); return; } // (Back on the first card leaves the tour)
     // Leaving the welcome: the example is loaded (unless an item is already chosen), so every part has something in it.
-    if (by > 0 && step.start && !document.querySelector(".layout.has-item")) { tryExample(); expandWanted(); }
+    if (by > 0 && step.start && !state.item) { tryExample(); expandWanted(); }
     let index = tour.index + by;
     tour.came_back = by < 0;
     // A step whose part isn't on the page (no order yet) is skipped; one in a section is decided in show (its part may only come once the example is in).
@@ -112,7 +114,7 @@ function go(by) {
 // A timeline number: straight to that step (leaving the welcome loads the example, as Next does).
 function jump(index) {
     if (!tour || index === tour.index) return;
-    if (STEPS[tour.index].start && !document.querySelector(".layout.has-item")) { tryExample(); expandWanted(); }
+    if (STEPS[tour.index].start && !state.item) { tryExample(); expandWanted(); }
     tour.came_back = index < tour.index;
     show(index);
 }
@@ -138,7 +140,7 @@ async function show(index) {
     const card_from = tour.card.getBoundingClientRect(); // (where the bubble was: it glides from there to its new place, `eased` / glideCard)
     tour.card_from = innerWidth <= 600 ? null : { left: card_from.left, top: card_from.top };
     tour.card_t0 = performance.now();
-    tour.card.classList.remove("at-top");
+    tour.card.classList.remove("at-top", "above-tabs");
     const step = STEPS[index];
     tour.index = index;
     if (step.section) showTab(step.section); // (its part is on that tab: shown before it is looked for)
@@ -182,6 +184,9 @@ function reveal(with_extra) {
         const sheet = innerWidth <= 600 ? tour.card.offsetHeight + 16 : 0;
         const room = innerHeight - sheet;
         // (A phone where the part and a sheet at the bottom don't both fit: the sheet goes to the top, over the item bar, and the part under it.)
+        const above = Boolean(sheet) && Boolean(step.sheet_above);
+        tour.card.classList.toggle("above-tabs", above);
+        if (above) { tour.card.classList.remove("at-top"); tour.scroll_goal = null; follow(); return; } // (the part is fixed to the window: no scrolling to it)
         const at_top = Boolean(sheet) && !step.header && r.height + sheet + 90 > innerHeight && r.height + sheet <= innerHeight;
         tour.card.classList.toggle("at-top", at_top);
         if (at_top) { tour.scroll_goal = Math.max(0, Math.min(scrollY + r.top - sheet, document.documentElement.scrollHeight - innerHeight)); scrollTo({ top: tour.scroll_goal, behavior: scrollBehavior() }); follow(); return; }

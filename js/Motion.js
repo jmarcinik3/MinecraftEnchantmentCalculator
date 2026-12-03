@@ -1408,7 +1408,7 @@ function morphStep(box, was, now, origin, timing, same, follow, m) {
         const start = { ...rect, left: rect.left + dx + follows.dx, top: rect.top + dy + follows.dy };
         animations.push(el.animate([{ clipPath: insetAround(was.panel, start) }, { clipPath: insetAround(now_panel, rect) }], timing));
         animations.push(slideFrom(el, follows.dx, follows.dy, timing));
-        animations.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, easing: "ease-out" }));
+        animations.push(el.animate([{ opacity: 0 }, { opacity: 1 }], timing)); // (the fade runs on the slots' own curve and time, so a tooltip fades as it moves)
     }
     for (const { el, top, height } of reveals) {
         const below = top >= now_panel.top + now_panel.height / 2;
@@ -1422,7 +1422,7 @@ function morphStep(box, was, now, origin, timing, same, follow, m) {
     if (!now_panel) was.restoreRow(); // an anvil panel with no new one to become goes with the rest of the old card (fading in the copy)
     if (same) {
         // What only the old view has inside the panel is not faded: it is shown only where the panel still is, so it goes as the panel shrinks past it.
-        if (!now_panel) for (const { el } of was.parts) animations.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.duration * 0.35, easing: "ease-out", fill: "forwards" }));
+        if (!now_panel) for (const { el } of was.parts) animations.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.duration * 0.35, easing: timing.easing, fill: "forwards" }));
         if (now_panel) {
             const inset = insetAround;
             for (const { el, rect, icon } of was.parts) {
@@ -1431,8 +1431,8 @@ function morphStep(box, was, now, origin, timing, same, follow, m) {
                 const end = { ...rect, left: rect.left + follows.dx, top: rect.top + follows.dy };
                 animations.push(el.animate([{ transform: "none" }, { transform: `translate(${follows.dx}px, ${follows.dy}px)` }], { ...timing, fill: "forwards" }));
                 animations.push(el.animate([{ clipPath: inset(was.panel, rect) }, { clipPath: inset(now_panel, end) }], { ...timing, fill: "forwards" }));
-                // ...and they fade as they go, slowly at first so they are whole while the panel still holds them.
-                animations.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.duration, easing: "ease-in", fill: "forwards" }));
+                // ...and they fade as they go, on the same curve as the slots' move (the panel's clip hides what it has passed).
+                animations.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: timing.duration, easing: timing.easing, fill: "forwards" }));
             }
         }
         for (const part of was.twin.children) {

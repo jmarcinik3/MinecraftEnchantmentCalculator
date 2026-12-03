@@ -153,6 +153,7 @@
         --mc-ink: #e0e0e0;
         --mc-ink-dim: #a0a0a0;
         --step-cost-shadow: 1px 1px 0 var(--mc-green-shadow);
+    --gear-edge: drop-shadow(0 0 1px rgb(255 255 255 / 0.16)); /* (a faint light edge: the dark netherite pictures against the dark page) */
         color-scheme: dark;
     }
 }
@@ -189,8 +190,11 @@
     --mc-ink: #e0e0e0;
     --mc-ink-dim: #a0a0a0;
     --step-cost-shadow: 1px 1px 0 var(--mc-green-shadow);
+    --gear-edge: drop-shadow(0 0 1px rgb(255 255 255 / 0.16)); /* (a faint light edge: the dark netherite pictures against the dark page) */
     color-scheme: dark;
 }
+
+img[data-gear], img[src*="anvil.svg"] { filter: var(--gear-edge, none); } /* (the colours and size stay: only the edge) */
 
 * { box-sizing: border-box; }
 
@@ -250,9 +254,8 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     .header-actions .presets-menu { position: static; }
     .header-actions .presets-panel { left: 0; right: 0; width: auto; }
     #language { margin-left: auto; }
-    /* Narrow windows (600px, where Settings becomes its gear): every header button is just its icon (Copy link's label returns while it says
-       "Copied"); each keeps its name as its label for screen readers and its hover title. */
-    .header-control.copy-link:not(.copied) .copy-label, .presets-button-label, .tour-label, .restart-button:not(.armed) .restart-label { display: none; }
+    /* Narrow windows (600px, where Settings becomes its gear): every header button is just its icon (Copy link says "Copied" in a toast); each keeps its name as its label for screen readers and its hover title. */
+    .header-control.copy-link .copy-label, .presets-button-label, .tour-label, .restart-button:not(.armed) .restart-label { display: none; }
     .header-control.copy-link, .presets-button, .tour-button, .restart-button:not(.armed) { width: 32px; padding: 0; justify-content: center; }
     .presets-button .fold-chevron, .options-button .fold-chevron { display: none; }
     /* (Icons alone, with no words to show what can be pressed: their edge is the 3:1 one text fields have.) */
@@ -285,15 +288,6 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     margin: 0 auto;
     padding: 8px 16px 16px; /* (16px under the last section: the graph's section ends that far above the window's foot, Graph.js fit) */
 }
-
-/* Before an item is picked the page is the item grid alone: Books and items, Anvil uses and their skip link are hidden, and section 1 is one centered
-   column (`has-item` is set by Wanted.js renderItem). */
-.layout:not(.has-item) .results-column, .layout:not(.has-item) [data-section="books"] { display: none; }
-.layout:not(.has-item) { grid-template-columns: minmax(0, 720px) !important; justify-content: center; }
-/* ...and the grid is not a section: no card, no heading or collapse arrow, always open (a stored "closed" is ignored until an item is picked). */
-.layout:not(.has-item) [data-section="wanted"] { background: none; border: none; padding: 0; box-shadow: none; }
-.layout:not(.has-item) [data-section="wanted"] > h2 { display: none; }
-.layout:not(.has-item) [data-section="wanted"] > .section-body { display: block !important; height: auto !important; }
 
 /* Sections 3 and 4 stack with the same gap as 1-2 (on desktop the column becomes a flex
    column with the same gap, below). */
@@ -352,6 +346,13 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
 }
+/* While the search runs and another tab is open, the Anvil uses tab carries a thin progress bar (Calc.js sets --search-share on it): along its foot, and
+   along its top on a phone, where the tabs sit at the window's foot. */
+.tab { position: relative; }
+:root:is([data-search="running"], [data-search="pending"]) #tab-steps[aria-selected="false"]::after {
+    content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--search-share, 0) * 100%); background: var(--warning-text); pointer-events: none;
+}
+@media (max-width: 600px) { :root:is([data-search="running"], [data-search="pending"]) #tab-steps[aria-selected="false"]::after { bottom: auto; top: 0; } }
 /* The live tooltip under it while the search runs (Calc.js showProgress): the percent and the time so far or left. */
 .search-tip { position: fixed; padding: 4px 8px; border-radius: 6px; background: var(--text); color: var(--surface); font-size: 12px; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-menu-deep); }
 .search-tip[hidden] { display: none; }
@@ -398,8 +399,12 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 /* Item grid */
 .item-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-    gap: 6px;
+    /* The slots sit at least as far apart as the ranking hotbar's (28px between two slots: its 56px cells and 20px gap round 48px slots): a cell is a slot plus 28px.
+       A long name may run wider than its cell (the button's label, below). */
+    --track: 76px;
+    grid-template-columns: repeat(auto-fill, var(--track));
+    justify-content: space-evenly; /* (the room left over is shared evenly, edges included: the left slots have the right ones' room) */
+    gap: 6px 0;
 }
 
 .item-button {
@@ -409,7 +414,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
     gap: 4px;
     padding: 8px 4px;
     font: inherit;
-    font-size: 12px; /* (12: the touch minimum; the cells are 76px+ so long names take two lines, balanced, not three) */
+    font-size: 12px; /* (12: the touch minimum) */
     line-height: 1.2;
     text-wrap: balance;
     color: var(--text-secondary);
@@ -425,6 +430,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 .item-button:focus-visible { outline: none; } /* (the slot's ring is the focus mark: the browser's own outline round the whole button made two) */
 .item-button.selected .mc-slot { box-shadow: 0 0 0 2px var(--accent); }
 .item-slot { flex: none; }
+.item-name { width: calc(100% + 24px); margin: 0 -12px; overflow-wrap: anywhere; } /* (the name may run wider than its slim cell, over the gap) */
 /* The game's tooltip under the slot: the item, then how many enchantments it takes. */
 .item-button .item-tip {
     position: absolute;
@@ -468,7 +474,6 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
    The accent line under the shown tab slides to the one chosen and its name's colour fades to the accent with it (App.js placeTabLine; the same timing
    and look as the book menu's Enchantments | Details tabs). On narrow windows only the pictures show. */
 .tab-bar { position: sticky; top: 0; z-index: var(--z-dock); display: flex; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); overflow: hidden; }
-.layout:not(.has-item) .tab-bar { display: none; }
 /* The stuck bar lies inside the page's scroll-padding-top (which is its height): focusing one of its controls (Tab, a click) made the
    browser scroll the page up to "reveal" it. Its scroll area starts below the padding instead, so it counts as in view where it sticks. */
 .tab-bar, .tab-bar * { scroll-margin-top: calc(-1 * var(--dock-h, 0px) - 8px); }
@@ -485,8 +490,8 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 @media (max-width: 600px) {
     .tab-bar { position: fixed; left: 0; right: 0; bottom: 0; top: auto; border-radius: 0; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom); }
     .tab-line { bottom: auto; top: 0; }
-    .layout.has-item { padding-bottom: calc(var(--tab-bar-h, 60px) + 16px); }
-    body:has(.layout.has-item) .toast { bottom: calc(var(--tab-bar-h, 60px) + 16px); }
+    .layout { padding-bottom: calc(var(--tab-bar-h, 60px) + 16px); }
+    body .toast { bottom: calc(var(--tab-bar-h, 60px) + 16px); }
 }
 /* Narrow windows: the names (Enchantments is too long for one line) give way to the pictures; each tab keeps its name for screen readers and as its hover title. */
 @media (max-width: 480px) {
@@ -520,11 +525,6 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--dock-h, 0px) + 8
 .item-menu { margin: 0; }
 
 /* Presets (the first screen's Your saved setups): a small label. */
-.presets-label { margin-bottom: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
-/* Your saved setups fold from their label (Wanted.js presetsFold): the page's chevron before it, right when closed, down when open. */
-.presets-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 0; border: none; background: none; cursor: pointer; font-family: inherit; }
-.presets-toggle:hover, .presets-toggle:focus-visible { color: var(--text); }
-.presets-toggle .fold-chevron { --chev-size: 5px; }
 
 /* One row, as a grid so every row lines up: the name (game font; curses red) with what it
    does under it, the rough cost once chosen, the level bar, and a × that clears it. A chosen
@@ -1512,7 +1512,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 /* The ranking hotbar (Ranking.js renderMetrics): four game slots, a number in each corner (1 most important), rank 1 in the hotbar's
    selection frame, the order's value in the bottom-right corner where the game puts a stack's count (white, with the game's shadow), the
    name under each slot; the game's tooltip on hover or focus. Dragged, the slot lifts and the others slide aside (liftReorder). */
-.rank-bar { position: relative; display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0; padding: 0; list-style: none; }
+.rank-bar { position: relative; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-evenly; margin: 0; padding: 0; list-style: none; } /* (20px at least between cells: 28px between two slots; space-evenly gives the first slot's left room the last one's right) */
 .rank-item { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 56px; }
 .rank-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; box-sizing: border-box;
     background: var(--mc-slot-bg); border: 2px solid; border-color: var(--mc-slot-dark) var(--mc-slot-light) var(--mc-slot-light) var(--mc-slot-dark); cursor: grab; touch-action: none; }
@@ -1934,6 +1934,7 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 
 @media (max-width: 420px) {
     .mc-slot { width: 40px; height: 40px; }
+    .item-grid { --track: 68px; }
     .mc-slot .item-icon { width: 30px; height: 30px; }
     .rank-slot { width: 40px; height: 40px; }
     .rank-picture { width: 30px; height: 30px; }
@@ -2058,7 +2059,6 @@ h2:has(#books-alert:not(:empty)) > .step-badge { display: none; }
 .saved-load:disabled { opacity: 0.5; cursor: not-allowed; }
 .saved-load:disabled:hover { background: none; color: var(--text); }
 .saved-count { margin-left: auto; flex: none; color: var(--text-muted); font-size: 12px; }
-.saved-first { margin-top: 16px; max-width: 520px; }
 
 /* Under a slot's tooltip: the step that made it, or the result's
    prior work. */
@@ -2681,6 +2681,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .graph-node.chosen circle.graph-dot { fill: var(--accent); stroke-width: 2.5; }
 .graph-node.chosen .graph-label { fill: var(--accent); font-weight: bold; }
 .graph-node.curse circle.graph-dot { fill: var(--mc-curse-dim); }
+.graph-node.curse:not(.chosen) circle.graph-dot { fill: color-mix(in srgb, var(--mc-curse-dim) 40%, transparent); } /* (an unpicked curse is a pale red, as an unpicked enchantment is pale) */
 .graph-node.curse .graph-label { fill: var(--danger-text); }
 .graph-node.blocked { opacity: 0.45; }
 .graph-node:focus { outline: none; }
@@ -2700,7 +2701,7 @@ body.dragging { -webkit-user-select: none; user-select: none; }
 .graph-swatch.chosen { background: var(--accent); }
 .graph-swatch.blocked { position: relative; margin-right: 18px; opacity: 0.45; }
 .graph-swatch.blocked::after { content: ""; position: absolute; left: 12px; top: 4px; width: 14px; border-top: 2px solid var(--text); box-shadow: 0 0 3px 1px var(--accent); }
-.graph-swatch.curse { background: var(--mc-curse-dim); }
+.graph-swatch.curse { background: color-mix(in srgb, var(--mc-curse-dim) 40%, transparent); }
 .graph-swatch.edge { width: 16px; height: 0; border-radius: 0; border-top: 1.5px solid var(--border-strong); background: none; }
 /* A conflict bracket folds from its label: the chosen rows stay, the others hide. */
 .group-toggle { display: block; width: 100%; box-sizing: border-box; border: none; background: none; text-align: left; font-family: inherit; cursor: pointer; }
@@ -2916,7 +2917,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     /* No text under 12px but the anvil's slot labels and the game's slot numbers. The 11px subheads (groups, rounds, menus), the ranking tiles'
        units and notes, the limit's ends, the name box's count and "+1 level", "Prior work N", the Tree's step badges and the "?"s take 12px; the 10px uppercase
        slot labels 11px. */
-    .round-label, .group-fold > summary, .ench-group-label, .picker-head, .presets-label, .presets-menu-title, .language-heading, .options-panel-title, .cluster-label,
+    .round-label, .group-fold > summary, .ench-group-label, .picker-head, .presets-menu-title, .language-heading, .options-panel-title, .cluster-label,
     .limit-end, .name-count, .rename-cost, .cell-meta, .tree-step, .info-tip-button, .side-badge { font-size: 12px; }
     .cell-label, .round-label .info-tip-button { font-size: 11px; }
     /* The item card's small buttons (26px tall: preset chips and their ×, + Save, Start over, a saved setup's ×, Try an example) reach 40px from an
@@ -3035,6 +3036,7 @@ html[data-glint="off"] .ench-row.chosen::after { display: none; }
     .tour-buttons .btn { min-height: 40px; }
     /* ...or along the top, when the part (with its bubble) is too tall to fit above it (Tour.js reveal). */
     .tour-card.at-top:not(.centred) { top: 8px !important; bottom: auto; }
+    .tour-card.above-tabs:not(.centred) { bottom: calc(var(--tab-bar-h, 60px) + 12px); } /* (the tabs step: the sheet sits just over the tabs it points at) */
 }
 /* The header's Tour button. */
 .restart-button .reset-icon { width: 15px; height: 15px; }

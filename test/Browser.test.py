@@ -80,7 +80,7 @@ def open_page(browser, url, **options):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
-    page.wait_for_selector("#wanted .item-grid, #item .item-menu", state="attached")  # (the Pick an item card is hidden on every tab but the item's)
+    page.wait_for_selector("#item .item-grid, #item .item-menu", state="attached")  # (the Pick an item card is hidden on every tab but the item's)
     return context, page, errors
 
 
@@ -189,11 +189,11 @@ def choose_max(page):
 
 def try_example(page):
     """The example (Depth Strider boots, the rest at max), as the tour loads it: the first screen has no "Try an example" button any more."""
-    page.wait_for_selector("#wanted .item-grid")
+    page.wait_for_selector("#item .item-grid")
     page.evaluate("(async () => { (await import('/js/App.js')).tryExample(); })()")
 
 def pick_helmet_max(page):
-    page.click('#wanted .item-grid button[data-focus="item-helmet"]')
+    page.click('#item .item-grid button[data-focus="item-helmet"]')
     choose_max(page)
     on(page, "steps")
     page.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -202,8 +202,8 @@ def pick_helmet_max(page):
 def part_steps(browser, base):
     """the helmet flow: ticking, folding, links, phones, Start over"""
     context, page, errors = open_page(browser, base, viewport={"width": 1280, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
-    page.wait_for_selector("#wanted .item-grid")
-    check("the first screen explains the page", page.locator("#wanted .intro").count() == 1)
+    page.wait_for_selector("#item .item-grid")
+    check("the first screen is the Item tab, with the tabs", page.locator("#tabs").is_visible() and page.get_attribute("#tab-item", "aria-selected") == "true" and page.locator("#wanted .intro").count() == 0)
     try_example(page)
     on(page, "steps")
     page.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -326,8 +326,8 @@ def part_steps(browser, base):
     with page.expect_navigation():
         page.click("#restart")
         page.click("#restart")  # (it asks once: the first click arms it)
-    page.wait_for_selector("#wanted .intro")
-    check("Restart brings the first screen back", page.locator("#wanted .intro").count() == 1)
+    page.wait_for_selector("#item .item-grid")
+    check("Restart brings the Item tab back, nothing picked", page.get_attribute("#tab-item", "aria-selected") == "true" and page.locator("#item .item-button.selected").count() == 0)
     check("Restart keeps saved setups", "Keep" in (page.evaluate("localStorage.getItem('enchantment-calculator-saved')") or ""))
     check("Restart clears the ticks", page.evaluate("localStorage.getItem('enchantment-calculator-checklist')") is None)
     check("Restart keeps the Dark/Light theme", page.evaluate("document.documentElement.dataset.theme") == "light")
@@ -342,7 +342,7 @@ def part_section1(browser, base):
     """section 1: aligned rows, the item menu, swaps and bar rolls"""
     # Section 1: aligned rows, descriptions, the x on a chosen row, the item menu on the slot.
     sec, page6, errors6 = open_page(browser, base, viewport={"width": 1280, "height": 900})
-    page6.click('#wanted .item-grid button[data-focus="item-sword"]')
+    page6.click('#item .item-grid button[data-focus="item-sword"]')
     choose_max(page6)
     on(page6, "wanted")
     page6.wait_for_selector("#wanted .ench-row.chosen")
@@ -388,8 +388,8 @@ def part_section1(browser, base):
 def part_tabs(browser, base):
     """the tabs: one part of the page at a time, the Pick an item card under the tabs on its own tab only, the tabs stuck at the top on wide windows and along the foot on phones, the accent line sliding between them, only their pictures on narrow windows"""
     _, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 900})
-    check("there are no tabs before an item is picked", not p.locator("#tabs").is_visible())
-    p.click('#wanted .item-grid button[data-focus="item-boots"]')
+    check("the tabs show before an item is picked, on the Item tab", p.locator("#tabs").is_visible() and p.get_attribute("#tab-item", "aria-selected") == "true")
+    p.click('#item .item-grid button[data-focus="item-boots"]')
     settle(p)
     shown = lambda: p.evaluate("[...document.querySelectorAll('.layout [data-section]')].filter(s => s.getClientRects().length).map(s => s.dataset.section).join()")
     check("picking the first item goes on to its Enchantments tab", p.get_attribute("#tab-wanted", "aria-selected") == "true" and shown() == "wanted", shown())
@@ -473,7 +473,7 @@ def part_tabs(browser, base):
 def part_phone_scroll(browser, base):
     """on a phone at the page's foot, Automatic <-> Custom and Expand all steps leave the page where it was (they dropped it toward the top)"""
     _, p, errors = open_page(browser, base, viewport={"width": 393, "height": 660})
-    p.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p.click('#item .item-grid button[data-focus="item-boots"]')
     settle(p)
     choose_max(p)
     settle(p)
@@ -536,7 +536,7 @@ def part_item_bar(browser, base):
 def part_rerun(browser, base):
     """when the search runs again: only when what it is given changes (Automatic -> Custom, reordering cards: no; an edit: yes)"""
     _, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 900})
-    p.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(p)
     on(p, "steps")
     p.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -569,7 +569,7 @@ def part_books(browser, base):
     """section 2: automatic and Custom cards, coverage chips, copies, prior work, the merge preview"""
     # Everything else once, so a broken import or typo anywhere shows up as a page error.
     wide, page4, errors4 = open_page(browser, base, viewport={"width": 1280, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
-    page4.click('#wanted .item-grid button[data-focus="item-sword"]')
+    page4.click('#item .item-grid button[data-focus="item-sword"]')
     choose_max(page4)
     on(page4, "steps")
     page4.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -675,7 +675,7 @@ def part_books(browser, base):
 def part_books_views(browser, base):
     """section 2's three views: the switch animation, the slots view, reordering slots (motion on)"""
     wide, page4, errors4 = open_page(browser, base, viewport={"width": 1280, "height": 900})
-    page4.click('#wanted .item-grid button[data-focus="item-sword"]')
+    page4.click('#item .item-grid button[data-focus="item-sword"]')
     choose_max(page4)
     on(page4, "steps")
     page4.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -764,7 +764,7 @@ def part_books_views(browser, base):
 def part_books_tail(browser, base):
     """section 2's add area and the page's menus: Add book, a typed book, the limit, a saved setup, Bedrock, theme, collapsing, copy, language"""
     wide, page4, errors4 = open_page(browser, base, viewport={"width": 1280, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
-    page4.click('#wanted .item-grid button[data-focus="item-sword"]')
+    page4.click('#item .item-grid button[data-focus="item-sword"]')
     choose_max(page4)
     on(page4, "steps")
     page4.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -912,7 +912,7 @@ def drag_to(page, source, target, grab=(0.5, 0.5), drop=(0.5, 0.5), release=True
 
 def empty_custom_helmet(page, picks):
     """A Helmet with nothing chosen but `picks` (namespace -> level), Custom books, and every entry removed, so the coverage chips are all amber."""
-    page.click('#wanted .item-grid button[data-focus="item-helmet"]')
+    page.click('#item .item-grid button[data-focus="item-helmet"]')
     clear_all(page)
     settle(page)
     for ns, level in picks.items():
@@ -1060,7 +1060,7 @@ def part_chip_drag(browser, base):
 def part_quick_pick(browser, base):
     """section 1's faster picking: a tap on a name sets max, one-slot bars, the funnel (only the chosen), and Enter in the search box with its card preview and its refusal"""
     _, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 1200})
-    p.click('#wanted .item-grid button[data-focus="item-helmet"]')
+    p.click('#item .item-grid button[data-focus="item-helmet"]')
     clear_all(p)
     settle(p)
     state = lambda: p.evaluate("(async () => JSON.stringify((await import('/js/Store.js')).state.wanted))()")
@@ -1126,7 +1126,7 @@ def part_quick_pick(browser, base):
 def part_controls(browser, base):
     """the rename field (badge, count, cut length per edition), the typed level limit and the infinity button"""
     _, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 1000})
-    p.click('#wanted .item-grid button[data-focus="item-helmet"]')
+    p.click('#item .item-grid button[data-focus="item-helmet"]')
     choose_max(p)
     settle(p)
     on(p, "steps")
@@ -1198,7 +1198,7 @@ def part_offline(browser, base):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)
-    page.wait_for_selector("#wanted .item-grid")
+    page.wait_for_selector("#item .item-grid")
     ready = page.evaluate("navigator.serviceWorker.ready.then(registration => Boolean(registration.active))")
     check("the service worker registers and activates", ready)
     page.evaluate("() => new Promise(done => { const look = () => navigator.serviceWorker.controller ? done() : setTimeout(look, 50); look(); })")  # (it claims the page when it activates)
@@ -1207,11 +1207,11 @@ def part_offline(browser, base):
     check("the first visit saves the site's files (the item pictures too)", wanted <= set(cached), sorted(wanted - set(cached)))
     server.RequestHandlerClass = Unanswered
     page.reload()
-    page.wait_for_selector("#wanted .item-grid")
-    check("with no connection (the server answering nothing) the page still opens", page.locator("#wanted .item-grid .item-button").count() > 5)
-    broken = page.evaluate("Promise.all([...document.querySelectorAll('#wanted .item-grid img')].map(img => img.decode().then(() => 0, () => 1))).then(r => r.reduce((a, b) => a + b, 0))")
+    page.wait_for_selector("#item .item-grid")
+    check("with no connection (the server answering nothing) the page still opens", page.locator("#item .item-grid .item-button").count() > 5)
+    broken = page.evaluate("Promise.all([...document.querySelectorAll('#item .item-grid img')].map(img => img.decode().then(() => 0, () => 1))).then(r => r.reduce((a, b) => a + b, 0))")
     check("and its item pictures all show, from the first visit's copy", broken == 0, broken)
-    page.click('#wanted .item-grid button[data-focus="item-boots"]')
+    page.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(page)
     on(page, "steps")
     page.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -1226,8 +1226,8 @@ def part_anvil_uses(browser, base):
     """section 4: slots, cost, planner, tree, phones"""
     # Anvil uses: focus, slot labels and instruction, cost breakdown, Slots view, planner, final card, tree.
     _, p7, errors7 = open_page(browser, base, viewport={"width": 1280, "height": 1000})
-    p7.wait_for_selector("#wanted .item-grid")
-    p7.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p7.wait_for_selector("#item .item-grid")
+    p7.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(p7)
     on(p7, "steps")
     p7.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -1305,7 +1305,7 @@ def part_anvil_uses(browser, base):
     # A raised enchantment shows the level it had: two Feather Falling III books make a IV.
     p9 = browser.new_page(viewport={"width": 1280, "height": 1000})
     p9.goto(base)
-    p9.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p9.click('#item .item-grid button[data-focus="item-boots"]')
     clear_all(p9)
     on(p9, "wanted")
     p9.locator('[data-focus="bar-feather_falling"] .level-seg').nth(3).click()
@@ -1331,7 +1331,7 @@ def part_anvil_uses(browser, base):
     errors8 = []
     p8.on("pageerror", lambda error: errors8.append(str(error)))
     p8.goto(base)
-    p8.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p8.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(p8)
     on(p8, "steps")
     p8.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -1361,8 +1361,8 @@ def part_chips(browser, base):
     """section 2's modes and chips, a Pick one going to None, sections sliding, glints"""
     # Automatic <-> Custom, the "All n reached" chips and a "Pick one" group going to None and back: each animates and leaves nothing behind.
     _, p9, errors9 = open_page(browser, base, viewport={"width": 1280, "height": 1000})
-    p9.wait_for_selector("#wanted .item-grid")
-    p9.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p9.wait_for_selector("#item .item-grid")
+    p9.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(p9)
     on(p9, "books")
     p9.wait_for_selector("#books .entry-card")
@@ -1414,7 +1414,7 @@ def part_chips(browser, base):
 def part_pick_none(browser, base):
     """the warning badge's menu, and a Pick one going to None and back (Boots with the first preset, Custom)"""
     _, p9, errors9 = open_page(browser, base, viewport={"width": 1280, "height": 1000})
-    p9.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p9.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(p9)
     on(p9, "books")
     p9.wait_for_selector("#books .entry-card")
@@ -1454,8 +1454,8 @@ def part_pick_none(browser, base):
 def part_section1_motion(browser, base):
     """section 1's height easing, sections sliding shut and open, glints (split from part_chips so the two run side by side)"""
     _, p9, errors9 = open_page(browser, base, viewport={"width": 1280, "height": 1000})
-    p9.wait_for_selector("#wanted .item-grid")
-    p9.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p9.wait_for_selector("#item .item-grid")
+    p9.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(p9)
     on(p9, "books")
     p9.wait_for_selector("#books .entry-card")
@@ -1507,7 +1507,7 @@ def part_section1_motion(browser, base):
 def part_sections_motion(browser, base):
     """glints keeping in step (split from part_section1_motion so the two run side by side)"""
     _, p9, errors9 = open_page(browser, base, viewport={"width": 1280, "height": 1000})
-    p9.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p9.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(p9)
     settle(p9)
     # The glints share the page's clock: a redraw does not start a sheen over.
@@ -1525,8 +1525,8 @@ def part_ranking(browser, base):
     """sections 3 and 4: ranking, the limit, copy menu, highlights, game rules"""
     # Section 3: the ranking tiles and presets, the limit, and where merging breaks.
     _, p10, errors10 = open_page(browser, base, viewport={"width": 1280, "height": 1100})
-    p10.wait_for_selector("#wanted .item-grid")
-    p10.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p10.wait_for_selector("#item .item-grid")
+    p10.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(p10)
     on(p10, "steps")
     p10.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -1660,7 +1660,7 @@ def part_ranking(browser, base):
 def part_settings_motion(browser, base):
     """Settings: its sections, Show animations and Show glints (motion on, since the switches are what is tested)"""
     _, p10, errors10 = open_page(browser, base, viewport={"width": 1280, "height": 1100})
-    p10.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p10.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(p10)
     on(p10, "steps")
     p10.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -1700,8 +1700,8 @@ def part_elytra(browser, base):
     """an item with no conflicts"""
     # An item whose enchantments never conflict (Elytra) has no conflict graph, and no stray text where it would be.
     _, p13, errors13 = open_page(browser, base, viewport={"width": 1280, "height": 1100})
-    p13.wait_for_selector("#wanted .item-grid")
-    p13.click('#wanted .item-button:has-text("Elytra")')
+    p13.wait_for_selector("#item .item-grid")
+    p13.click('#item .item-button:has-text("Elytra")')
     on(p13, "item")
     p13.wait_for_selector("#item .item-menu", state="attached")
     check("an item with no conflicts has no conflict graph and no stray text", p13.locator("#wanted .graph-box").count() == 0 and "null" not in p13.inner_text("#wanted"), p13.inner_text("#wanted")[:200])
@@ -1737,8 +1737,8 @@ def part_fancy(browser, base):
     errors11 = []
     p11.on("pageerror", lambda e: errors11.append(str(e)))
     p11.goto(base)
-    p11.wait_for_selector("#wanted .item-grid")
-    p11.click('#wanted .item-button:has-text("Sword")')
+    p11.wait_for_selector("#item .item-grid")
+    p11.click('#item .item-button:has-text("Sword")')
     on(p11, "item")
     p11.wait_for_selector("#item .item-menu", state="attached")
     on(p11, "wanted")
@@ -1816,8 +1816,8 @@ def part_fancy(browser, base):
 def part_two_mods(browser, base):
     """both real mods together: the Mods row, a section each, the presets, a link (one end-to-end check of the real data)"""
     _, p14, errors14 = open_page(browser, base, viewport={"width": 1280, "height": 1100})
-    p14.wait_for_selector("#wanted .item-grid")
-    p14.click('#wanted .item-button:has-text("Sword")')
+    p14.wait_for_selector("#item .item-grid")
+    p14.click('#item .item-button:has-text("Sword")')
     on(p14, "item")
     p14.wait_for_selector("#item .item-menu", state="attached")
     p14.click("#options-menu summary")
@@ -1909,7 +1909,7 @@ def part_mod_off(browser, base):
 def part_shelf(browser, base):
     """Automatic mode's shelf of slots, the switch to Custom, the phone order, and the conflict graph as the last box of Enchantments on wide windows"""
     def pick_boots(page):
-        page.click('#wanted .item-grid button[data-focus="item-boots"]')
+        page.click('#item .item-grid button[data-focus="item-boots"]')
         choose_max(page)
         on(page, "steps")
         page.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -2107,8 +2107,8 @@ def mocked_mod_page(browser, base, edges=None, item="sword", open_section=True, 
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(base)
-    page.wait_for_selector("#wanted .item-grid")
-    page.click('#wanted .item-button:has-text("' + item.replace("_", " ").title() + '")')
+    page.wait_for_selector("#item .item-grid")
+    page.click('#item .item-button:has-text("' + item.replace("_", " ").title() + '")')
     page.click("#options-menu summary")
     page.click('#limit-panel [data-focus="mod-spellbound"]')
     page.wait_for_selector('#limit-panel [data-focus="mod-spellbound"][aria-checked="true"]')
@@ -2207,7 +2207,7 @@ def part_several_groups(browser, base):
 def part_fold_all(browser, base):
     """Expand all / Collapse all, the list's order and folding, the conflict graph (vanilla boots and sword: no mod needed)"""
     _, p, errors = open_page(browser, base, viewport={"width": 1280, "height": 1000})
-    p.click('#wanted .item-button:has-text("Boots")')
+    p.click('#item .item-button:has-text("Boots")')
     on(p, "wanted")
     p.wait_for_selector("#wanted .ench-group.exclusive")
     heads = p.evaluate("""() => [...document.querySelectorAll('#wanted .wanted-list > .group-fold > summary')].map(el => el.textContent.trim().toLowerCase())""")
@@ -2408,8 +2408,8 @@ def part_links(browser, base):
         return page
     p1 = new_page()
     p1.goto(base)
-    p1.wait_for_selector("#wanted .item-grid")
-    p1.click('#wanted .item-button:has-text("Sword")')
+    p1.wait_for_selector("#item .item-grid")
+    p1.click('#item .item-button:has-text("Sword")')
     p1.click("#options-menu summary")
     p1.click('#limit-panel [data-focus="mod-spellbound"]')
     p1.wait_for_selector('#limit-panel [data-focus="mod-spellbound"][aria-checked="true"]')
@@ -2442,9 +2442,12 @@ def part_links(browser, base):
     # Allow conflicts), its enchantment is chosen, the search knows it, and the item card says which rule it changed.
     p3 = new_page()
     p3.goto(base)
-    p3.wait_for_selector("#wanted .saved-first .saved-load")
-    check("the first screen lists your saved setups", p3.locator("#wanted .saved-first li", has_text="Modded").count() == 1)
-    p3.click("#wanted .saved-first .saved-load")
+    p3.wait_for_selector("#item .item-grid")
+    p3.click("#presets-menu > summary")
+    p3.click('#presets-panel [data-focus="menu-item-sword"]')  # (its group starts folded)
+    p3.wait_for_selector("#presets-panel .saved-load")
+    check("the Presets menu lists your saved setups", p3.locator("#presets-panel .saved-load", has_text="Modded").count() == 1)
+    p3.click("#presets-panel .saved-load")
     on(p3, "wanted")
     p3.wait_for_selector('#wanted .ench-row.chosen[data-ns="spellbound:c"]')
     p3.wait_for_function("document.querySelector('#results').textContent.includes('Mod C')", timeout=8000)
@@ -2464,7 +2467,7 @@ def part_links(browser, base):
     p4.evaluate("""() => { localStorage.setItem('enchantment-calculator-collapsed', '5');
         localStorage.setItem('enchantment-calculator-language', '{"a": 1}'); localStorage.setItem('enchantment-calculator-checklist', '{"key": "k", "done": 5}'); }""")
     p4.goto(base)
-    p4.wait_for_selector("#wanted .item-grid")
+    p4.wait_for_selector("#item .item-grid")
     check("corrupt values in storage don't stop the page", p4.locator(".card.collapsible.collapsed").count() == 0)
     context.close()
     return errors
@@ -2602,7 +2605,7 @@ def part_narrow_results(browser, base):
 
 def pick_boots(page):
     """Boots with the first preset, until the steps show."""
-    page.click('#wanted .item-grid button[data-focus="item-boots"]')
+    page.click('#item .item-grid button[data-focus="item-boots"]')
     choose_max(page)
     on(page, "steps")
     page.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -2615,7 +2618,7 @@ def part_stage_hotbar(browser, base):
     _, page, errs = open_page(browser, base, viewport={"width": 1280, "height": 760})
     errors += errs
     badges = lambda: page.evaluate("[...document.querySelectorAll('[data-section] > h2 .step-badge')].map(b => [" + MARK_JS + "(b), b.classList.contains('done'), b.classList.contains('warn')])")
-    check("before an item the badges are 1, 3 and 4, plain (greyed)", badges() == [["1", False, False], ["3", False, False], ["4", False, False]], badges())
+    check("before an item the badges are 2, 3 and 4, plain (greyed)", badges() == [["2", False, False], ["3", False, False], ["4", False, False]], badges())
     check("before an item Books and Anvil uses are a heading and one muted line each", page.inner_text("#books") == "Pick an item first" and page.inner_text("#results") == "Pick an item first" and page.locator(".card.idle").count() == 2 and page.locator("#books").evaluate("e => e.closest('.card').getBoundingClientRect().height") < 90)
     pick_boots(page)
     check("with an item, enchantments and an order every badge is a check, and the Item card's too", badges() == [["\u2713", True, False]] * 3 and badge_mark(page, "#item .step-badge") == "\u2713", badges())
@@ -2745,10 +2748,30 @@ def part_layout(browser, base):
         errors += errs
         over = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check("the first screen has no sideways scroll at %dpx" % width, over <= 0, over)
-        page.locator("#wanted .item-button").last.hover()
-        box = page.evaluate("""() => { const b = document.querySelector('#wanted .item-button:hover .item-tip'); const r = b && b.getBoundingClientRect(); return r && [Math.round(r.left), Math.round(r.right), document.documentElement.clientWidth]; }""")
-        check("a tooltip at the grid's edge stays inside the window at %dpx" % width, box is not None and box[0] >= 0 and box[1] <= box[2], box)
-        check("a hidden tooltip takes no room", page.evaluate("getComputedStyle(document.querySelector('#wanted .item-button:not(:hover) .item-tip')).display") == "none")
+        # (every button of the rightmost column: its tooltip stays inside the Pick an item card, so the page never widens)
+        right = page.evaluate("""() => { const b = [...document.querySelectorAll('#item .item-button')]; const x = Math.max(...b.map(e => e.getBoundingClientRect().left)); return b.map((e, i) => e.getBoundingClientRect().left > x - 2 ? i : -1).filter(i => i >= 0); }""")
+        worst = []
+        for at in right:
+            page.locator("#item .item-button").nth(at).hover()
+            box = page.evaluate("""() => { const b = document.querySelector('#item .item-button:hover .item-tip'); const r = b && b.getBoundingClientRect(), c = document.querySelector('#item').getBoundingClientRect(); return r && [Math.round(r.left - c.left), Math.round(c.right - r.right), document.documentElement.scrollWidth - document.documentElement.clientWidth]; }""")
+            if box is None or box[0] < 0 or box[1] < 0 or box[2] > 0: worst.append((at, box))
+        check("a tooltip in the grid's rightmost column stays inside the Pick an item card at %dpx" % width, not worst, worst)
+        gaps = page.evaluate("""() => { const r = [...document.querySelectorAll('#item .item-slot')].map(e => e.getBoundingClientRect()); const row = r.filter(x => Math.abs(x.top - r[0].top) < 2); return row.slice(1).map((x, i) => Math.round(x.left - row[i].right)); }""")
+        check("the item slots sit at least 28px apart, as far as the ranking hotbar's, at %dpx" % width, gaps and all(g >= 28 for g in gaps), gaps)
+        page.locator("#item .item-button").last.hover()
+        check("a hidden tooltip takes no room", page.evaluate("getComputedStyle(document.querySelector('#item .item-button:not(:hover) .item-tip')).display") == "none")
+        if width == 390:
+            # The header's Copy link says it in a toast, never in its own too-narrow button; the tour's second step keeps its sheet off the tabs.
+            check("Copy link keeps its icon only on a phone", not page.locator("#copy-link .copy-label").is_visible())
+            page.click("#copy-link")
+            page.wait_for_selector(".toast")
+            check("Copy link answers in a toast, the button unchanged", page.evaluate("document.querySelector('#copy-link').getBoundingClientRect().width") <= 40)
+            page.click("#tour")
+            page.wait_for_selector(".tour-card")
+            page.click(".tour-next")
+            page.wait_for_function("document.querySelector('.tour-title').textContent.length > 0 && document.querySelector('.tour-card').classList.contains('above-tabs')")
+            overlap = page.evaluate("""() => { document.querySelector('.tour-card').getAnimations().forEach(a => a.finish()); const c = document.querySelector('.tour-card').getBoundingClientRect(), t = document.querySelector('#tabs').getBoundingClientRect(); return [Math.round(t.top - c.bottom), c.bottom > t.top]; }""")
+            check("the tour's tabs step puts its sheet just above the tabs, clear of them, on a phone", not overlap[1] and 6 <= overlap[0] <= 24, overlap)
     # The round labels are plain subheadings.
     for width in (390, 1100, 1440):
         _, wide, errs = open_page(browser, base, viewport={"width": width, "height": 900})
@@ -2800,7 +2823,7 @@ def part_motion_access(browser, base):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)
-    page.wait_for_selector("#wanted .item-grid")
+    page.wait_for_selector("#item .item-grid")
     pick_boots(page)
     running = page.evaluate("""() => ['.tab', '.ench-book', '.hotbar-slot', '.current-bar', '.level-seg', '.rule-switch-track'].map(sel => { const el = document.querySelector(sel); return el ? [sel, getComputedStyle(el).transitionDuration, getComputedStyle(el, '::before').transitionDuration] : null; }).filter(Boolean).filter(([, a, b]) => a.split(', ').some(d => d !== '0s') || b.split(', ').some(d => d !== '0s'))""")
     check("with reduced motion no transition runs", not running, running)
@@ -2820,7 +2843,7 @@ def part_motion_access(browser, base):
     # Sides, parts and Pick one groups: grouped and named, radios where exactly one can be taken.
     _, p3, errs = open_page(browser, base, viewport={"width": 1000, "height": 900})
     errors += errs
-    p3.click('#wanted .item-grid button[data-focus="item-helmet"]')
+    p3.click('#item .item-grid button[data-focus="item-helmet"]')
     choose_max(p3)
     on(p3, "wanted")
     p3.wait_for_selector("#wanted .wanted-list")
@@ -2852,7 +2875,7 @@ def part_keys(browser, base):
     errors += errs
     check("there is no skip link any more", p.locator(".skip-link, .skip-links").count() == 0)
     p.goto(base)
-    p.wait_for_selector("#wanted .item-grid")
+    p.wait_for_selector("#item .item-grid")
     pick_helmet_max(p)
     settle(p)
     offer_wanted_fold(p, "expand")
@@ -2889,7 +2912,7 @@ def part_keys(browser, base):
     # The drag chip stays off the target's title.
     _, q, errs = open_page(browser, base, viewport={"width": 1280, "height": 900})
     errors += errs
-    q.click('#wanted .item-grid button[data-focus="item-sword"]')
+    q.click('#item .item-grid button[data-focus="item-sword"]')
     choose_max(q)
     on(q, "steps")
     q.wait_for_selector("#results .anvil-step", timeout=8000)
@@ -2999,7 +3022,7 @@ def part_wide_morph(browser, base):
 def part_search_tip(browser, base):
     """a slow search (vanilla boots, Allow conflicts, all 11 non-curse enchantments at max): the badge's ring fills and its tooltip follows it without moving the mouse"""
     _, p, errors = open_page(browser, base, viewport={"width": 1440, "height": 900})
-    p.click('#wanted .item-grid button[data-focus="item-boots"]')
+    p.click('#item .item-grid button[data-focus="item-boots"]')
     settle(p)
     p.click("#options-menu summary")
     p.click('#limit-panel [data-focus="allow-conflicts"]')
@@ -3125,7 +3148,7 @@ def part_audit_fixes(browser, base):
     # Section 1: × hands the focus to its row's level bar; the Settings "?"s open one at a time.
     context, p, errors2 = open_page(browser, base, viewport={"width": 1280, "height": 1000})
     errors += errors2
-    p.click('#wanted .item-grid button[data-focus="item-sword"]')
+    p.click('#item .item-grid button[data-focus="item-sword"]')
     settle(p)
     on(p, "wanted")
     p.locator('[data-focus="bar-unbreaking"] .level-seg').nth(2).click()
