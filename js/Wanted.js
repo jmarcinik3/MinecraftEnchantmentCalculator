@@ -69,7 +69,7 @@ export function renderItem() {
     const box = $("#item");
     dock.hidden = currentTab() !== "item";
     const focus = focusState(box);
-    $("#tab-item-icon").replaceChildren(state.item ? icon(state.item) : "");
+    $("#tab-item-icon").replaceChildren(state.item ? icon(state.item) : h("img", { class: "item-icon tab-icon-empty", src: "img/missing.svg", alt: "" }));
     box.replaceChildren();
     syncPresetsStar();
     // Section 1, with its number like the others (it has no collapse arrow): a check once an item is picked.

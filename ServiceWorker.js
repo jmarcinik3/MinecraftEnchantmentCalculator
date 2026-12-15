@@ -26,7 +26,7 @@ const PAGES = ["./", "index.html", "manifest.webmanifest", "font/minecraft.woff"
 const IMAGES = [
     "img/anvil.svg", "img/book.svg", "img/bow.svg", "img/brush.svg", "img/carrot_on_a_stick.svg", "img/carved_pumpkin.svg",
     "img/compass.svg", "img/crossbow.svg", "img/diamond_axe.svg", "img/diamond_boots.svg", "img/diamond_chestplate.svg", "img/diamond_helmet.svg",
-    "img/diamond_hoe.svg", "img/diamond_leggings.svg", "img/diamond_pickaxe.svg", "img/diamond_shovel.svg", "img/diamond_sword.svg", "img/elytra.svg",
+    "img/diamond_hoe.svg", "img/diamond_leggings.svg", "img/diamond_pickaxe.svg", "img/diamond_shovel.svg", "img/diamond_sword.svg", "img/elytra.svg", "img/missing.svg",
     "img/enchanting_table.svg", "img/experience_orb.svg", "img/fishing_rod.svg", "img/flint_and_steel.svg", "img/mace.svg", "img/name_tag.svg",
     "img/netherite_axe.svg", "img/netherite_boots.svg", "img/netherite_chestplate.svg", "img/netherite_helmet.svg", "img/netherite_hoe.svg", "img/netherite_leggings.svg",
     "img/netherite_pickaxe.svg", "img/netherite_shovel.svg", "img/netherite_sword.svg", "img/rank_levels.svg", "img/rank_max_step.svg", "img/recovery_compass.svg",
